@@ -81,6 +81,20 @@ test('dependency guards are required only when a missing command stops the funct
   assert.deepEqual(probes, { requires: [], optional: ['secret-tool', 'gdbus'] });
 });
 
+test('whence -p probes count as dependency guards like command -v', () => {
+  const report = inferFunctionDependencies([
+    'if builtin whence -p fzf >/dev/null 2>&1; then',
+    "  _zdoctor_report ok 'fzf found'",
+    'else',
+    "  _zdoctor_report fail 'fzf missing'",
+    'fi',
+  ].join('\n'));
+  assert.deepEqual(report, { requires: [], optional: ['fzf'] });
+
+  const stops = inferFunctionDependencies('if ! whence -p jq >/dev/null 2>&1; then\n  print -u2 "jq is required"\n  return 1\nfi');
+  assert.deepEqual(stops, { requires: ['jq'], optional: [] });
+});
+
 test('first-available loops list every alternative as optional', () => {
   const body = "for sevenzip in 7z 7zz 7za ''; do\n  [[ -z $sevenzip ]] && break\n  command -v $sevenzip >/dev/null 2>&1 && break\ndone";
   assert.deepEqual(inferFunctionDependencies(body), { requires: [], optional: ['7z', '7zz', '7za'] });
