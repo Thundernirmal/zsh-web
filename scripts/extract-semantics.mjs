@@ -189,6 +189,10 @@ function guardBranch(body, guardIndex) {
   return branch;
 }
 
+// `git` or `gitcount` as a command word in tip text. A `.git` directory path
+// mentions the word without being a git command.
+export const GIT_COMMAND_WORD = String.raw`(?<!\.)\bgit(?:count)?\b`;
+
 // `command -v tool` and `whence -p tool` (a PATH-only lookup that ignores
 // aliases and functions) both probe for an installed command.
 const COMMAND_PROBE = String.raw`(?:command -v|(?:builtin\s+)?whence -p)`;

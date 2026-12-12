@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeCommandCondition, inferFunctionDependencies, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 test('capability requirements preserve all/any semantics without shell expressions', () => {
   assert.equal(describeCommandCondition('if (( $+commands[pacman] && $+commands[checkupdates] && $+commands[fakeroot] )); then'), 'Available when pacman, checkupdates, and fakeroot are installed');
@@ -100,4 +100,10 @@ test('first-available loops list every alternative as optional', () => {
   assert.deepEqual(inferFunctionDependencies(body), { requires: [], optional: ['7z', '7zz', '7za'] });
   const inventory = 'for tool in lsd bat; do\n  if command -v $tool >/dev/null 2>&1; then report ok; fi\ndone';
   assert.deepEqual(inferFunctionDependencies(inventory), { requires: [], optional: [] });
+});
+
+test('git command word ignores .git directory paths', () => {
+  const git = new RegExp(GIT_COMMAND_WORD);
+  for (const text of ['run git status', 'gitcount shows totals', 'git']) assert.equal(git.test(text), true, text);
+  for (const text of ['search .git and ignored files', 'gitignore', 'legit']) assert.equal(git.test(text), false, text);
 });
