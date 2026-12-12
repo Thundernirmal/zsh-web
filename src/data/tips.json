@@ -184,8 +184,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-0c1d8473",
-    "text": "Run fbr <query> to start the branch picker with that filter",
+    "id": "tip-dd496ecb",
+    "text": "Run fbr <query> to filter branches and press Ctrl-P to toggle the log preview",
     "category": "git",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -712,14 +712,24 @@
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed"
   },
   {
-    "id": "tip-26969a72",
-    "text": "Use ff --no-ignore or ft --hidden --no-ignore to broaden a search",
+    "id": "tip-e641fb57",
+    "text": "Use ff --no-ignore to search .git and ignored files too",
     "category": "search",
     "source": "core",
     "availability": "Available when fd, fdfind, or GNU find is installed",
     "commandId": "command-ff",
     "commandName": "ff",
     "example": "ff --no-ignore"
+  },
+  {
+    "id": "tip-31fe0c03",
+    "text": "Use ft --hidden --no-ignore to search hidden and ignored files",
+    "category": "search",
+    "source": "core",
+    "availability": "Available when ripgrep or grep is installed",
+    "commandId": "command-ft",
+    "commandName": "ft",
+    "example": "ft --hidden --no-ignore"
   },
   {
     "id": "tip-e89bb01c",
