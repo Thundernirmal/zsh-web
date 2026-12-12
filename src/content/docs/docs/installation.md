@@ -5,13 +5,13 @@ description: "Set up your shell and check the tools it needs."
 
 ## Setup and scope
 
-The repository is expected at `~/.config/zsh` because `init.zsh` loads modules from that fixed location. Clone it into an empty target directory:
+The repository is expected at `~/.config/zsh` because `init.zsh` loads modules from that fixed location:
 
 ```sh
 git clone https://github.com/Thundernirmal/zsh.git "$HOME/.config/zsh"
 ```
 
-Add this near the end of `~/.zshrc`:
+Source it near the end of `~/.zshrc`:
 
 ```zsh
 if [ -r "$HOME/.config/zsh/init.zsh" ]; then
@@ -19,13 +19,13 @@ if [ -r "$HOME/.config/zsh/init.zsh" ]; then
 fi
 ```
 
-Source it after Oh My Zsh when these aliases and functions should override framework defaults. Without a framework, run `compinit` before the snippet so Tab completion registers:
+Source it after Oh My Zsh so these aliases and functions take precedence. Without a framework, run `compinit` first so Tab completion registers:
 
 ```zsh
 autoload -Uz compinit && compinit -i
 ```
 
-Reload and verify with:
+Reload and verify:
 
 ```zsh
 exec zsh
@@ -33,27 +33,15 @@ $HOME/.config/zsh/scripts/check-deps.sh
 zdoctor
 ```
 
-The shared layer manages:
+**Managed here:** Zsh options and history defaults, aliases and functions, guarded zoxide/fzf/Nix/Secret Service integrations, lightweight completion tuning and command completions, terminal UI helpers, `zhelp`, and `tips`.
 
-- Zsh options and history defaults
-- aliases, global aliases, and shell functions
-- guarded zoxide, fzf, Nix, and Secret Service integrations
-- lightweight completion styles and command-specific completions
-- terminal UI helpers, `zhelp`, and `tips`
+**Left in `~/.zshrc`:** frameworks/plugins, prompts, `PATH`, `compinit`, and non-Zsh shells.
 
-It does not manage:
-
-- framework or plugin installation
-- prompt configuration
-- machine-local PATH entries
-- `compinit` startup
-- non-Zsh shells
-
-Unreadable module files are skipped. The optional credential module is skipped entirely when `secret-tool` is absent at startup. Either silence means a degraded shell without an error, so run `zdoctor` when a feature is missing: it reports install location, unreadable modules, completion readiness, tool availability, glyph settings, and integration status, and returns nonzero while a real failure is present.
+Unreadable modules are skipped quietly, and `62-cgm.zsh` is skipped whenever `secret-tool` is absent at startup. Run `zdoctor` if a feature is silently missing.
 
 ## Dependencies
 
-Run the checker after installing or changing tools:
+Check tool availability at any time:
 
 ```sh
 $HOME/.config/zsh/scripts/check-deps.sh
@@ -71,29 +59,23 @@ $HOME/.config/zsh/scripts/check-deps.sh
 | `zoxide` | `z` and `zi` navigation |
 | `fzf` 0.68.0+ | Keybindings and every fuzzy picker |
 
-`fzf` must report a stable numeric version. Missing, malformed, prerelease, and older builds fail the dependency check and hard-block fuzzy workflows.
-
-If the distribution package is older than 0.68.0, upgrade through a current package source or use the [official fzf installation instructions](https://github.com/junegunn/fzf#installation), then restart the shell and rerun `scripts/check-deps.sh`. There is no reduced UI for 0.60–0.67.
+`fzf` must report a stable numeric version of at least `0.68.0`. Missing, prerelease, malformed, or older builds fail the check and disable fuzzy workflows (there is no reduced UI for older versions). If your distro ships an older build, upgrade from a newer package source or follow the [official fzf installation instructions](https://github.com/junegunn/fzf#installation), then restart the shell.
 
 ### Optional integrations and fallbacks
 
 | Command | Effect when present | Fallback or absence behavior |
 |---|---|---|
-| `bat` / `batcat` | Highlighted `bcat` alias, `peek`, and file previews | `bcat` is undefined; `peek` and fzf previews use `sed` |
-| `tree` | `lt` and directory previews when `lsd` is absent | Preview uses `ls`; `lt` is unavailable without `lsd` or `tree` |
+| `bat` / `batcat` | Highlighted `bcat`, `peek`, and file previews | `bcat` is undefined; `peek` and previews use `sed` |
+| `tree` | `lt` and directory previews without `lsd` | Previews use `ls`; `lt` is undefined without `lsd` or `tree` |
 | `fd` / `fdfind` | Faster `ff` search | GNU `find` |
 | `rg` | Faster `ft` content search | Recursive `grep` |
-| `checkupdates` (pacman-contrib) and `fakeroot` | Fresh Pacman inventory in a private database | Absent helper uses labelled cached `pacman -Qu`; a present helper that cannot refresh fails with its native diagnostic |
-| `setsid` (util-linux) | Isolated captured package queries | Queries report a missing prerequisite; other commands remain available |
-| `jq` | `npkg refresh`, `npkg outdated`, and Nix pickers | Those workflows are unavailable; basic Nix commands still work |
-| `secret-tool` | Defines `cgm` | The entire module is skipped |
-| `gdbus` | Explicit `cgm check` backend health probe | Health check explains the missing GLib tool; storage and loading still work |
-| `nix` | Defines `npkg` and the `upkg` Nix backend | Nix commands are absent |
+| `checkupdates` (`pacman-contrib`) + `fakeroot` | Fresh Pacman inventories via a private database | Falls back to labelled cached `pacman -Qu`; if `checkupdates` is installed but fails, the check fails rather than switching to cached data |
+| `setsid` (`util-linux`) | Isolated captured package queries | Captured queries report a missing prerequisite |
+| `jq` | `npkg refresh`, `npkg outdated`, compact `npkg list`, and Nix pickers | Those workflows are unavailable; basic Nix commands still work |
+| `secret-tool` | Enables `cgm` at startup | `62-cgm.zsh` is skipped |
+| `gdbus` | `cgm check` and `zdoctor --secrets` health probe | Health probe explains missing tool; storage and loading still work |
+| `nix` | Enables `npkg` and the `upkg` Nix backend | Nix commands stay undefined |
 | `nix-collect-garbage` | `upkg clean --only nix` | Nix cleanup reports a failure |
-| `unzip`, `unrar`, `7z`/`7zz`/`7za`, `unxz`, `unzstd`, and related tools | Format-specific extraction | `extract` reports the missing tool when used |
+| `unzip`, `unrar`, `7z`/`7zz`/`7za`, `unxz`, `unzstd`, etc. | Format-specific archive extraction | `extract` reports the missing tool on use |
 
-`checkupdates` requires `fakeroot`; on Arch, install both with `sudo pacman -S pacman-contrib fakeroot`. The dependency checker reports missing `fakeroot` when Pacman and checkupdates are present. A failed fresh query remains a failure rather than silently switching to cached data.
-
-Package managers are detected at runtime; they are not setup dependencies. The checker reports the primary optional integrations, while format-specific unpackers and ordinary GNU userland tools are checked only by the workflows that need them.
-
-On Debian and Ubuntu, the `bat` package installs the command as `batcat`, and `fd-find` installs `fdfind`. Both names are detected, so no wrapper is needed.
+On Arch, install fresh Pacman inventory support with `sudo pacman -S pacman-contrib fakeroot`. On Debian and Ubuntu, `batcat` and `fdfind` are detected automatically—no wrappers are needed. Package managers (`apt`, `dnf`, `pacman`, `paru`, `brew`, `flatpak`, `nix`, `npm`) are detected at runtime rather than treated as setup dependencies.

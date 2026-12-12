@@ -9,16 +9,16 @@ description: "History, completion, aliases, and everyday shortcuts."
 
 | Option | State | Behavior |
 |---|---|---|
-| `AUTO_PUSHD` | on | Every directory change pushes the previous directory |
-| `PUSHD_IGNORE_DUPS` | on | The directory stack omits duplicates |
+| `AUTO_PUSHD` | on | Every `cd` pushes the previous directory onto the stack |
+| `PUSHD_IGNORE_DUPS` | on | Directory stack omits duplicates |
 | `PUSHD_SILENT` | on | Stack changes do not print automatically |
-| `GLOB_DOTS` | off | Ordinary globs exclude leading-dot entries |
+| `GLOB_DOTS` | off | Ordinary globs exclude dotfiles |
 | `NUMERIC_GLOB_SORT` | on | `file2` sorts before `file10` |
-| `CORRECT` | off | Command spell-correction prompts are disabled |
-| `NO_BEEP` | on | The terminal bell is suppressed |
-| `INTERACTIVE_COMMENTS` | on | `#` starts a comment on an interactive command line |
+| `CORRECT` | off | Disables command spell-correction prompts |
+| `NO_BEEP` | on | Suppresses the terminal bell |
+| `INTERACTIVE_COMMENTS` | on | Allows `#` comments on interactive command lines |
 
-Hidden files require an explicit opt-in:
+Include dotfiles explicitly with `(D)`:
 
 ```zsh
 print -rl -- *        # visible entries
@@ -26,15 +26,15 @@ print -rl -- *(D)     # visible and hidden entries
 print -rl -- **/*(D)  # recursive, including hidden entries
 ```
 
-Useful glob examples:
+Other useful Zsh globs:
 
 ```zsh
 print -rl -- **/*.js
-print -rl -- *(.m-1)
-print -rl -- *(Lk+100)
+print -rl -- *(.m-1)      # files modified in the last day
+print -rl -- *(Lk+100)    # files larger than 100 KiB
 ```
 
-`EXTENDED_GLOB` is left off so that `HEAD^`, `nixpkgs#bat`, and URLs containing `#` reach commands unchanged instead of failing with `no matches found`. The examples above don't need it. To use the `^`, `~`, and `#` glob operators, run `setopt EXTENDED_GLOB` in `~/.zshrc`; the shared layer doesn't override that choice.
+`EXTENDED_GLOB` is intentionally left off so `HEAD^`, `nixpkgs#bat`, and URLs with `#` pass through unquoted. Set `setopt EXTENDED_GLOB` in `~/.zshrc` if you want `^`, `~`, and `#` glob operators; `init.zsh` will not unset it.
 
 ### Directory stack
 
@@ -46,7 +46,7 @@ cd ~1
 popd
 ```
 
-Because `AUTO_PUSHD` is active, ordinary `cd` participates in this stack.
+Because `AUTO_PUSHD` is on, ordinary `cd` populates this stack automatically.
 
 ### History
 
@@ -61,34 +61,38 @@ Because `AUTO_PUSHD` is active, ordinary `cd` participates in this stack.
 | `HIST_IGNORE_SPACE` | on |
 | `HIST_REDUCE_BLANKS` | on |
 
-The module replaces any `HISTFILE` set earlier, for example by Oh My Zsh. To keep history in another location, export `ZSH_HISTFILE` before sourcing `init.zsh`:
+`10-history.zsh` overrides any earlier `HISTFILE` (such as Oh My Zsh's). To relocate history, export `ZSH_HISTFILE` before sourcing `init.zsh` and ensure its parent directory exists:
 
 ```zsh
 export ZSH_HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
 ```
 
-Create that file's parent directory first. History is shared across open shells. Commands beginning with a space are omitted, duplicate search results are suppressed, and redundant spaces are reduced before saving.
+History is shared across shells. Commands prefixed with a space are not saved, duplicate search results are skipped, and extra blanks are collapsed.
 
 ## Completion
 
-The global layer is intentionally small:
+Global completion styles (`50-completion.zsh`) stay intentionally minimal for speed:
 
-- case-insensitive filename and command matching
-- repeated slash cleanup
-- process details for `kill <Tab>`
+- Case-insensitive command and filename matching
+- Repeated slash cleanup (`squeeze-slashes`)
+- Process details for `kill <Tab>`
 
-Command-specific completion covers the complete public command set:
+Heavy menu selection, grouped listings, and global colored completion lists are omitted to keep Tab fast.
+
+Command-specific completions (`66-compdefs.zsh`) cover all 24 public commands:
 
 ```zsh
-upkg      npkg       cgm        ztheme     zhelp      tips
-extract   peek       mkcd       ff         ft         headers
-dusage    bigfiles   fkill      fbr        croot      path
-ports     myip       gitcount   fanprofile
+upkg      npkg       cgm        ztheme     zhelp      zdoctor
+tips      extract    peek       mkcd       ff         ft
+headers   dusage     bigfiles   fkill      fbr        croot
+path      ports      myip       weather    gitcount   fanprofile
 ```
 
-`npkg` and `cgm` are registered only when their optional commands are available. The definitions understand subcommands, aliases, manager lists, archive suffixes, directories, counts, URLs, and signals. `npkg` completion may read an existing attribute cache, and `cgm` completion reads the name-only catalogue. Pressing Tab never runs Nix, refreshes a cache, contacts Secret Service, or retrieves a credential value.
-
-If the parent `~/.zshrc` has not run `compinit`, command-specific completion is not registered. Heavy menu selection, grouped listings, and global coloured completion lists are intentionally omitted because they made completion noticeably slower.
+- `npkg` and `cgm` completions register only when their commands are defined.
+- No-argument helpers (`croot`, `path`, `myip`, `weather`, `gitcount`, `fanprofile`) show a `no arguments` hint on Tab; type `-` first to complete `-h`/`--help`.
+- `upkg --only` and `--skip` offer only managers detected on this machine (marking active managers vs alternates `available via --only`).
+- `npkg` completion reads any existing offline attribute cache, and `cgm` completion reads the name-only catalogue. Pressing Tab never invokes a package manager or Nix, refreshes caches, contacts Secret Service, or retrieves secrets.
+- If `compinit` has not run before `init.zsh`, `66-compdefs.zsh` is a quiet no-op.
 
 ## Aliases
 
@@ -105,13 +109,15 @@ If the parent `~/.zshrc` has not run `compinit`, command-specific completion is 
 
 | Alias | Behavior |
 |---|---|
-| `ls` | `lsd`, otherwise a guarded `ls` colour form |
-| `ll` | Long listing including hidden entries and readable sizes |
+| `ls` | `lsd`, or `command ls --color=auto` |
+| `ll` | Long listing including hidden entries and human-readable sizes |
 | `la` | Listing including hidden entries |
-| `lt` | Tree to depth 3; defined only with `lsd` or `tree` |
-| `bcat` | `bat --style=numbers --paging=never`; defined only when `bat` or `batcat` is present. Flags only GNU `cat` understands, such as `-v`, `-e`, and `-T`, run the real `cat` |
+| `lt` | Three-level tree; defined only with `lsd` or `tree` |
+| `bcat` | `bat`/`batcat --style=numbers --paging=never`; defined only when `bat` or `batcat` is installed. GNU-only `cat` flags (`-v`, `-e`, `-E`, `-T`, `-b`, `-t`, `-s`, `--show-ends`, etc.) delegate to real `cat` |
 | `grep` | Adds `--color=auto` |
 | `diff` | Adds `--color=auto` |
+
+Native `cat`, `mkdir`, `cp`, `mv`, and `rm` are never redefined.
 
 ### Git extras
 
@@ -120,29 +126,27 @@ If the parent `~/.zshrc` has not run `compinit`, command-specific completion is 
 | `glog` | `git log --oneline --graph --decorate -20` |
 | `gpr` | `git pull --rebase` |
 | `gun` | `git reset HEAD~1 --soft` |
-| `gcount` | `gitcount` |
-
-`gcount` deliberately replaces the conflicting Oh My Zsh alias when this layer is sourced afterward.
+| `gcount` | `gitcount` (overrides Oh My Zsh's conflicting alias when sourced afterward) |
 
 ### Weather
 
-`weather` runs a concise forecast request over HTTPS:
+`weather` is a lazy shell function rather than an alias—see [General helpers](/docs/commands/#general-helpers):
 
 ```zsh
 weather
 ```
 
-It is a lazy function using curl over HTTP/1.1 and does not implement a location argument. `weather --help` prints usage without making a request.
+It fetches the default concise forecast from `https://wttr.in` over HTTPS (HTTP/1.1) and takes no location argument (`weather --help` prints usage without making a request).
 
 ### Global aliases
 
-Global aliases are opt-in because unquoted tokens such as `H`, `T`, `G`, and `L` expand anywhere in a command line. For example, with aliases enabled, an interactively parsed `echo H` behaves as `echo | head`; a filename or search term can become shell syntax. They stay undefined by default. Personal users who want the previous behavior preserve it with one setting before startup:
+Global aliases are **disabled by default** because unquoted tokens like `H` or `G` expand anywhere on a command line (turning `echo H` into `echo | head`). Enable them explicitly before sourcing `init.zsh`:
 
 ```zsh
 export ZSH_GLOBAL_ALIASES=1  # in ~/.zshrc, before sourcing init.zsh
 ```
 
-Quote a token to keep it literal (`echo 'H'` prints `H`). When disabled, `zhelp` lists these entries as unavailable rather than offering them:
+Quote a token to keep it literal (`echo 'H'`). When disabled, `zhelp` marks them unavailable.
 
 | Alias | Expansion | Example |
 |---|---|---|

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { describeCommandCondition, inferFunctionDependencies, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -111,7 +111,7 @@ const TIP_CATEGORY_RULES = [
   { category: 'nix', pattern: /\bnpkg\b|\bnix\b|\bnixpkgs\b/ },
   { category: 'packages', pattern: /\bupkg\b|package managers?|outdated packages|arch-family|aur updates?|flatpak|\bnpm\b/ },
   { category: 'network', pattern: /\bports\b|\bmyip\b|\bweather\b|\bheaders\b|https|http/ },
-  { category: 'git', pattern: /\bgit(?:count)?\b|\bglog\b|\bgpr\b|\bgun\b|\bgcount\b|\bcroot\b|\bfbr\b|\bgs\b|\bgd\b|\bgaa?\b|\bgco\b|\bgb\b/ },
+  { category: 'git', pattern: new RegExp(String.raw`${GIT_COMMAND_WORD}|\bglog\b|\bgpr\b|\bgun\b|\bgcount\b|\bcroot\b|\bfbr\b|\bgs\b|\bgd\b|\bgaa?\b|\bgco\b|\bgb\b`) },
   { category: 'process', pattern: /\bfkill\b|process(?:es)?|sigterm|sigkill|send a signal/ },
   { category: 'fzf', pattern: /ctrl\+t|alt\+c|\bzi\b|fuzzy|selected file path/ },
   { category: 'navigation', pattern: /auto_cd|director(?:y|ies)|directory stack|pushd|popd|dirs -v|previous directory|\bcd\b|\bll\b|\blt\b|move up|go up|\bz\s+</ },
@@ -436,7 +436,7 @@ function inferTipSource(condition, text) {
   if (condition.includes('alias lt')) return 'navigation';
   if (lowerText.includes('zhelp')) return 'help';
   if (/\b(?:g, l, or w|ne\b|nul\b)/.test(lowerText)) return 'globals';
-  if (/\bgit(?:count)?\b|\bglog\b|\bgpr\b|\bgun\b|\bcroot\b/.test(lowerText)) return 'git';
+  if (new RegExp(String.raw`${GIT_COMMAND_WORD}|\bglog\b|\bgpr\b|\bgun\b|\bcroot\b`).test(lowerText)) return 'git';
   if (lowerText.includes('fanprofile')) return 'system';
 
   return 'core';

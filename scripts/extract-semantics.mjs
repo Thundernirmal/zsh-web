@@ -189,6 +189,14 @@ function guardBranch(body, guardIndex) {
   return branch;
 }
 
+// `git` or `gitcount` as a command word in tip text. A `.git` directory path
+// mentions the word without being a git command.
+export const GIT_COMMAND_WORD = String.raw`(?<!\.)\bgit(?:count)?\b`;
+
+// `command -v tool` and `whence -p tool` (a PATH-only lookup that ignores
+// aliases and functions) both probe for an installed command.
+const COMMAND_PROBE = String.raw`(?:command -v|(?:builtin\s+)?whence -p)`;
+
 // A missing command is required only when its guard stops the function;
 // guards that report and continue (zdoctor probes) are optional checks.
 export function inferFunctionDependencies(body) {
@@ -221,8 +229,8 @@ export function inferFunctionDependencies(body) {
     caseRanges.some((range) => index >= range.start && index <= range.end);
   const exits = (index) => guardBranch(body, index).some((statement) => /^(?:return|exit)\b/.test(statement));
   const requiredGuards = [
-    { regex: /if\s+!\s+command -v ([A-Za-z0-9._+-]+)\b/g, stops: exits },
-    { regex: /command -v ([A-Za-z0-9._+-]+)[^\n]*\|\|[^\n]*(?:required|return 1)/g, stops: () => true },
+    { regex: new RegExp(String.raw`if\s+!\s+${COMMAND_PROBE} ([A-Za-z0-9._+-]+)\b`, 'g'), stops: exits },
+    { regex: new RegExp(String.raw`${COMMAND_PROBE} ([A-Za-z0-9._+-]+)[^\n]*\|\|[^\n]*(?:required|return 1)`, 'g'), stops: () => true },
   ];
 
   for (const { regex, stops } of requiredGuards) {
@@ -237,7 +245,7 @@ export function inferFunctionDependencies(body) {
     }
   }
 
-  for (const match of body.matchAll(/(?:if|elif)\s+command -v ([A-Za-z0-9._+-]+)\b/g)) {
+  for (const match of body.matchAll(new RegExp(String.raw`(?:if|elif)\s+${COMMAND_PROBE} ([A-Za-z0-9._+-]+)\b`, 'g'))) {
     const dependency = match[1];
     if (!ignored.has(dependency) && !requires.includes(dependency)) {
       optional.push(dependency);

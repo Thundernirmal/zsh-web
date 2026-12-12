@@ -5,19 +5,19 @@ description: "Check, search, upgrade, and clean with upkg."
 
 ## Package manager: upkg
 
-`upkg` detects supported managers each time it runs and provides one interface for package inventories, search, upgrades, and manager-owned cleanup. Checks, searches, plans, and cleanup previews do not install or remove packages, but native queries may contact the network, update metadata, or write caches; they are not filesystem-read-only or guaranteed offline.
+`upkg` detects installed package managers on each run and provides one interface for update inventories, search, upgrades, and manager-owned cleanup. Checks, searches, plans, and cleanup previews never install or remove packages, though native queries may contact the network or update caches.
 
 ### Detection
 
-The active order is:
+Default active order:
 
-1. one distro backend: `paru`, otherwise `pacman`, otherwise `apt`, otherwise `dnf`;
-2. `brew`;
-3. `flatpak`;
-4. Nix through `npkg`;
-5. global `npm`.
+1. First available distro backend: `paru`, else `pacman`, else `apt`, else `dnf`
+2. `brew`
+3. `flatpak`
+4. Nix (via `npkg`)
+5. Global `npm`
 
-All other installed distro backends remain available through `--only <id>`. For example, `--only dnf` works even when APT is also installed. Defaults still run only the first available distro backend; `upkg managers` lists the alternatives.
+Other installed distro backends remain selectable via `--only <id>` and are listed as alternates by `upkg managers`.
 
 ### Commands
 
@@ -32,23 +32,23 @@ All other installed distro backends remain available through `--only <id>`. For 
 | `upkg managers` | Show active managers and alternates |
 | `upkg help` | Show command help |
 
-An unknown command or option prints a short error on stderr and returns 1: the message, a `Did you mean:` line when a command (including aliases such as `up` and `check`) or flag is within two edits of what was typed, one `Usage:` line, and a pointer to `upkg --help`. `npkg`, `cgm`, and `ztheme` do the same for unknown subcommands, and `ztheme` for a wrong argument count (`ztheme --help` prints the full list). `--help`, `help`, and `-h` print the full reference on stdout and return 0. An unsupported `--only`/`--skip` ID names the supported IDs and the managers detected on this machine.
+Unknown commands or flags print a short stderr error with `Did you mean:` suggestions, a `Usage:` line, and a `upkg --help` pointer, returning 1. Unsupported manager IDs list both supported IDs and managers detected on this host.
 
 ### Flags
 
 | Flag | Behavior |
 |---|---|
-| `--only <ids>` / `--only=<ids>` | Run only comma-separated manager IDs |
+| `--only <ids>` / `--only=<ids>` | Run only comma-separated manager IDs (in the order given) |
 | `--skip <ids>` / `--skip=<ids>` | Exclude comma-separated manager IDs |
 | `--sudo` | Authorize privileged distro upgrade or cleanup paths |
 | `--dry-run` | Inventory updates for upgrade, or preview cleanup |
-| `--parallel` | Run `outdated`, `plan`, and `search` queries at the same time; other commands ignore it |
+| `--parallel` | Run `outdated`, `plan`, and `search` queries concurrently (ignored by mutating commands) |
 
-Supported IDs are `apt`, `dnf`, `pacman`, `paru`, `brew`, `flatpak`, `nix`, and `npm`. `--only` preserves the order supplied by the user. Empty or whitespace-only values and empty IDs between, before, or after commas in `--only` and `--skip` are rejected before any backend runs; an empty variable never expands the operation to every manager.
+Supported IDs: `apt`, `dnf`, `pacman`, `paru`, `brew`, `flatpak`, `nix`, `npm`. Empty lists or empty comma-separated items are rejected before running any backend.
 
-`--parallel` is off by default because managers then all start at once, so Ctrl-C cancels every running manager instead of leaving later ones unstarted. Results still print in the usual manager order, each as soon as the managers before it finish, and diagnostics stay on stderr. It never applies to upgrades or cleanup, which can prompt.
+`--parallel` is off by default so Ctrl+C cancels only what has started; when enabled, results still print in manager order as each finishes.
 
-`plan` and `upgrade --dry-run` run outdated queries. Their output explicitly identifies an update inventory: dependencies, replacements, removals, and conflicts are resolved later by the native upgrade command. Review the native transaction before confirming, especially APT `full-upgrade`, which may remove packages. Inventory and upgrade can also use different metadata snapshots.
+`plan` and `upgrade --dry-run` run outdated inventories only—dependency resolution, replacements, removals, and conflicts happen later in the native upgrade command (review prompts carefully, especially APT `full-upgrade`).
 
 ### Check and upgrade backends
 
@@ -56,30 +56,26 @@ Supported IDs are `apt`, `dnf`, `pacman`, `paru`, `brew`, `flatpak`, `nix`, and 
 |---|---|---|
 | `apt` | `apt list --upgradable` | `apt -o APT::Update::Error-Mode=any update`, then `apt full-upgrade` |
 | `dnf` | `dnf check-update` | `dnf upgrade --refresh` |
-| `pacman` | `checkupdates --nocolor` when available; otherwise cached `pacman -Qu` | `pacman -Syu` |
+| `pacman` | `checkupdates --nocolor` if installed, else cached `pacman -Qu` | `pacman -Syu` |
 | `paru` | `paru -Qu` (configured scope) | `paru -Syu` |
 | `brew` | `brew outdated` | `brew upgrade` |
 | `flatpak` | `flatpak remote-ls --updates --all` | `flatpak update` |
 | `nix` | `npkg outdated` | `npkg upgrade` |
 | `npm` | `npm outdated -g --depth=0 --json=false --parseable=false --color=false` | `npm update -g` |
 
-DNF `check-update` supports both DNF4 and DNF5 and returns native status `100` for available updates, which the wrapper treats as a successful inventory. Successful DNF queries drop DNF5's `Updating and loading repositories:` progress block from stderr; a failed query or an unfinished block keeps every line. It may refresh expired metadata; the upgrade explicitly forces fresh metadata with `--refresh`. Unprivileged checks and privileged upgrades may use different caches.
+- **Privilege rules:** `upkg` never auto-confirms native prompts (`-y`, `--noconfirm`) or injects `sudo` implicitly. `apt`, `dnf`, and `pacman` upgrades require root or `--sudo`. `paru` also requires `--sudo` opt-in but runs unprefixed so Paru manages elevation. `brew` and `npm` always run unprefixed (an unwritable npm prefix prints a user-space setup hint).
+- **APT:** Inventories use existing local metadata. Upgrades treat any `apt update` repository error as fatal and stop before `full-upgrade`.
+- **DNF:** Supports DNF4 and DNF5 (treating exit `100` as updates available). Successful queries drop DNF5's `Updating and loading repositories:` progress block from stderr; failed queries keep all lines.
+- **Pacman and Paru:** Pacman prefers `checkupdates` (refreshing a private temporary DB; failures stay failures with no silent fallback). Without it, cached `pacman -Qu` is labelled as cached. Paru honors its `paru.conf` scope (`Mode`, `AurOnly`, `RepoOnly`, `Devel`) and labels repo data as cached; run `checkupdates` directly for a separate fresh repo check (never `pacman -Sy` alone).
+- **Flatpak:** `--all` includes extension and secondary-architecture update refs using your default user/system scope.
+- **npm:** Overrides inherited JSON/parseable settings to get an uncolored table. Exit `1` with a valid table and only warnings/notices counts as updates available; errors remain failures.
+- **Nix:** Embedded rich drift tables render under the Nix section heading. Outdated/plan requires `jq`; upgrade does not; cleanup requires `nix-collect-garbage`.
 
-APT refresh treats every repository error, including transient fetch errors, as a failure and stops before `full-upgrade`; correct the repository/network issue and rerun the command.
-
-`apt`, `dnf`, and `pacman` upgrade paths require root or explicit `--sudo`. Paru also requires the explicit flag, but runs unprefixed so Paru controls privilege escalation. Homebrew and npm always remain unprefixed; an unwritable npm global prefix blocks the upgrade with a user-space setup hint.
-
-npm inventories explicitly select an uncolored table, overriding inherited JSON and parseable output preferences. Registry, authentication, and global-prefix settings remain native npm configuration. Empty successful output means up to date; unrecognized nonempty output fails the inventory. Native diagnostics remain on stderr. npm status 1 with a recognized table and only `npm warn`/`npm WARN` or `npm notice` diagnostics means updates available; error or unrecognized diagnostics keep that result failed.
-
-Flatpak inventories include hidden update refs through `--all`, including installed locale/debug extensions and supported secondary architectures. The native default user/system installation scope is retained; a remote-change inventory does not resolve the eventual update transaction.
-
-The Nix bridge retains partial-check state and keeps evaluation diagnostics on stderr. The Nix outdated and plan paths require `jq`; Nix upgrade does not. Nix cleanup depends on `nix-collect-garbage`, not `jq`.
-
-`upkg` never auto-confirms native prompts. It does not inject `-y`, `--assumeyes`, `--noconfirm`, or `sudo` without the explicit authorization flag.
+Native contracts: [DNF4 reference](https://dnf.readthedocs.io/en/latest/command_ref.html), [DNF5 manual](https://dnf5.readthedocs.io/en/latest/dnf5.8.html), [Paru manual](https://github.com/Morganamilo/paru/blob/master/man/paru.8), [checkupdates manual](https://man.archlinux.org/man/checkupdates.8.en).
 
 ### Search behavior
 
-Search accepts multiple words and passes them as separate query arguments:
+Search accepts multiple query words and merges results into one table (`manager`, `package`, `version`, `description`):
 
 ```zsh
 upkg search ripgrep
@@ -87,76 +83,55 @@ upkg search ripgrep --only=nix
 upkg search ripgrep viewer --only=brew,npm
 ```
 
-Results are normalized into one table with manager, package, available version, and a cheap native description when available. Package names, versions, and descriptions pass through the same safe-text rule as filesystem labels, so control sequences in registry text print as visible escapes instead of reaching the terminal. Search parsers use stdout records only; native warnings and errors stay on stderr and never become package rows or descriptions. Flatpak empty tab-separated fields keep their position. npm search recognizes publication dates and versions across layouts with omitted descriptions/authors or empty keywords. Arch search disables color, and npm search explicitly selects uncolored parseable output regardless of inherited JSON settings. DNF search keeps the native no-match diagnostic enabled (no `-q`) and runs in the C locale with color disabled, separates diagnostics from package data, validates `name.arch` rows, and accepts the native DNF4 and DNF5 no-match results. Nix's native no-results error is likewise not repeated, while its other warnings stay on stderr. A no-match result is summarized once. Search summaries count attempted managers, including failures and cancellations, and retain earlier results when interrupted. Managers not started after cancellation are not counted. Backend failures name the affected managers, and other managers continue.
-
-Nix names drop the `legacyPackages.<system>.` prefix, so a row shows the name `npkg add` takes. Nix search uses native `--quiet` to suppress evaluation progress while preserving warnings and errors, except `evaluation warning:` lines. Those describe nixpkgs' own deprecated attributes and appear only when the evaluation isn't cached, so a successful or no-match search drops them; a failed search keeps every line. See the [Nix logging options](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-search.html#logging-related-options). Nix search works directly in a fresh shell when `nix` is installed; running `npkg` first is unnecessary.
-
-Homebrew formulae and casks are queried separately; only stdout candidates are sent to metadata lookup, whose diagnostics also stay separate. Broad searches cap follow-up metadata calls at 50 formulae and 50 casks; refine the query when the cap warning appears.
+- **Formatting:** Rich tables middle-truncate long package names, end-truncate versions and descriptions (word-aware for descriptions; wide terminals fit Nix date versions), and sanitize control sequences. Plain output keeps every cell whole.
+- **Diagnostics:** Native warnings and errors stay on stderr and never become table rows. DNF, Arch, and npm run uncolored in parseable formats.
+- **Nix:** Works directly whenever `nix` is installed (no need to run `npkg` first). Strips the `legacyPackages.<system>.` prefix so names match `npkg add`, passes `--quiet`, and hides `evaluation warning:` noise on successful/empty searches (failed searches keep all stderr; see [Nix logging options](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-search.html#logging-related-options)).
+- **Homebrew:** Queries formulae and casks separately and caps follow-up metadata lookups at 50 each (printing a cap warning on very broad queries).
+- **Failures & interrupts:** Other managers continue after a backend failure; Ctrl+C stops remaining managers while summarizing results already collected.
 
 ### Cleanup policy
 
-`upkg clean` is mutating. Use `upkg clean --dry-run` first.
+`upkg clean` is mutating—preview first with `upkg clean --dry-run`.
 
 | Manager | Unused phase | Cache or store phase |
 |---|---|---|
 | `apt` | `apt autoremove` | `apt autoclean` |
 | `dnf` | `dnf autoremove` | `dnf clean all` |
-| `pacman` | remove the non-empty `pacman -Qtdq` orphan array with `pacman -Rs --` | `pacman -Sc` |
+| `pacman` | `pacman -Rs --` on `pacman -Qtdq` orphans | `pacman -Sc` |
 | `paru` | `paru -c` | `paru -Sc` |
 | `brew` | `brew autoremove` | `brew cleanup` |
-| `flatpak` | `flatpak uninstall --unused --user`, then `--system` | handled by the uninstall pruning |
-| `nix` | none | `nix-collect-garbage` |
-| `npm` | remove explicit keys from `npm cache npx ls` | `npm cache verify` |
+| `flatpak` | `flatpak uninstall --unused --user`, then `--system` | Handled by uninstall pruning |
+| `nix` | *(none)* | `nix-collect-garbage` |
+| `npm` | Remove explicit keys from `npm cache npx ls` | `npm cache verify` |
 
-DNF `clean all` removes all repository cache data, including metadata and cached RPMs that are still valid. Later commands may need to download that data again; cached RPMs will no longer be available for offline reuse. This is broader than removing stale cache entries.
-
-Pacman orphan-query status 1 counts as empty only with empty stdout and no diagnostics other than native warnings in the C locale. Database errors or unrecognized diagnostics fail that phase; successful cache cleanup still reports a partial result. Cleanup uses manager-owned commands. It does not directly delete cache directories, application data, project files, lockfiles, virtual environments, build output, user configuration, or Nix profile generations. It does not claim a portable reclaimed-byte total.
-
-Dry-run uses native probes where safe. Steps without a safe unprivileged simulation are printed as `would run` and are not invoked. A preview never calls `sudo` or requires `--sudo`.
-
-Nix cleanup removes unreachable store objects without generation-deletion flags, preserving rollback history. Flatpak cleanup does not pass `--delete-data`. npm cleanup never uses the keyless, forced whole-cache removal form; old npm releases without the npx cache subcommands still run `npm cache verify` and report a partial result.
-
-Flatpak updates and system cleanup may request authorization through polkit. User and system cleanup are attempted as separate phases.
+- Uses manager-owned commands only—never deletes project files, user config, application data, or Nix profile generations (rollback history is preserved; Flatpak never passes `--delete-data`).
+- Note that `dnf clean all` removes all cached metadata and RPMs (including valid ones), so later DNF runs must re-download them.
+- `--dry-run` uses safe unprivileged probes where supported and prints `would run` otherwise; it never calls `sudo` or requires `--sudo`.
+- Flatpak updates and system cleanup may request authorization through polkit. User and system cleanup are attempted as separate phases.
+- Older npm versions without `cache npx` still run `npm cache verify` and report a partial result.
 
 ### Results and exit status
 
-Cancelled cleanup summaries retain completed and failed phase counts, earlier failure details, and the interrupted phase. The interrupted phase is counted as cancelled rather than failed.
-
-Tab completion describes `--dry-run` as an update inventory or cleanup preview, matching the shared flag reference.
-
-Search and inventory progress lines appear only in rich output. Each is cleared when its query finishes, before diagnostics, cancellation returns, or the final summary.
-
-Multi-manager runs continue after an ordinary backend failure. Cancellation stops the remaining managers and cleanup phases, preserving status `130` (INT), `143` (TERM), or `129` (HUP). Pressing Ctrl-C while a native upgrade or cleanup command runs still prints the cancelled summary before `upkg` returns `130`:
+Ordinary backend failures let other managers continue, while cancellation (`INT` `130`, `TERM` `143`, `HUP` `129`) stops remaining managers/phases and still prints a summary. Any `partial`, `failed`, or `blocked` selected backend causes `upkg` to return nonzero.
 
 | State | Meaning |
 |---|---|
-| `up to date` | A complete outdated check found no changes |
-| `updates available` | A complete check found changes |
+| `up to date` | Complete outdated check found no changes |
+| `updates available` | Complete outdated check found changes |
+| `upgraded` | Upgrade succeeded |
 | `cleaned` | Every requested cleanup phase succeeded |
-| `planned` | A cleanup preview completed successfully |
+| `planned` | Cleanup preview completed |
 | `partial` | Some phases succeeded and others failed |
-| `cancelled` | A backend was interrupted; subsequent operations were stopped |
-| `failed` | Required work or a preview probe failed |
-| `blocked` | Authorization or a required capability was missing |
-| `skipped` | A filter intentionally omitted the manager |
+| `cancelled` | Interrupted; remaining operations were stopped |
+| `failed` | Required work or preview probe failed |
+| `blocked` | Missing `--sudo` authorization or required capability |
+| `skipped` | Excluded by `--only` or `--skip` |
 
-Query diagnostics stay on stderr and are kept separate from package rows; a warning alone never counts as an available update. Arch status-1 checks with diagnostics remain failures rather than being treated as an empty successful check.
-
-Rich summaries count cancelled backends separately from failed backends and retain the cleanup operation layout.
-
-A partial, failed, or blocked selected backend makes the aggregate command return nonzero.
-
-APT checks use existing local metadata.
-
-Pacman checks prefer optional `checkupdates` from `pacman-contrib`, refreshing a private, per-call database that is removed afterward. Refresh failures remain failures; there is no silent fallback to cached success. Without that helper, the output and summary explicitly identify cached repository data. Paru keeps its native configured query and labels repository versions as cached. For a separate fresh repository inventory, run `checkupdates` directly; never run `pacman -Sy` alone just to preview updates. Repository version queries do not resolve replacements; review the native `-Syu` transaction. Cached `pacman -Qu` and native `paru -Qu` accept status `1` as an empty inventory only when both stdout and stderr are empty; `checkupdates` status `1` remains an error.
-
-Paru queries and upgrades honor its configured package scope (`Mode`, `AurOnly`, `RepoOnly`, and PKGBUILD repositories) and configured pacman command. The wrapper does not force AUR or repo mode. Development-package commit checks follow Paru’s `Devel` setting; enable it in `paru.conf` when wanted.
-
-The native contracts are documented in the [DNF4 command reference](https://dnf.readthedocs.io/en/latest/command_ref.html), [DNF5 manual](https://dnf5.readthedocs.io/en/latest/dnf5.8.html), [Paru manual](https://github.com/Morganamilo/paru/blob/master/man/paru.8), and [checkupdates manual](https://man.archlinux.org/man/checkupdates.8.en).
+Query diagnostics stay on stderr; a warning alone never counts as an update, and Arch status-1 checks with diagnostics remain failures.
 
 ### Elapsed time
 
-Every package action ends with elapsed time for each attempted manager and for the whole action. There is no flag to enable or disable it. `upkg help` and `upkg managers` run no package action and print no timing.
+Every package action prints per-manager and total elapsed time (using Zsh's `zsh/datetime` wall clock, loaded lazily on first use). `upkg help` and `upkg managers` print no timing.
 
 ```text
 Summary:
@@ -175,15 +150,7 @@ Total elapsed (upgrade): 1m 47.2s
 | `upkg clean --dry-run` | `clean preview` |
 | `upkg search <query>` | `search` |
 
-Plans and cleanup previews time the inventory or preview actually run; they never estimate a future upgrade or cleanup. An upgrade row covers every native step, such as APT refresh plus `full-upgrade`, a cleanup row covers all of that manager's phases, and a search row includes metadata lookups.
-
-A manager's time runs from its dispatch until its backend returns, so it includes its section output, preflight checks, network waits, native confirmation prompts, password entry, and output processing. The total is measured separately from detection through result rendering, just before the summary prints. It is not the sum of the rows, and rounded values may not appear to add up. With `--parallel` the rows overlap, so the total can be close to the slowest row. It excludes argument parsing, the first-use load of the package functions, clock initialization, and the final summary itself, so an external stopwatch reads slightly longer.
-
-Search keeps its result counts and adds an `Elapsed by manager:` list with each manager's state. Filtered managers show `not run` instead of a duration. Failed, blocked, and partial managers keep their details and show the time until they returned. After Ctrl-C, completed and interrupted managers keep their times, managers that never started are omitted, and the total ends in `so far`.
-
-Durations round to tenths: `<0.1s`, `2.4s`, `1m 02.4s`, and `1h 02m 03.4s`; hours do not wrap. Formatting uses a decimal point in every locale. Timing appears on stdout with the summary in plain, rich, ASCII, `NO_COLOR`, and redirected output. On a narrow terminal, a long row continues on an indented line rather than truncating its details or time. The summary is for people; do not parse it as a stable machine-readable format.
-
-Time comes from the Zsh `zsh/datetime` wall clock, loaded on the first package action rather than at startup. When the module cannot load, a caller has disabled its `EPOCHREALTIME` feature, or a caller variable shadows that parameter, package work continues and values show `elapsed unavailable` with one explanatory note. It is not a monotonic clock: if a sample moves backward, completed durations stay valid, later ones and the total become unavailable, and `Timing unavailable: clock moved backward.` is printed. A forward adjustment, or a reversal that happens entirely between two samples, cannot be detected and distorts the value. Suspended time is included to the extent the system clock advances.
+Each manager's duration runs from dispatch to completion (including network waits, native confirmation prompts, and password entry); the total covers detection through rendering (so with `--parallel`, rows overlap and the total is close to the slowest manager). After Ctrl+C, completed and interrupted managers keep their times and the total ends in `so far`. Durations round to tenths (`<0.1s`, `2.4s`, `1m 02.4s`, `1h 02m 03.4s`). If the wall clock is unavailable or steps backward, package work continues and affected values show `elapsed unavailable`.
 
 ### Examples
 

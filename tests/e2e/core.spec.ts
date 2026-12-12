@@ -883,7 +883,7 @@ test('tips show runnable commands as code and copy only concrete invocations', a
 	await expect(bigfiles.getByRole('button', { name: /^Copy/ })).toHaveCount(0);
 
 	// Incomplete invocations (missing a required pattern, or a capitalised placeholder) are not copyable.
-	for (const [query, example] of [['broaden a search', 'ff --no-ignore'], ['unpack somewhere else', 'extract --destination DIR archive.tar.gz']]) {
+	for (const [query, example] of [['search .git and ignored files', 'ff --no-ignore'], ['search hidden and ignored files', 'ft --hidden --no-ignore'], ['unpack somewhere else', 'extract --destination DIR archive.tar.gz']]) {
 		await page.goto(`/tips/?q=${encodeURIComponent(query)}`);
 		const tip = page.getByRole('listitem').filter({ hasText: query });
 		await expect(tip.locator('code')).toHaveText(example);

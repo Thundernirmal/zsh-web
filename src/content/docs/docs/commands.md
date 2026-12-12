@@ -7,60 +7,54 @@ description: "Find commands and learn the helpers behind them."
 
 ### zhelp
 
-`zhelp` searches the repository's public functions and important aliases:
+`zhelp` searches public functions, aliases, and multi-step action entries:
 
 ```zsh
-zhelp                  # interactive palette, or a plain list
-zhelp package          # search all catalogue fields
+zhelp                  # interactive fzf palette, or plain table
+zhelp package          # search catalogue fields
 zhelp upkg             # exact command record
 zhelp --all npkg       # include unavailable commands
-zhelp --plain file     # stable text for a pipe or log
+zhelp --plain file     # deterministic plain output
 zhelp --help
 ```
 
-The default result set hides commands that cannot run in the current shell. `--all` includes them and shows the missing requirement. A plain listing that hides entries says how many are unavailable and points at `zhelp --all`. A query that matches only unavailable commands says so (`no available commands matched`), names them, points at `zhelp --all <query>`, and still returns 1, rather than reporting no match at all. Exact names show usage, an example, and live availability. The unavailable reason is the missing tool, except for the global aliases, which are opt-in and report `export ZSH_GLOBAL_ALIASES=1 before startup`.
-
-Search matches a query anywhere inside a command name (`kill` finds `fkill`, `ip` finds `myip`), but only at the start of a word in the category, summary, and usage text, never the example. A word starts at the beginning of the text or after a character that is not a letter or digit, so `port` finds `ports` but not commands whose text merely contains "supported" or "exported". Results are ranked: an exact name first, then names starting with the query, then names containing it, then the remaining matches in catalogue order. A multi-word query is matched as one phrase, so `zhelp cgm env` finds `cgm-env`. When nothing matches, `Close matches:` lists up to five commands within two edits of the query (so `zhelp upgk` suggests `upkg`) or sharing its first two letters. The palette searches the same fields.
-
-The catalogue also carries action entries for multi-step workflows: `upkg-plan` (inventory updates), `npkg-remove` (remove a Nix package), and `cgm-env` (load credentials) resolve through their parent command, so they disappear together when the parent is unavailable.
-
-In the palette, Enter places the selected example in the editable command buffer. It does not evaluate or execute the text. A CLI query only seeds the picker's search text; the whole eligible catalogue stays browsable, so clearing the query broadens results instead of trapping the selection in the pre-filtered rows. Piped or redirected search keeps the deterministic name-substring and word-start filter described above. Ctrl+P toggles the responsive usage preview, Ctrl+/ toggles preview word wrapping, and Escape closes the palette without changing the buffer. When fzf or a suitable terminal is unavailable, `zhelp` uses plain output and does not invoke a blocked fzf binary.
-
-Sourcing `65-help.zsh` registers only a fixed repository-local loader. The catalogue, availability checks, and any subprocesses are deferred until `zhelp` is called; command completion loads catalogue data only when zhelp completion is invoked.
+- **Availability filtering:** By default, commands unavailable on this machine are hidden; plain listings note how many were hidden and point to `zhelp --all`. If a query matches only unavailable commands, `zhelp` names them, suggests `zhelp --all <query>`, and returns 1. Disabled global aliases report `opt-in; export ZSH_GLOBAL_ALIASES=1 before startup`.
+- **Search and ranking:** Queries match anywhere inside command names (`kill` finds `fkill`) and at word boundaries in categories, summaries, and usage strings (never examples). Exact name matches rank first, then prefix matches, name substrings, and remaining matches. Multi-word queries match as a phrase (`zhelp cgm env` finds `cgm-env`). When nothing matches, up to five `Close matches:` are suggested.
+- **Action entries:** `upkg-plan`, `npkg-remove`, `cgm-env`, `cgm-status`, and `cgm-check` expose common subcommand workflows and disappear when their parent command is unavailable (`cgm-check` additionally requires `gdbus` even when `cgm` is available).
+- **Interactive palette:** Shows aligned command, category, and summary columns. Pressing Enter places the editable example in the command buffer without executing it. A CLI query seeds the filter while keeping the full eligible catalogue browsable if you clear the search box. Ctrl+P toggles usage previews, Ctrl+/ toggles wrapping, and Escape leaves the buffer unchanged. Falls back to plain output when fzf or a terminal is unavailable.
 
 ### tips
 
-`tips` prints one short hint, and can also list or search every tip available on this machine:
+`tips` prints short, actionable reminders filtered to the tools installed on your machine (hook-free and loaded on first use):
 
 ```text
 tip: Run mkcd <dir> to create and enter a directory
 ```
 
 | Command | Result |
-| --- | --- |
-| `tips` | One random tip, never the same tip as the previous call in this shell session |
-| `tips --all` | Every available tip, one per line |
-| `tips <query>` | Every available tip containing the query (case-insensitive), one per line |
-| `tips --help` | Usage for the forms above |
+|---|---|
+| `tips` | One random tip, never repeating the previous tip in this session |
+| `tips --all` | Every tip available on this machine, one per line |
+| `tips <query>` | Case-insensitive phrase search across available tips |
+| `tips --help` | Show usage |
 
-A query with no match prints `tips: no tips matched: <query>` on stderr and returns 1. For example, `tips fbr` lists the branch-picker reminders and `tips git` lists the Git ones.
-
-It is on demand and installs no prompt or command-cycle hook. Its fixed repository-local catalogue is loaded on first use, so environment-dependent tips reflect the shell state at that first call. Manager-specific reminders require that manager; the checkupdates reminder also requires Pacman and fakeroot. Credential reminders require the optional `cgm` function.
+Unmatched queries print `tips: no tips matched: <query>` to stderr and return 1.
 
 ### zdoctor
 
-`zdoctor` checks the setup and reports problems without changing anything:
+`zdoctor` diagnoses setup and integration health without modifying anything:
 
 ```zsh
 zdoctor              # local checks only
-zdoctor --network    # also probe the myip and weather endpoints
-zdoctor --secrets    # also ping Secret Service over D-Bus (values are never retrieved)
+zdoctor --network    # also probe myip and weather endpoints
+zdoctor --secrets    # also ping Secret Service via gdbus (never reads values)
 zdoctor --help
 ```
 
-It covers the fixed install location, unreadable modules, `compinit` readiness, required and optional tool availability and the fzf version (minimum 0.68.0), glyph resolution, integration state for fzf, zoxide, `cgm`, and `npkg`, and the current output mode with the reason when it is plain. Global aliases are off by default, so their state is a note rather than a warning. Network endpoints and Secret Service stay untouched unless the matching flag is passed. `--network` uses the same `ZSH_HTTP_CONNECT_TIMEOUT` and `ZSH_HTTP_MAX_TIME` budgets as `myip` and `weather`. `--secrets` sends only a D-Bus `Peer.Ping` through `gdbus`, which cannot unlock, search, or read credentials; it fails when Secret Service does not answer and warns when `gdbus` is missing. The exit status is nonzero while any failure is present; warnings alone keep it zero.
-
-A recorded blocked fzf integration is a failure even when its binary version is supported; the diagnostic preserves the block reason. Repair that problem and restart the shell. Ready integration passes. An unchecked integration is reported as a note: command-mode shells intentionally skip prompt integration, so run `zdoctor` in a normal interactive shell to check it. Diagnosis never initializes fzf, regenerates integration, edits its cache, or changes widgets.
+- Checks the `~/.config/zsh` install path, module readability, `compinit` readiness, required and optional tools, `fzf >= 0.68.0`, glyph resolution, output mode (with plain-mode reason), and integration status (`fzf`, `zoxide`, `cgm`, `npkg`, global aliases).
+- Each line is prefixed with `ok:`, `warning:`, `fail:`, or `note:` (styled in rich terminals; bare lines when piped). Returns nonzero if any failure is present; warnings alone return 0.
+- A blocked fzf integration fails even if the binary version is valid; an unchecked integration (such as in `zsh -i -c`) is reported as a note.
+- `--network` respects `ZSH_HTTP_CONNECT_TIMEOUT` and `ZSH_HTTP_MAX_TIME`. `--secrets` sends only a D-Bus `Peer.Ping` and never unlocks or reads credentials.
 
 ## Function reference
 
@@ -70,49 +64,55 @@ A recorded blocked fzf integration is a failure even when its binary version is 
 |---|---|
 | `extract [--keep] [--destination <dir>] <archive>` | Unpack a supported archive |
 | `mkcd <dir>` | Create a directory and enter it |
-| `ff [--pick] [options] <pattern> [path]` | Find names case-insensitively; `--pick` opens a match |
+| `ff [--pick] [options] <pattern> [path]` | Find filenames case-insensitively; `--pick` opens a match |
 | `ft [--pick] [options] <pattern> [path]` | Search file contents; `--pick` opens a match at its line |
-| `peek <file>` | Preview the first 200 lines with `bat`, `batcat`, or `sed`; a note on stderr says when the file is longer |
-| `headers <url>` | Follow redirects and print HTTP headers |
-| `fanprofile` | Show the current Linux platform or ASUS fan profile |
-| `dusage [path] [count]` | Rank immediate entries by disk usage |
-| `bigfiles [path] [count]` | Rank files recursively |
+| `peek <file>` | Preview the first 200 lines (`bat`/`batcat` or `sed`); notes on stderr if longer |
+| `headers <url>` | Follow redirects and print HTTP response headers |
+| `weather` | Print the default HTTPS forecast from `wttr.in` |
+| `fanprofile` | Show the Linux ACPI or ASUS fan performance profile |
+| `dusage [path] [count]` | Rank immediate entries by disk usage (default 20) |
+| `bigfiles [path] [count]` | Rank files recursively by size (default 20) |
 | `ports [port\|process]` | Show listening sockets and owning processes |
-| `myip` | Show the public IP over HTTPS |
-| `path` | Print PATH entries |
-| `croot` | Change to the current Git repository root |
-| `gitcount` | Show non-merge commit counts by contributor |
-| `fkill [--all] [signal]` | Select processes and send a signal |
-| `fbr [query]` | Select a branch; enter its worktree or check it out |
+| `myip` | Show the public IPv4/IPv6 address over HTTPS |
+| `path` | Print `PATH` entries, preserving empty components |
+| `croot` | `cd` to the current Git repository root |
+| `gitcount` | Count non-merge commits by contributor |
+| `fkill [--all] [signal]` | Pick processes and send a signal (default `SIGTERM`) |
+| `fbr [query]` | Pick a Git branch; enter its worktree or check it out |
 | `zdoctor [--network] [--secrets]` | Diagnose setup and integration status |
+
+**Shared CLI conventions:**
+- All helpers support `-h`/`--help` and return 1 on usage errors. Errors are prefixed with the lowercase command name (shared fzf guard errors use `zsh config:`).
+- Unknown options to `extract`, `ff`, `ft`, `fkill`, `fbr`, `zhelp`, `zdoctor`, and `tips` print a short error with optional `Did you mean:` suggestions, a `Usage:` line, and a `--help` pointer. `ztheme`, `npkg`, and `cgm` with no arguments print usage on stdout and return 0.
+- Use `--` to end option parsing in `extract`, `ff`, and `ft`.
+- Network helpers (`headers`, `myip`, `weather`) use 5s connect / 15s total timeouts. Override with positive integer `ZSH_HTTP_CONNECT_TIMEOUT` and `ZSH_HTTP_MAX_TIME`.
 
 #### extract
 
-Supported suffixes are `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.tar.zst`, `.tar.lzma`, `.tar.lz`, `.zip`, `.rar`, `.7z`, `.gz`, `.bz2`, `.xz`, `.lzma`, `.zst`, `.Z`, `.tar`, `.tbz`, `.tbz2`, `.tgz`, `.txz`, and `.tzst`. Suffixes match case-insensitively (`ARCHIVE.ZIP` works), except that compress requires the uppercase `.Z`. Format-specific commands are checked when invoked, so a missing unpacker produces a direct error; `.7z` uses the first available of `7z`, `7zz`, and `7za`. Bare `.gz`, `.bz2`, `.xz`, `.lzma`, and `.Z` files retain native in-place behavior by default, which usually removes the compressed input after success. `unzstd` keeps bare `.zst` inputs natively. Use `extract --keep file.gz` to preserve it, or `extract --destination existing-dir archive.tar.gz` to choose an existing destination. Empty or missing destination values are rejected before extraction. A destination implies keep-input for bare compressed files; those outputs are published only after successful decompression, refuse existing paths, and keep the compressed input's permissions as the native in-place decompressors do. Multi-file archives retain the unpacker's native overwrite and archive-path policies. Input symlinks are passed to the native unpacker without resolving their targets; gzip refuses them for default in-place or `--keep` extraction. Destination streaming can read a compressed input link, retains its target, and names the output from the supplied link filename. Use `--` before a leading-dash filename.
+Supports `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.tar.zst`, `.tar.lzma`, `.tar.lz`, `.tar`, `.tbz`, `.tbz2`, `.tgz`, `.txz`, `.tzst`, `.zip`, `.rar`, `.7z`, `.gz`, `.bz2`, `.xz`, `.lzma`, `.zst`, and `.Z`. Suffixes match case-insensitively except uppercase `.Z`.
+
+- Bare `.gz`, `.bz2`, `.xz`, `.lzma`, and `.Z` files use native in-place decompression by default (removing the input); `unzstd` keeps `.zst` natively.
+- `--keep` (`-k`) preserves bare compressed inputs.
+- `--destination <dir>` (`-C`) extracts into an existing directory and implies `--keep` for bare compressed files, refusing to overwrite an existing destination file and preserving input permissions.
+- Format-specific unpackers are checked when invoked (`.7z` tries `7z`, `7zz`, `7za`). Use `--` before leading-dash filenames.
 
 #### ff and ft
 
-`ff` prefers `fd`, then `fdfind`, then `find`. It matches a case-insensitive substring glob, includes hidden entries, and follows symlinks by default on every backend. Results follow the path as typed: a relative or omitted path prints relative results, and an absolute path prints absolute ones. `--no-hidden` and `--no-follow` disable those behaviors; `--hidden` and `--follow` make the defaults explicit. `--no-ignore` includes fd-ignored files. The find fallback has no ignore-file filtering and explains that difference when `--no-ignore` is requested.
-
-`ft` prefers `rg`, whose defaults exclude hidden and ignored files and do not follow symlinks. Use `--hidden`, `--no-ignore`, `--follow`, `--fixed-strings` (`-F`), and `--ignore-case` (`-i`) explicitly; `ft` is case-sensitive unless you ask otherwise. The recursive grep fallback skips binary files, already searches hidden/ignored files, maps `--follow` to `grep -R`, uses extended regular expressions (`grep -E`) so alternation such as `'foo|bar'` works on both backends, and supports fixed strings. It explains redundant hidden/ignore flags. Backend defaults differ; use explicit flags for broad searches. Both helpers preserve backend error messages on stderr and the native exit status, so inaccessible paths or invalid patterns cannot silently look like an empty result. Both return 1 when nothing matched, the `rg`/`grep` convention: `ff` streams the backend's results as they arrive (nothing is buffered), keeps `fd`'s colour on a terminal and under `NO_COLOR` follows it, and keeps a backend failure's own status instead of reporting it as no match.
-
-`--pick` turns either result list into a chooser. It needs a ready fzf and an interactive terminal, and uses the shared picker frame, footer hints, preview, Ctrl+P, and Ctrl+/ bindings. `ff --pick <pattern> [path]` previews the file and opens the chosen one in `${VISUAL:-$EDITOR}`. `ft --pick <pattern> [path]` lists `file`, then `line:text` per match, previews the file around the match, and opens the file at that line: vi, vim, nvim, view, nano, emacs, emacsclient, and micro receive `+<line>` before the file name, and other editors open the file without a line number. `$VISUAL` or `$EDITOR` may carry arguments (`nvim -p`). With neither set, the choice is printed (`path`, or `path:line` for `ft`) and nothing is opened. Escape returns 0 and opens nothing. The search runs to completion before the picker opens, so with no matches fzf never appears: `ff: no matches for '<pattern>'` (or `ft:`) goes to stderr and the status is 1, and a backend that fails without output returns its own status. File names with spaces, colons, or a leading dash work; names containing tabs or newlines are not supported by `--pick`. Without `--pick`, behaviour is unchanged.
+- **`ff`** prefers `fd`, then `fdfind`, then `find`. It matches case-insensitive substrings, includes hidden entries, follows symlinks, and skips `.git` directories by default (unless `.git` itself is the search path). Flags: `--hidden`/`--no-hidden`, `--follow`/`--no-follow`, `--no-ignore` (includes `.git` and ignored files on `fd`; `find` warns that it has no ignore-file filtering), and `--pick`. Output matches the path style you typed (relative vs absolute), streams without buffering, and returns 1 when nothing matches.
+- **`ft`** prefers `rg`, falling back to recursive `grep -E` (skipping binaries). `rg` excludes hidden/ignored files and does not follow symlinks by default; `grep` already searches hidden/ignored files and notes redundant flags. Flags: `--hidden`, `--no-ignore`, `--follow`, `-F`/`--fixed-strings`, `-i`/`--ignore-case`, and `--pick`. Both backends preserve native errors and exit statuses.
+- **`--pick`** runs the search to completion, then opens an fzf chooser with preview (if nothing matches, it prints `<cmd>: no matches for '<pattern>'` and returns 1 without opening fzf). Selecting a row opens it in `${VISUAL:-$EDITOR}` (printing `path` or `path:line` if neither is set). `ft --pick` jumps to the matching line for common editors (`vi`/`vim`/`nvim`/`nano`/`emacs`/`micro` with `+<line>`; `code`/`cursor`/`codium` with `--goto file:line`; `hx`/`zed`/`subl` with `file:line`, falling back to file-only if the filename contains `:`). Escape returns 0 and opens nothing. Filenames containing tabs or newlines are not supported by `--pick`.
 
 ```zsh
 ff --no-ignore config .
 ff --pick config .
-ft --hidden --no-ignore --fixed-strings 'a.b' src
+ft --hidden --no-ignore -F 'a.b' src
 ft --pick TODO src
 extract --keep -- file.gz
 ```
 
-Text search uses automatic color for clean redirected output. General helpers accept `-h`/`--help` before work; usage errors return 1. Every error a helper prints starts with the command name in lower case (`croot: not in a Git repository`, `extract: 'x.zip' is not a valid file`). The shared fzf guard is the exception: it reports as `zsh config:` because it serves every picker. `ztheme`, `npkg`, and `cgm` with no arguments print their usage on stdout and return 0; a wrong subcommand returns 1. Use `--` to end option parsing in `extract`, `ff`, and `ft`.
-
-`headers`, `myip`, and `weather` use 5-second connection and 15-second overall timeout budgets. Override them with positive integer `ZSH_HTTP_CONNECT_TIMEOUT` and `ZSH_HTTP_MAX_TIME` settings. Zero is rejected. Curl failures preserve the exit status and add a command-specific diagnostic.
-
 #### fanprofile
 
-`fanprofile` reads the standard Linux `/sys/firmware/acpi/platform_profile` interface when available. On older ASUS/TUF systems it falls back to `fan_boost_mode`:
+Reads `/sys/firmware/acpi/platform_profile`, falling back on older ASUS/TUF laptops to `/sys/devices/platform/asus-nb-wmi/fan_boost_mode`:
 
 | Raw value | Profile |
 |---|---|
@@ -120,23 +120,23 @@ Text search uses automatic color for clean redirected output. General helpers ac
 | `1` | `overboost` |
 | `2` | `silent` |
 
-The command reports state only; it does not change the profile.
+Read-only; it never changes the profile.
 
 #### dusage, bigfiles, and path
 
-`dusage` includes hidden immediate children and defaults to 20 rows. `bigfiles` searches recursively and also defaults to 20. The count applies the same way in rich and plain output, and rows aren't cut to fit the terminal, so a longer list scrolls. `bigfiles` ranks with `sort` and loads only the rows it can show, so a large tree needs little memory; unusual `du` records fall back to ranking in the shell, with the same result. Both preserve readable results when another entry or subtree cannot be measured, but they report `Incomplete scan (<tool> exit <code>); results are partial` on stderr, mark the rich dashboard with a warning and `(incomplete scan)` footer, and return nonzero. They also name how many errors the tool reported and the first one, so the cause is visible: for example, rootless Podman keeps unreadable layers under `~/.local/share/containers`, and their sizes are missing from the totals. That detail is a `Scan errors` row in the rich dashboard and a stderr line in plain output. A clean scan still returns 0.
-
-`path` preserves empty PATH components. In command lookup, an empty component means the current directory; rich output labels it `.`, while plain output preserves an empty line.
-
-All three commands apply the safe-text contract described in [Terminal output modes](/docs/themes/#terminal-output-modes).
+- `dusage [path] [count]` ranks immediate entries (including dotfiles, default 20). Non-zero shares under 1% display as `<1%`.
+- `bigfiles [path] [count]` ranks files recursively (default 20). Rich bars scale to the largest listed file and display paths relative to the path you typed; plain output keeps absolute paths for scripts.
+- Both retain readable results when an entry or subtree cannot be read, print an incomplete-scan warning plus error count and first error (`Scan errors` row in rich mode; stderr in plain mode), and return nonzero.
+- `path` preserves empty `PATH` components (which mean the current directory), rendering them as `.` in rich mode and empty lines in plain mode. Rich mode dims duplicate entries with `(duplicate of #N)`.
 
 #### ports and myip
 
-`ports` uses `ss -tulnp`. The dashboard lists TCP before UDP, sorted by port, and shows every socket, so a long list scrolls. `ports 8080` matches one port exactly, and `ports nginx` matches process names; no match prints a diagnostic and returns 1. Piped output keeps the native `ss` columns and applies the same filter, but like the dashboard it lists TCP rows before UDP rows, with the header line first. Process details can be limited by system permissions: `-` means the owner is hidden, and the dashboard then points at `sudo ss -tulnp`. `myip` queries `https://ifconfig.me/ip`. Both use rich dashboards only in capable terminals. `myip` only prints a valid IPv4 or IPv6 address, so a captive portal's page or other unexpected response fails with a diagnostic instead of being shown.
+- `ports [port|process]` wraps `ss -tulnp`, listing TCP before UDP sorted by port. A numeric argument matches an exact port; other text matches process names (unmatched filters return 1). Rich mode collapses identical rows (such as `SO_REUSEPORT` listeners) with a `×N` badge and hints at `sudo ss -tulnp` when owners are hidden as `-`. Plain mode preserves native `ss` columns (TCP first).
+- `myip` queries `https://ifconfig.me/ip` and validates that the response is a real IPv4 or IPv6 address, failing with a diagnostic on captive portals or unexpected replies.
 
 #### fkill and fbr
 
-`fkill` requires a terminal and defaults to `SIGTERM` (`15`), allowing graceful shutdown. Numeric and named forms are normalized, so `15`, `-15`, `TERM`, and `SIGTERM` all select the same signal. Invalid signals fail before the picker opens. The list shows PID, owner, elapsed time, and command with a preview of full details and working directory; it covers the current user's processes unless `--all` is given. A single SIGTERM sends immediately, while SIGKILL or a multi-selection names the targets and signal for confirmation first. Each kill reports its own outcome, and no privilege escalation is attempted. Pass `9` only when force is necessary:
+- **`fkill [--all|-a] [signal]`** requires an interactive terminal and defaults to `SIGTERM` (`15`). Accepts numeric or named signals (`15`, `-15`, `TERM`, `SIGTERM`), listing your processes unless `--all` is given. A single `SIGTERM` sends immediately; `SIGKILL` (`9`) or multi-select asks for confirmation with targets and signal before sending. No privilege escalation is attempted.
 
 ```zsh
 fkill
@@ -145,4 +145,4 @@ fkill 9
 fkill --all 15
 ```
 
-`fbr` lists local and remote branches by recent commit and previews the log. `fbr feat` (any words) starts the picker with that query, as `zi [query]` and `zhelp [query]` do; clearing the query shows every branch again. Its branch and relative-date display columns use fixed terminal-cell widths, so subjects begin in one stable column even when branch names differ; wide CJK characters count as two cells and Unicode nonspacing and format marks as zero. Committed Unicode 16.0 intervals load on first non-ASCII measurement and use pure-Zsh binary search. Emoji grapheme shaping and ambiguous-width characters remain terminal-dependent. Long values are visibly truncated without changing the hidden canonical ref returned by Enter. Branch/tag name collisions and local/remote namespace collisions do not affect selection, preview, upstream comparison, or worktree lookup. Symbolic remote HEAD aliases are omitted; actual branches ending in `/HEAD` remain selectable. A local branch registered to another Git worktree has a prominent `[WT]` badge immediately before its branch name and includes the worktree path later in the row; the current checkout is intentionally unmarked. The badge is coloured in capable terminals and remains plain text otherwise. Selecting a marked branch changes the current shell to its worktree path. A remote selection enters that worktree only when the local branch tracks the selected remote. Other selections keep the checkout behavior: a remote branch creates a tracking branch when no local branch with the same short name exists. When a same-named local branch exists but does not track the selected remote, `fbr` refuses to switch and explains the three safe moves: enter the local branch, track the remote under a new name, or inspect the remote detached. The picker footer reads `Enter worktree/checkout` to reflect both outcomes.
+- **`fbr [query]`** lists local and remote branches by recent commit with a log preview (Ctrl+P toggles it), optionally seeded with `<query>`. Returns 1 without opening fzf in repos with no branches yet. Local branches checked out in another Git worktree show a `[WT]` badge and `cd` into that worktree on selection (selecting a remote branch enters that worktree only if the local branch tracks it). Otherwise, selecting a local branch switches to it, and selecting a remote branch creates a tracking branch when no same-named local branch exists; if a same-named local branch tracks something else, `fbr` refuses and prints the three safe `git switch` alternatives. Symbolic remote `HEAD` aliases are omitted while real `*/HEAD` branches remain selectable.
