@@ -63,8 +63,10 @@
 .docs-pagination a:hover { border-color: var(--ring); }
 .docs-pagination a > div { display: grid; gap: 0.25rem; min-width: 0; }
 .docs-pagination span { color: var(--muted-foreground); font-size: 0.75rem; }
-.docs-pagination strong { font-size: 0.875rem; font-weight: 500; overflow-wrap: anywhere; }
+.docs-pagination strong { font-size: 0.875rem; font-weight: 500; overflow-wrap: break-word; }
 .docs-pagination-next { justify-content: flex-end; text-align: right; }
+/* Two cards side by side leave too little room for a topic title on the narrowest phones. */
+@media (max-width: 26rem) { .docs-pagination { grid-template-columns: minmax(0, 1fr); } .docs-pagination > span:empty { display: none; } }
 @media (min-width: 640px) { .docs-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .docs-grid { grid-template-columns: 210px minmax(0, 1fr); gap: 2rem; }
