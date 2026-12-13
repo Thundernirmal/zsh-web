@@ -49,6 +49,8 @@ export interface UnderlineRecording {
 	frames: UnderlineFrame[];
 	/** The line's animation keyframes at each page swap, as `translate` values. */
 	slides: string[][];
+	/** Whether each swap's slide was held at its first keyframe until the view transition paints. */
+	held: boolean[];
 	swaps: number;
 }
 
@@ -58,7 +60,7 @@ export interface UnderlineRecording {
  */
 export async function recordUnderlineFrames(page: Page, action: () => Promise<unknown>, { settle = 700, swaps = 1 } = {}): Promise<UnderlineRecording> {
 	await page.evaluate(({ settleMs, expectedSwaps }) => {
-		const recording: UnderlineRecording & { done: boolean } = { frames: [], slides: [], swaps: 0, done: false };
+		const recording: UnderlineRecording & { done: boolean } = { frames: [], slides: [], held: [], swaps: 0, done: false };
 		(window as unknown as { underlineRecording: typeof recording }).underlineRecording = recording;
 		const start = performance.now();
 		let lastSwap = 0;
@@ -69,6 +71,7 @@ export async function recordUnderlineFrames(page: Page, action: () => Promise<un
 			const animations = line?.getAnimations() ?? [];
 			recording.slides.push(animations.flatMap((animation) =>
 				(animation.effect as KeyframeEffect).getKeyframes().map((keyframe) => String(keyframe.translate ?? keyframe.transform ?? ''))));
+			if (animations[0]) recording.held.push(animations[0].playState === 'paused' && Number(animations[0].currentTime) === 0);
 		};
 		document.addEventListener('astro:after-swap', onSwap);
 		const tick = () => {
@@ -125,7 +128,7 @@ export function expectedUnderline(page: Page, label: string) {
  * view-transition snapshot of its own; every slide is horizontal only; the left edge moves
  * monotonically (unless a second navigation reverses it) and settles at `to`.
  */
-export function expectHorizontalSlide({ frames, slides, swaps }: UnderlineRecording, to: { left: number; width: number }, { monotonic = true } = {}) {
+export function expectHorizontalSlide({ frames, slides, held, swaps }: UnderlineRecording, to: { left: number; width: number }, { monotonic = true } = {}) {
 	expect(swaps).toBeGreaterThan(0);
 	// Headless WebKit paints view transitions at a few frames per second, so only a handful is required.
 	expect(frames.length).toBeGreaterThanOrEqual(4);
@@ -139,6 +142,10 @@ export function expectHorizontalSlide({ frames, slides, swaps }: UnderlineRecord
 	expect([...tops]).toHaveLength(1);
 	// The slide started at the swap, and it moves along x alone.
 	expect(slides.flat().length).toBeGreaterThan(0);
+	// Held at the old link until the view transition paints, so WebKit does not spend the slide
+	// setting the transition up.
+	expect(held.length).toBeGreaterThan(0);
+	for (const value of held) expect(value).toBe(true);
 	// An x offset with no y component ("12px", "12px 0" or "12px 0px", as engines serialise it).
 	for (const value of slides.flat()) expect(value).toMatch(/^-?[\d.]+(e-?\d+)?(px)?( 0(px)?)?$/);
 	const lefts = frames.map((frame) => frame.left ?? NaN);
