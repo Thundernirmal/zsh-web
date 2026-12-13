@@ -154,35 +154,39 @@
     @apply flex w-full min-w-0 flex-wrap items-center justify-between gap-x-1 sm:ml-auto sm:w-auto sm:flex-nowrap sm:gap-6;
   }
 
-  /* Header links repeat on every route, so their treatment lives in one class. */
+  /* Header links repeat on every route, so their treatment lives in one class. As on
+     nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
+     current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
-  }
-
-  .site-nav-link::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: 0.5rem;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
+    transition: color var(--motion-hover) ease;
   }
 
   .site-nav-link[aria-current="page"] {
-    @apply text-foreground;
-  }
-
-  .site-nav-link[aria-current="page"]:not(.site-nav-home)::after {
-    transform: scaleX(1);
+    @apply text-primary;
   }
 
   @media (hover: hover) {
-    .site-nav-link:not(.site-nav-home):hover::after {
-      transform: scaleX(1);
+    .site-nav-link:not([aria-current]):hover {
+      @apply text-foreground;
     }
+  }
+
+  /* A real element rather than ::after, so the router can morph it from the previous page's
+     section to this one. Width follows the link box: no scaleX, which blurs at fractional zoom. */
+  .site-nav-underline {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0.375rem;
+    height: 2px;
+    background: var(--primary);
+    pointer-events: none;
+    view-transition-name: site-nav-underline;
+  }
+
+  /* A header scrolled away on a phone has nothing to slide from. */
+  .site-header[data-scroll-state="hidden"] .site-nav-underline {
+    view-transition-name: none;
   }
 
   .site-nav-home {
@@ -478,6 +482,11 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition-property: transform, translate, scale, rotate, opacity !important;
   view-transition-name: none !important;
+}
+
+::view-transition-group(site-nav-underline) {
+  animation-duration: var(--motion-nav);
+  animation-timing-function: var(--ease-out-expo);
 }
 
 html.theme-switching::view-transition-old(root),
