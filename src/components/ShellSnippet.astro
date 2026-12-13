@@ -19,6 +19,7 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
   data-shell-snippet
   data-copy-text={code}
   data-copy-label={copyLabel}
+  data-copy-kind={kind}
   role="group"
   aria-label={label}
 >
@@ -45,6 +46,8 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
 </Card>
 
 <script>
+  import { copyText } from '@/lib/copy';
+
   function setupShellSnippets() {
     document.querySelectorAll<HTMLElement>('[data-shell-snippet]').forEach((snippet) => {
       if (snippet.dataset.copyReady === 'true') return;
@@ -58,6 +61,7 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
 
       snippet.dataset.copyReady = 'true';
       const copyLabel = snippet.dataset.copyLabel ?? 'Copy snippet';
+      const noun = snippet.dataset.copyKind === 'config' ? 'configuration' : 'command';
       let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
       const reset = () => {
@@ -67,25 +71,20 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
         copyIcon.classList.remove('hidden');
         copiedIcon.classList.add('hidden');
         status.textContent = '';
-        status.className = 'sr-only';
       };
 
       button.addEventListener('click', async () => {
         clearTimeout(resetTimer);
         reset();
-        try {
-          await navigator.clipboard.writeText(snippet.dataset.copyText ?? '');
-          button.setAttribute('aria-label', 'Copied to clipboard');
-          button.title = 'Copied!';
-          buttonText.textContent = 'Copied';
-          copyIcon.classList.add('hidden');
-          copiedIcon.classList.remove('hidden');
-          status.textContent = 'Copied to clipboard';
-          resetTimer = setTimeout(reset, 1600);
-        } catch {
-          status.textContent = 'Could not copy; select the snippet manually.';
-          status.className = 'block border-t border-border bg-destructive/5 px-3 py-2 text-sm leading-5 text-foreground';
-        }
+        // A blocked clipboard opens the shared manual-copy dialog instead.
+        if (!(await copyText(snippet.dataset.copyText ?? '', noun, button))) return;
+        button.setAttribute('aria-label', 'Copied to clipboard');
+        button.title = 'Copied!';
+        buttonText.textContent = 'Copied';
+        copyIcon.classList.add('hidden');
+        copiedIcon.classList.remove('hidden');
+        status.textContent = 'Copied to clipboard';
+        resetTimer = setTimeout(reset, 1600);
       });
     });
   }

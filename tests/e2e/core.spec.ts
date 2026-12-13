@@ -489,7 +489,7 @@ test('command sharing copies its permanent static reference URL', async ({ page 
 	await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'https://zsh.nirmalkatariya.com/commands/upkg/');
 });
 
-test('copy rejection is visible, retry succeeds, and text stays selectable', async ({ page }) => {
+test('copy rejection offers the text selected in a dialog, and retry succeeds', async ({ page }) => {
 	await page.addInitScript(() => {
 		let calls = 0;
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {
@@ -503,14 +503,22 @@ test('copy rejection is visible, retry succeeds, and text stays selectable', asy
 	await copy.focus();
 	await copy.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-clipboard-calls', '1');
-	await expect(command.getByRole('status').filter({ hasText: 'Could not copy; select the text manually.' })).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this text manually.' });
+	await expect(dialog).toBeVisible();
+	const field = dialog.getByRole('textbox');
+	await expect(field).toBeFocused();
+	await expect(field).toHaveValue('upkg');
+	expect(await field.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd))).toBe('upkg');
 	// The page-wide audit lives in a11y.spec.ts; check the failure state in place.
-	expect((await new AxeBuilder({ page }).include('[data-command="upkg"]').analyze()).violations).toEqual([]);
+	expect((await new AxeBuilder({ page }).include('#manual-copy').analyze()).violations).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(copy).toBeFocused();
 	await expect(command.getByText('upkg [command] [args] [flags]', { exact: true })).toBeVisible();
 	await copy.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-clipboard-calls', '2');
 	await expect(command.getByRole('status').filter({ hasText: 'Copied to clipboard' })).toHaveCount(1);
-	await expect(command.getByText('Could not copy; select the text manually.')).toHaveCount(0);
+	await expect(dialog).toBeHidden();
 });
 
 test('tips lead to static command documentation', async ({ page }) => {
@@ -628,7 +636,7 @@ test('getting started distinguishes and copies terminal commands and configurati
 	await expect(configSnippet.getByRole('button', { name: 'Copied to clipboard', exact: true })).toBeVisible();
 });
 
-test('getting started reports a blocked clipboard and keeps the command selectable', async ({ page }) => {
+test('getting started offers a blocked command for manual copying', async ({ page }) => {
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {
 			throw new Error('Clipboard blocked');
@@ -636,8 +644,15 @@ test('getting started reports a blocked clipboard and keeps the command selectab
 	});
 	await page.goto('/get-started/');
 	const zdoctorSnippet = page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' });
-	await zdoctorSnippet.getByRole('button', { name: 'Copy zdoctor command', exact: true }).click();
-	await expect(zdoctorSnippet.getByRole('status')).toHaveText('Could not copy; select the snippet manually.');
+	const copy = zdoctorSnippet.getByRole('button', { name: 'Copy zdoctor command', exact: true });
+	await copy.click();
+	const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this command manually.' });
+	await expect(dialog.getByRole('textbox')).toHaveValue('zdoctor');
+	await expect(dialog.getByRole('textbox')).toBeFocused();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await expect(copy).toBeFocused();
+	await expect(zdoctorSnippet.getByRole('status')).toHaveText('');
 	await expect(zdoctorSnippet.getByText('zdoctor', { exact: true })).toBeVisible();
 });
 

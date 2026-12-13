@@ -88,7 +88,6 @@
 .code-copy { min-width: 44px; min-height: 44px; padding: 0 0.75rem; border-left: 1px solid var(--border); color: var(--muted-foreground); font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; transition: color 0.15s, background-color 0.15s; }
 .code-copy:hover { color: var(--foreground); background: var(--muted); }
 .code-copy:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.code-copy-error { padding: 0.5rem 0.75rem; border-top: 1px solid var(--border); font-size: 0.875rem; line-height: 1.5; color: var(--foreground); }
 @media (min-width: 640px) { .code-block-bar { min-height: 2.25rem; } .code-copy { min-height: 2.25rem; } }
 
 /* Desktop lists the current page's sections under its active topic. */

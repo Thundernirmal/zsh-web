@@ -642,9 +642,12 @@ test('guide code blocks copy their exact contents and report failures', async ({
 
   await page.evaluate(() => { document.documentElement.dataset.clipboardFails = 'true'; });
   await block.getByRole('button', { name: /^Cop/ }).click();
-  await expect(block.getByRole('status')).toHaveText('Could not copy; select the code manually.');
-  await expect(block.getByRole('status')).toBeVisible();
-  await expect(block.getByRole('button', { name: 'Copy code', exact: true })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this code manually.' });
+  await expect(dialog.getByRole('textbox')).toHaveValue(expected ?? '');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(block.getByRole('status')).toHaveText('');
+  await expect(block.getByRole('button', { name: 'Copy code', exact: true })).toBeFocused();
 });
 
 test('guide search results open the matching section, labelled with its topic', async ({ page }) => {

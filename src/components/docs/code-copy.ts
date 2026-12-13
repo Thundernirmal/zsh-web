@@ -1,7 +1,10 @@
 // Guide code blocks gain a copy action only once JavaScript runs, so static
 // HTML, DOM budgets and no-JavaScript readers are unaffected. The button sits
 // in a toolbar above the code, outside the horizontally scrolling <pre>, so
-// it can never cover a line at any scroll position.
+// it can never cover a line at any scroll position. A blocked clipboard opens the
+// shared manual-copy dialog with the code selected.
+import { copyText } from '@/lib/copy';
+
 const label = 'Copy code';
 const enhance = () => {
   for (const pre of document.querySelectorAll<HTMLPreElement>('.markdown-doc pre:not([data-copy-ready])')) {
@@ -24,22 +27,16 @@ const enhance = () => {
       button.textContent = 'Copy';
       button.setAttribute('aria-label', label);
       status.textContent = '';
-      status.className = 'sr-only';
     };
     reset();
     button.addEventListener('click', async () => {
       clearTimeout(timer);
       reset();
-      try {
-        await navigator.clipboard.writeText((pre.textContent ?? '').replace(/\n$/, ''));
-        button.textContent = 'Copied';
-        button.setAttribute('aria-label', 'Copied to clipboard');
-        status.textContent = 'Copied to clipboard';
-        timer = setTimeout(reset, 1600);
-      } catch {
-        status.textContent = 'Could not copy; select the code manually.';
-        status.className = 'code-copy-error';
-      }
+      if (!(await copyText((pre.textContent ?? '').replace(/\n$/, ''), 'code', button))) return;
+      button.textContent = 'Copied';
+      button.setAttribute('aria-label', 'Copied to clipboard');
+      status.textContent = 'Copied to clipboard';
+      timer = setTimeout(reset, 1600);
     });
     pre.replaceWith(wrapper);
     wrapper.append(bar, pre, status);

@@ -121,6 +121,33 @@
     translate: 0 -3px;
   }
 
+  /* Manual-copy dialog (src/lib/copy.ts), after the portfolio's clipboard fallback. */
+  .manual-copy {
+    @apply m-auto w-[min(36rem,calc(100vw-2rem))] border bg-background p-0 text-foreground;
+  }
+
+  .manual-copy::backdrop {
+    background: color-mix(in oklab, var(--ctp-crust) 80%, transparent);
+  }
+
+  :root[data-theme="latte"] .manual-copy::backdrop {
+    background: color-mix(in oklab, var(--ctp-text) 44%, transparent);
+  }
+
+  .manual-copy form {
+    @apply grid gap-4 p-5 text-base leading-7;
+  }
+
+  .manual-copy textarea {
+    @apply w-full resize-none border border-input bg-terminal-background p-3 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
+    field-sizing: content;
+    max-height: 50dvh;
+  }
+
+  .manual-copy button {
+    @apply -my-2 -mr-2 inline-flex min-h-11 items-center justify-self-end px-2 text-xs font-semibold tracking-[0.14em] text-foreground uppercase outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+  }
+
   /* Typography roles shared with nirmalkatariya.com. */
   .label {
     font-size: 0.75rem;
