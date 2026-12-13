@@ -59,6 +59,7 @@ const links = [
 
 <script>
 	import { initTheme } from '@/lib/theme';
+	import { initReveal } from '@/lib/reveal';
 
 	initTheme();
 
@@ -178,6 +179,7 @@ const links = [
 
 	document.addEventListener('astro:page-load', setupScrollBrand);
 	document.addEventListener('astro:page-load', setupSmartHeader);
+	document.addEventListener('astro:page-load', initReveal);
 	document.addEventListener('astro:before-swap', cleanUpHeader);
 	setupSmartHeader();
 </script>
