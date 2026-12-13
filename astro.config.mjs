@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
+import { preloadAssets } from './scripts/preload-assets.mjs';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,7 +14,7 @@ import { headingAnchorsPlugin } from './src/lib/heading-anchors-plugin.mjs';
 export default defineConfig({
 	site: 'https://zsh.nirmalkatariya.com',
 	output: 'static',
-	integrations: [react(), sitemap()],
+	integrations: [react(), sitemap(), preloadAssets],
 	markdown: {
 		// Plain code markup inherits the site's audited terminal palette and keeps
 		// the long guide substantially smaller than a span-per-token highlighter.
@@ -36,7 +37,16 @@ export default defineConfig({
 					// Router imports must stay shared without pulling docs controllers
 					// into every site's ClientRouter entry point.
 					codeSplitting: { groups: [
-						{ name: 'router', test: (id) => id.includes('/node_modules/astro/dist/transitions/'), priority: 1 },
+						// Avoid separate requests for the small helpers shared by the
+						// header, the home page and the interactive routes.
+						{
+							name: 'router',
+							test: (id) => /\/astro\/(?:dist|virtual-modules)\/(?:transitions|prefetch)/.test(id)
+								|| id.endsWith('astro:transitions/client')
+								|| id.endsWith('/src/lib/haptics.ts')
+								|| id.endsWith('/src/lib/shell-docs.ts'),
+							priority: 1,
+						},
 						{ name: 'docs', test: (id) => id.includes('/src/components/docs/') && id.endsWith('.ts'), entriesAware: true },
 					] },
 				},

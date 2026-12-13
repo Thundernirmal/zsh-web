@@ -3,7 +3,8 @@
 /* standard.css carries the width axis as well as weight: display type is set slightly condensed. */
 @import "@fontsource-variable/instrument-sans/standard.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../**/*.{astro,ts,tsx}";
 @import "tw-animate-css";
 
 @import "./tokens.css";
@@ -70,6 +71,28 @@
 
   .site-header {
     padding-block-start: env(safe-area-inset-top);
+  }
+
+  .site-header:has([data-navigation-status]:not(:empty))::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 3px;
+    background: var(--primary);
+    pointer-events: none;
+    transform-origin: left;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header:has([data-navigation-status]:not(:empty))::after {
+      animation: navigation-progress 8s ease-out forwards;
+    }
+  }
+
+  @keyframes navigation-progress {
+    from { transform: scaleX(0.15); }
+    15% { transform: scaleX(0.6); }
+    to { transform: scaleX(0.95); }
   }
 
   footer {
@@ -222,6 +245,7 @@
     }
   }
 
+  .site-nav-link[aria-busy],
   .site-nav-link[aria-current="page"] {
     @apply text-primary;
   }
@@ -258,7 +282,7 @@
   }
 
   @media (hover: hover) {
-    .site-nav-link:not([aria-current]):hover {
+    .site-nav-link:not([aria-current], [aria-busy]):hover {
       @apply text-foreground;
     }
   }

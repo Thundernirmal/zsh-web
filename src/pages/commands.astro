@@ -14,7 +14,7 @@ const commands = (await getCollection('commands')).map(({ data }) => data);
 		</p>
 	</PageHeader>
 
-	<div class="grid gap-4">
+	<div class="grid gap-4" data-search-page>
 
 		<SearchCommands client:visible commands={commands} />
 	</div>
