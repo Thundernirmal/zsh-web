@@ -113,7 +113,12 @@
   }
 
   .footer-top {
-    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+  }
+
+  /* --tone-green is Catppuccin green darkened in Latte until it holds contrast on the base. */
+  .footer-top-prompt {
+    color: var(--tone-green);
   }
 
   .footer-top-arrow {
