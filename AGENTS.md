@@ -2,6 +2,23 @@
 
 Conventions for AI agents working here that the code alone doesn't reveal. `README.md` owns architecture, commands, and quality checks — read it first.
 
+## Shared UI across Blog, Shell and Portfolio
+
+Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and `Thundernirmal/Portfolio`. Before changing shared UI, compare the same interaction on the other two sites. If a convention changes, propose matching updates to all three guides and flag any pending work or intentional exception in the PR. Keep site-specific behavior below this section.
+
+- Reuse the existing components and theme tokens. Keep Catppuccin Latte and Mocha, Instrument Sans for UI text and JetBrains Mono for code and terminal accents. Preserve theme selection across reloads.
+- Match the existing Lucide icons, stroke weight and label spacing. Use SVG arrows, hide decorative icons from assistive technology and give icon-only controls accessible names.
+- Keep mobile navigation visible while scrolling, with 44px touch targets and clear space above anchored headings. On desktop, underline the whole active section link, including its icon. Keep the underline inside the header during navigation. Preserve compact layouts and each site's utility controls.
+- Preserve visible keyboard focus, shortcuts and reduced-motion behavior. Keep the shared “Back to top” action accessible.
+- Before committing a shared UI change, check the affected flow on phone and desktop in both themes. Scroll first, switch sections, use Back and check for clipping or a jumping underline. Run the relevant local tests, review the staged diff for unrelated edits and include screenshots of visible changes in the PR.
+
+## Shell site UI
+
+- Chrome: `src/layouts/Layout.astro`, `src/components/layout/Header.astro` and `Footer.astro`, with `src/lib/theme.ts` (stored Latte/Mocha choice) and `src/lib/nav-underline.ts` (active-section underline). Tokens live in `src/styles/tokens.css` and `global.css`; docs prose in `src/styles/docs.css`.
+- Commands: `src/pages/commands.astro`, `src/pages/commands/[slug].astro`, `SearchCommands.tsx`, `CommandDetails.tsx`, `CopyButton.tsx`. Tips: `src/pages/tips.astro`, `TipsExplorer.tsx`, `TipRoulette.astro`. Docs: `src/layouts/DocsLayout.astro`, `src/pages/docs/[...slug].astro`, `src/components/docs/` (topic nav, mobile guide layout, search, history). Keyboard search: `/` and Ctrl/Cmd+K focus search through `src/hooks/useSlashFocus.ts` (which also owns j/k and arrow-key list navigation) and `src/components/docs/search.ts`.
+- Regressions to avoid: the phone header growing past two compact rows or scrolling out of view; the underline leaving the header or jumping across Back, Forward, resize or rapid navigation; anchors or focus hidden under the sticky header; horizontal scroll at 320px; touch devices advertising the `/` shortcut; eager docs search payload; hydration-directive changes bundled with other work; exceeded payload or DOM budgets.
+- Tests: `npm run verify` (includes `npm run budget`) and `npm run test:e2e`. Header, underline, touch-target and footer contracts live in `tests/e2e/desktop.spec.ts` and `mobile.spec.ts`; theme, commands and tips in `core.spec.ts`; docs search and the mobile guide in `docs.spec.ts` and `core.spec.ts`; axe audits in `a11y.spec.ts`.
+
 ## Toolchain versions move as one unit
 
 Node/npm versions live in four places: `.nvmrc`, `.node-version`, `package.json#engines`, and the requirements line in `README.md`. Bump all four in the same commit. CI installs Node from `.nvmrc`, and `.npmrc` sets `engine-strict=true`, so an out-of-sync engines field breaks installs for everyone downstream of you.
