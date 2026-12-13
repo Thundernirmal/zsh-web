@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { waitForDeepLinkedCommand, waitForSearchIsland } from './helpers';
+import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames, waitForDeepLinkedCommand, waitForSearchIsland } from './helpers';
 
 const siteRoutes = ['/', '/commands/', '/tips/', '/docs/', '/404.html'];
 const desktopViewports = [
@@ -77,12 +77,14 @@ test('the header underline marks only the current section and slides to the next
 	});
 
 	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
-	const underline = docs.locator('.site-nav-underline');
-	// The line spans the label, not the leading icon beside it.
-	const [line, label] = await Promise.all([underline.boundingBox(), docs.locator('.site-nav-label').boundingBox()]);
+	// The crisp 2px line spans the visible icon, its 6px gap and the label, ending at the last glyph.
+	const line = await docs.locator('.site-nav-underline').boundingBox();
 	expect(line?.height).toBe(2);
-	expect(Math.abs((line?.width ?? 0) - (label?.width ?? 0))).toBeLessThan(0.5);
-	expect(line?.x ?? 0).toBeGreaterThan((await docs.locator('svg').boundingBox())?.x ?? Infinity);
+	const nav = await header.locator('nav').boundingBox();
+	const docsLine = await expectedUnderline(page, 'Docs');
+	expect(docsLine.iconShown).toBe(true);
+	expect(Math.abs((line?.x ?? 0) - (nav?.x ?? 0) - docsLine.left)).toBeLessThan(0.5);
+	expect(Math.abs((line?.width ?? 0) - docsLine.width)).toBeLessThan(0.5);
 	expect(await color(docs)).toBe(accent);
 
 	// Hover changes only the text colour: no second underline, and no accent.
@@ -94,14 +96,11 @@ test('the header underline marks only the current section and slides to the next
 	await docs.hover();
 	expect(await color(docs)).toBe(accent);
 
-	const slid = page.evaluate(() => new Promise<boolean>((resolve) => {
-		document.addEventListener('astro:after-swap', () => requestAnimationFrame(() => resolve(
-			document.documentElement.getAnimations({ subtree: true })
-				.some((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-group(site-nav-underline)'),
-		)), { once: true });
-	}));
-	await commands.click();
-	expect(await slid).toBe(true);
+	// It slides horizontally inside the header, as on the blog and the portfolio, with no
+	// view-transition snapshot of its own.
+	const frames = await recordUnderlineFrames(page, () => commands.click());
+	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Commands'));
 	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
 	await expect(header.getByRole('link', { name: 'Commands', exact: true }).locator('.site-nav-underline')).toHaveCount(1);
 	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
@@ -309,7 +308,7 @@ test('desktop header follows the shared wordmark and navigation icon spec', asyn
 			const text = element.querySelector('.site-nav-label')!;
 			const iconBox = svg.getBoundingClientRect();
 			const range = document.createRange();
-			range.selectNodeContents(text.firstChild!);
+			range.selectNodeContents([...text.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())!);
 			const textBox = range.getBoundingClientRect();
 			return {
 				size: [iconBox.width, iconBox.height],
@@ -377,4 +376,43 @@ test('footer keeps the shared "$ Back to top" convention', async ({ page }) => {
 		const source = page.getByRole('contentinfo').getByRole('link', { name: 'Source Config (opens in a new tab)', exact: true });
 		expect(await source.locator('svg').evaluate((svg) => svg.getBoundingClientRect().width)).toBe(14);
 	}
+});
+
+test('the underline keeps spanning the visible content across resizes and rapid navigation', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 700 });
+	await page.goto('/docs/finders/');
+	const header = page.locator('[data-site-header]');
+	const line = header.locator('.site-nav-underline');
+	const geometry = () => line.evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		const headerBox = element.closest('[data-site-header]')!.getBoundingClientRect();
+		return { left: box.left - element.closest('nav')!.getBoundingClientRect().left, width: box.width, top: box.top - headerBox.top, bottom: headerBox.bottom - box.bottom };
+	});
+	// Icons shown, then crowded out at 200% text, then the phone row: always the visible content,
+	// always at the same header-local height.
+	const tops = new Set<number>();
+	for (const [width, fontSize] of [[1024, '100%'], [700, '100%'], [1280, '200%'], [1280, '100%'], [390, '100%']] as const) {
+		await page.setViewportSize({ width, height: 700 });
+		await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+		const expected = await expectedUnderline(page, 'Docs');
+		const actual = await geometry();
+		expect(Math.abs(actual.left - expected.left), `${width}px at ${fontSize}`).toBeLessThan(0.5);
+		expect(Math.abs(actual.width - expected.width), `${width}px at ${fontSize}`).toBeLessThan(0.5);
+		expect(actual.bottom, `${width}px at ${fontSize}`).toBeGreaterThan(0);
+		if (fontSize === '100%') tops.add(Math.round(actual.top));
+	}
+	expect([...tops]).toHaveLength(1);
+
+	// A second navigation mid-slide continues from where the line is drawn and settles on its target.
+	await page.setViewportSize({ width: 1024, height: 700 });
+	const frames = await recordUnderlineFrames(page, async () => {
+		await header.getByRole('link', { name: 'Commands', exact: true }).click();
+		await page.waitForFunction(() => (window as unknown as { underlineRecording: { swaps: number } }).underlineRecording.swaps > 0);
+		await header.getByRole('link', { name: 'Tips', exact: true }).click();
+	});
+	expect(frames.swaps).toBe(2);
+	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });
+	await expect(line).toHaveCount(1);
+	expect(await line.evaluate((element) => element.getAnimations().length)).toBe(0);
 });

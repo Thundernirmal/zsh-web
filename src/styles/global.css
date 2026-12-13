@@ -204,18 +204,27 @@
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
+    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
+    --site-nav-tracking: 0.1em;
+    letter-spacing: var(--site-nav-tracking);
     transition: color var(--motion-hover) ease;
+  }
+
+  @media (min-width: 40rem) {
+    .site-nav-link {
+      --site-nav-tracking: 0.14em;
+    }
   }
 
   .site-nav-link[aria-current="page"] {
     @apply text-primary;
   }
 
-  /* The label spans the link's full height, so the underline it carries sits at the same height
-     under every link and covers the words rather than the icon beside them. */
+  /* The visible content (icon, 6px gap, label) spans the link's full height, so the underline it
+     carries sits at the same height under every link and covers exactly what is shown, never the
+     hit area's padding. */
   .site-nav-label {
-    @apply relative inline-flex items-center self-stretch;
+    @apply relative inline-flex items-center gap-1.5 self-stretch;
   }
 
   /* Leading section icons, shared with the portfolio and the blog: Lucide outlines at 15px in the
@@ -248,21 +257,18 @@
     }
   }
 
-  /* A real element rather than ::after, so the router can morph it from the previous page's
-     section to this one. Width follows the link box: no scaleX, which blurs at fractional zoom. */
+  /* A real element rather than ::after, sized rather than scaled (scaleX blurs at fractional zoom).
+     It ends at the last glyph, since the label's trailing letter-spacing is not text, and it moves
+     to the next section inside the header (src/lib/nav-underline.ts), with no view-transition
+     snapshot of its own. */
   .site-nav-underline {
     position: absolute;
-    inset-inline: 0;
+    inset-inline-start: 0;
+    inset-inline-end: var(--site-nav-tracking);
     bottom: 0.375rem;
     height: 2px;
     background: var(--primary);
     pointer-events: none;
-    view-transition-name: site-nav-underline;
-  }
-
-  /* A header scrolled away on a phone has nothing to slide from. */
-  .site-header[data-scroll-state="hidden"] .site-nav-underline {
-    view-transition-name: none;
   }
 
   .site-nav-home {
@@ -570,11 +576,6 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition-property: transform, translate, scale, rotate, opacity !important;
   view-transition-name: none !important;
-}
-
-::view-transition-group(site-nav-underline) {
-  animation-duration: var(--motion-nav);
-  animation-timing-function: var(--ease-out-expo);
 }
 
 html.theme-switching::view-transition-old(root),

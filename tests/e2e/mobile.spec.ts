@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSearchIsland } from './helpers';
+import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames, waitForSearchIsland } from './helpers';
 
 const siteRoutes = ['/', '/commands/', '/tips/', '/docs/', '/404.html'];
 const phoneViewports = [
@@ -212,4 +212,66 @@ test('touch tablets keep 44px header, copy and footer targets', async ({ page })
 	}
 	// Room for icons on a tablet, which still lead the labels.
 	await expect(page.locator('[data-site-header] .site-nav-icon').first()).toBeVisible();
+});
+
+test('the phone underline slides horizontally inside the header through taps, reveals, Back and rapid navigation', async ({ page }) => {
+	await page.goto('/commands/');
+	const header = page.locator('[data-site-header]');
+	const link = (name: string) => header.getByRole('link', { name, exact: true });
+	const commandsLine = await expectedUnderline(page, 'Commands');
+	expect(commandsLine.iconShown).toBe(false);
+
+	// A plain tap at the top of the page.
+	let frames = await recordUnderlineFrames(page, () => link('Docs').tap());
+	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Docs'));
+
+	// Deep in a long page the header hides; scrolling up starts its reveal, and a tap mid-reveal must
+	// not carry the line out of the header.
+	await page.goto('/commands/');
+	await page.evaluate(() => window.scrollTo(0, 1600));
+	await expect(header).toHaveAttribute('data-scroll-state', 'hidden');
+	await page.evaluate(() => window.scrollBy(0, -120));
+	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
+	frames = await recordUnderlineFrames(page, () => link('Tips').click({ force: true }));
+	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'));
+	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
+
+	// Back restores the deep scroll position of the reference; the line slides back inside the header.
+	frames = await recordUnderlineFrames(page, () => page.goBack());
+	await expect(page.getByRole('heading', { name: 'Command Reference', level: 1 })).toBeAttached();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Commands'));
+
+	// Two taps in quick succession settle on the last one, with one line in every frame.
+	await page.evaluate(() => window.scrollTo(0, 0));
+	frames = await recordUnderlineFrames(page, async () => {
+		await link('Docs').tap();
+		await page.waitForFunction(() => (window as unknown as { underlineRecording: { swaps: number } }).underlineRecording.swaps > 0);
+		await link('Tips').tap();
+	});
+	expect(frames.swaps).toBe(2);
+	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });
+	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
+});
+
+test('reduced motion moves the phone underline in place without animating', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/commands/');
+	const header = page.locator('[data-site-header]');
+	const animated = page.evaluate(() => new Promise<number>((resolve) => {
+		document.addEventListener('astro:after-swap', () => requestAnimationFrame(() => resolve(
+			document.querySelector('[data-site-header] .site-nav-underline')?.getAnimations().length ?? -1,
+		)), { once: true });
+	}));
+	await header.getByRole('link', { name: 'Docs', exact: true }).tap();
+	expect(await animated).toBe(0);
+	const line = await header.locator('.site-nav-underline').evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		return { left: box.left - element.closest('nav')!.getBoundingClientRect().left, width: box.width };
+	});
+	const expected = await expectedUnderline(page, 'Docs');
+	expect(Math.abs(line.left - expected.left)).toBeLessThan(0.5);
+	expect(Math.abs(line.width - expected.width)).toBeLessThan(0.5);
 });
