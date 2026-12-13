@@ -173,7 +173,7 @@
 
   /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
   .site-brand {
-    @apply min-h-11 shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
   }
 
   /* On the home page the brand waits until the page title scrolls away, as the portfolio's does. */
@@ -195,14 +195,22 @@
 
   .site-nav-links {
     /* One row on phones; it wraps rather than scrolling sideways when text is enlarged. */
-    @apply flex w-full min-w-0 flex-wrap items-center justify-between gap-x-1 sm:ml-auto sm:w-auto sm:flex-nowrap sm:gap-6;
+    @apply flex w-full min-w-0 flex-wrap items-center justify-between gap-x-[4px] sm:ml-auto sm:w-auto sm:flex-nowrap sm:gap-6;
+  }
+
+  /* Enlarged text on a phone wraps the row onto at most two lines: targets, gaps and the edge
+     padding are sized in px, so they stay put and the room goes to the labels. */
+  @media (width < 40rem) {
+    .site-header nav {
+      padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    }
   }
 
   /* Header links repeat on every route, so their treatment lives in one class. As on
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
+    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
     --site-nav-tracking: 0.1em;
     letter-spacing: var(--site-nav-tracking);
     transition: color var(--motion-hover) ease;
@@ -263,7 +271,7 @@
     position: absolute;
     inset-inline-start: 0;
     inset-inline-end: var(--site-nav-tracking);
-    bottom: 0.375rem;
+    bottom: 6px;
     height: 2px;
     background: var(--primary);
     pointer-events: none;
@@ -279,7 +287,7 @@
 
   /* Theme toggle, after nirmalkatariya.com: only shown once a script can act on it. */
   .theme-toggle {
-    @apply hidden size-11 items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-9;
+    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-[36px];
   }
 
   :root[data-theme] .theme-toggle {
@@ -289,7 +297,7 @@
   /* Touch tablets keep the phone's 44px target; the smaller box is for fine pointers only. */
   @media (pointer: coarse) {
     .theme-toggle {
-      @apply size-11;
+      @apply size-[44px];
     }
 
     .footer-link,

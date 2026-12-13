@@ -359,6 +359,40 @@ test('desktop header keeps readable labels at intermediate widths and drops icon
 	for (const label of labels) await expect(header.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
 });
 
+test('enlarged text keeps the phone header to two compact rows and the docs index within the viewport', async ({ page }) => {
+	// A desktop browser at phone width keeps its scrollbar, so the row has less than 320px.
+	await page.setViewportSize({ width: 320, height: 700 });
+	await page.goto('/docs/');
+	const header = page.locator('[data-site-header]');
+	// The open topic menu has the longest words on the page.
+	await page.locator('.docs-mobile-menu > summary').click();
+	await expect(page.locator('.docs-mobile-menu')).toHaveAttribute('open', '');
+	for (const [fontSize, rows] of [['100%', 1], ['150%', 2], ['200%', 2]] as const) {
+		await page.evaluate((value) => { document.documentElement.style.fontSize = value; window.scrollTo({ top: 0, behavior: 'instant' }); }, fontSize);
+		await expect.poll(() => header.evaluate((element) =>
+			parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-height')) === (element as HTMLElement).offsetHeight,
+		), `${fontSize} header offset`).toBe(true);
+		const layout = await header.evaluate((element) => {
+			const targets = [...element.querySelectorAll<HTMLElement>('.site-nav-link, .theme-toggle')].filter((target) => target.offsetWidth > 0);
+			return {
+				rows: new Set(targets.map((target) => Math.round(target.getBoundingClientRect().top))).size,
+				compact: (element as HTMLElement).offsetHeight <= 44 * 2 + 2,
+				targets: targets.every((target) => target.offsetWidth >= 44 && target.offsetHeight === 44),
+				fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+			};
+		});
+		expect(layout, fontSize).toEqual({ rows, compact: true, targets: true, fits: true });
+
+		// Anchors still clear the sticky header.
+		await page.locator('#explore-the-guide').evaluate((heading) => heading.scrollIntoView({ behavior: 'instant' }));
+		const clearance = await page.locator('#explore-the-guide').evaluate((heading) => {
+			const bar = document.querySelector('[data-site-header]')!.getBoundingClientRect();
+			return { headerTop: bar.top, clear: heading.getBoundingClientRect().top >= bar.bottom };
+		});
+		expect(clearance, fontSize).toEqual({ headerTop: 0, clear: true });
+	}
+});
+
 test('footer keeps the shared "$ Back to top" convention', async ({ page }) => {
 	for (const colorScheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme });
