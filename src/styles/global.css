@@ -168,12 +168,9 @@
     font-stretch: 92%;
   }
 
+  /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
   .site-brand {
-    @apply min-h-11 shrink-0 items-center gap-2 text-[0.9375rem] font-semibold tracking-[-0.01em] whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
-  }
-
-  .brand-prompt {
-    @apply -mr-1 size-[1.125rem] shrink-0 text-primary;
+    @apply min-h-11 shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
   }
 
   /* On the home page the brand waits until the page title scrolls away, as the portfolio's does. */
@@ -202,12 +199,42 @@
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
+    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
     transition: color var(--motion-hover) ease;
   }
 
   .site-nav-link[aria-current="page"] {
     @apply text-primary;
+  }
+
+  /* The label spans the link's full height, so the underline it carries sits at the same height
+     under every link and covers the words rather than the icon beside them. */
+  .site-nav-label {
+    @apply relative inline-flex items-center self-stretch;
+  }
+
+  /* Leading section icons, shared with the portfolio and the blog: Lucide outlines at 15px in the
+     link's own colour. Phones, and any row too crowded for them, drop them so the labels keep their room. */
+  .site-nav-icon {
+    @apply hidden size-[15px] shrink-0;
+  }
+
+  /* The desktop row needs about 32rem with icons. Container units resolve rem against the root's
+     computed size, so enlarged text drops the icons before the labels are squeezed. */
+  .site-header nav {
+    container: site-nav / inline-size;
+  }
+
+  @media (min-width: 40rem) {
+    @container site-nav (min-width: 34rem) {
+      .site-nav-icon {
+        display: block;
+      }
+    }
+  }
+
+  .site-nav-external {
+    @apply size-3.5 shrink-0;
   }
 
   @media (hover: hover) {
@@ -237,8 +264,8 @@
     @apply justify-start;
   }
 
-  .site-nav-arrow {
-    @apply text-[0.875em] tracking-normal;
+  .site-nav-home-mark {
+    @apply size-[18px] shrink-0 text-primary;
   }
 
   /* Theme toggle, after nirmalkatariya.com: only shown once a script can act on it. */

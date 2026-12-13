@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { waitForDeepLinkedCommand, waitForSearchIsland } from './helpers';
 
 const siteRoutes = ['/', '/commands/', '/tips/', '/docs/', '/404.html'];
@@ -41,7 +41,7 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	await page.goto('/commands/');
 
 	const header = page.locator('[data-site-header]');
-	await expect(page.getByRole('link', { name: "Nirmal's Shell" })).toBeVisible();
+	await expect(page.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
 	await expect(page.locator('header nav a[aria-label="Home"]')).toBeHidden();
 	await expect(page.getByRole('link', { name: 'Commands', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -78,9 +78,11 @@ test('the header underline marks only the current section and slides to the next
 
 	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
 	const underline = docs.locator('.site-nav-underline');
-	const [line, link] = await Promise.all([underline.boundingBox(), docs.boundingBox()]);
+	// The line spans the label, not the leading icon beside it.
+	const [line, label] = await Promise.all([underline.boundingBox(), docs.locator('.site-nav-label').boundingBox()]);
 	expect(line?.height).toBe(2);
-	expect(Math.abs((line?.width ?? 0) - (link?.width ?? 0))).toBeLessThan(0.5);
+	expect(Math.abs((line?.width ?? 0) - (label?.width ?? 0))).toBeLessThan(0.5);
+	expect(line?.x ?? 0).toBeGreaterThan((await docs.locator('svg').boundingBox())?.x ?? Infinity);
 	expect(await color(docs)).toBe(accent);
 
 	// Hover changes only the text colour: no second underline, and no accent.
@@ -119,9 +121,9 @@ test('desktop home brand follows its intersection target across view transitions
 	await expect(page).toHaveURL(/\/commands\/?$/);
 	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);
-	await expect(page.getByRole('link', { name: "Nirmal's Shell" })).toBeVisible();
+	await expect(page.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeVisible();
 
-	await page.getByRole('link', { name: "Nirmal's Shell" }).click();
+	await page.getByRole('link', { name: "Nirmal's Shell, home", exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByRole('heading', { name: "Nirmal's Shell", level: 1 })).toBeVisible();
 	brand = page.locator('[data-scroll-brand]');
@@ -270,4 +272,89 @@ test('desktop search fields advertise the "/" keyboard shortcut', async ({ page 
 		await page.goto(route);
 		await expect(page.locator('main .keyboard-hint')).toBeVisible();
 	}
+});
+
+/** The computed colour of Tailwind's text-primary (Catppuccin mauve in the active theme). */
+const primaryColor = (page: Page) => page.evaluate(() => {
+	const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'text-primary' }));
+	const color = getComputedStyle(probe).color;
+	probe.remove();
+	return color;
+});
+
+test('desktop header follows the shared wordmark and navigation icon spec', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto('/commands/');
+	const header = page.locator('[data-site-header]');
+	const mauve = await primaryColor(page);
+
+	// "~/shell" in 13px JetBrains Mono with a mauve "~/", named for what it does.
+	const brand = header.getByRole('link', { name: "Nirmal's Shell, home", exact: true });
+	await expect(brand).toHaveText('~/shell');
+	await expect(brand).toHaveAttribute('href', '/');
+	expect(await brand.evaluate((element) => ({ font: getComputedStyle(element).fontFamily, size: getComputedStyle(element).fontSize })))
+		.toEqual({ font: expect.stringContaining('JetBrains Mono'), size: '13px' });
+	expect(await brand.locator('span').first().evaluate((element) => [element.textContent, getComputedStyle(element).color])).toEqual(['~/', mauve]);
+
+	// Lucide outlines lead each section: 15px, stroke 2 in the link's own colour, 6px before an uppercase 12px label.
+	const icons = { Docs: 'M12 5v16', Commands: 'M12 19h8', Tips: 'M9 18h6' };
+	for (const [label, fragment] of Object.entries(icons)) {
+		const link = header.getByRole('link', { name: label, exact: true });
+		const icon = link.locator('svg.site-nav-icon');
+		await expect(icon).toBeVisible();
+		await expect(icon).toHaveAttribute('aria-hidden', 'true');
+		expect(await icon.locator('path').getAttribute('d')).toContain(fragment);
+		const metrics = await link.evaluate((element) => {
+			const svg = element.querySelector('svg')!;
+			const text = element.querySelector('.site-nav-label')!;
+			const iconBox = svg.getBoundingClientRect();
+			const range = document.createRange();
+			range.selectNodeContents(text.firstChild!);
+			const textBox = range.getBoundingClientRect();
+			return {
+				size: [iconBox.width, iconBox.height],
+				stroke: [svg.getAttribute('stroke'), svg.getAttribute('stroke-width')],
+				iconColor: getComputedStyle(svg).color,
+				linkColor: getComputedStyle(element).color,
+				gap: Math.round(textBox.left - iconBox.right),
+				fontSize: getComputedStyle(element).fontSize,
+				transform: getComputedStyle(element).textTransform,
+			};
+		});
+		expect(metrics, label).toMatchObject({ size: [15, 15], stroke: ['currentColor', '2'], gap: 6, fontSize: '12px', transform: 'uppercase' });
+		expect(metrics.iconColor, label).toBe(metrics.linkColor);
+	}
+	expect(await header.getByRole('link', { name: 'Commands', exact: true }).locator('svg').evaluate((svg) => getComputedStyle(svg).color)).toBe(mauve);
+
+	// GitHub trails Lucide's 14px ArrowUpRight instead of a "↗" text glyph.
+	const github = header.getByRole('link', { name: 'GitHub (opens in a new tab)', exact: true });
+	await expect(github).not.toContainText('↗');
+	expect(await github.locator('svg').evaluate((svg) => [svg.getBoundingClientRect().width, svg.getBoundingClientRect().height])).toEqual([14, 14]);
+});
+
+test('desktop header keeps readable labels at intermediate widths and drops icons when crowded', async ({ page }) => {
+	await page.goto('/docs/finders/');
+	const header = page.locator('[data-site-header]');
+	const labels = ['Docs', 'Commands', 'Tips', 'GitHub'];
+	const row = () => page.evaluate(() => {
+		const nav = document.querySelector('[data-site-header] nav')!;
+		const items = [...nav.querySelectorAll<HTMLElement>('.site-brand, .site-nav-link:not(.site-nav-home), .theme-toggle')];
+		return {
+			tops: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top + item.offsetHeight / 2))).size,
+			clipped: items.filter((item) => item.scrollWidth > item.clientWidth + 1).length,
+			fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+			icons: [...nav.querySelectorAll('.site-nav-icon')].filter((icon) => icon.getBoundingClientRect().width > 0).length,
+		};
+	});
+
+	for (const width of [640, 700, 768, 900, 1024]) {
+		await page.setViewportSize({ width, height: 700 });
+		expect(await row(), `${width}px`).toEqual({ tops: 1, clipped: 0, fits: true, icons: 3 });
+	}
+
+	// Enlarged text leaves no room for icons: they drop out and every label stays whole.
+	await page.setViewportSize({ width: 1280, height: 700 });
+	await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+	expect(await row()).toEqual({ tops: 1, clipped: 0, fits: true, icons: 0 });
+	for (const label of labels) await expect(header.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
 });

@@ -166,3 +166,37 @@ test('guide pagination stacks on narrow phones so topic titles never break mid-w
 	const [wideNav, wideNext] = await Promise.all([pagination.boundingBox(), next.boundingBox()]);
 	expect(wideNext?.width ?? 0).toBeLessThan((wideNav?.width ?? 0) / 2 + 1);
 });
+
+test('phone header keeps a mauve ChevronRight home link and 44px controls on every route', async ({ page }) => {
+	for (const route of ['/', '/commands/', '/docs/finders/', '/404.html']) {
+		await page.goto(route);
+		const header = page.locator('[data-site-header]');
+		const home = header.getByRole('link', { name: 'Home', exact: true });
+		await expect(home, route).toBeVisible();
+		await expect(home).toHaveAttribute('href', '/');
+		const mark = await home.evaluate((element) => {
+			const svg = element.querySelector('svg')!;
+			const box = svg.getBoundingClientRect();
+			const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'text-primary' }));
+			const mauve = getComputedStyle(probe).color;
+			probe.remove();
+			return { path: svg.querySelector('path')!.getAttribute('d'), size: [box.width, box.height], mauve: getComputedStyle(svg).color === mauve };
+		});
+		expect(mark, route).toEqual({ path: 'm9 18 6-6-6-6', size: [18, 18], mauve: true });
+
+		// The wordmark and section icons give way to the labels on phones.
+		await expect(header.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeHidden();
+		for (const icon of await header.locator('.site-nav-icon').all()) await expect(icon).toBeHidden();
+
+		const toggle = header.getByRole('button', { name: 'Dark theme' });
+		const [toggleBox, iconBox] = await Promise.all([toggle.boundingBox(), toggle.locator('svg').boundingBox()]);
+		expect([toggleBox?.width, toggleBox?.height], route).toEqual([44, 44]);
+		expect([iconBox?.width, iconBox?.height], route).toEqual([18, 18]);
+	}
+
+	// The guide's menu, search and copy controls share the same 44px floor.
+	await page.goto('/docs/finders/');
+	for (const control of [page.locator('[data-docs-menu] summary'), page.getByRole('searchbox'), page.locator('.code-copy').first(), page.getByRole('link', { name: 'Back to the shell guide', exact: true })]) {
+		expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+	}
+});
