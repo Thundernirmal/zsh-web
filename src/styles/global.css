@@ -108,6 +108,19 @@
     @apply inline-flex min-h-11 items-center text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:min-h-6;
   }
 
+  .footer-top {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+  }
+
+  .footer-top-arrow {
+    @apply size-3.5;
+    transition: translate var(--motion-hover) ease;
+  }
+
+  .footer-top:is(:hover, :focus-visible) .footer-top-arrow {
+    translate: 0 -3px;
+  }
+
   /* Typography roles shared with nirmalkatariya.com. */
   .label {
     font-size: 0.75rem;
