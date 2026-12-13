@@ -206,6 +206,28 @@ test('the header toggle switches, persists, and carries the theme across navigat
 	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('latte');
 });
 
+test('rapid theme toggles settle on the last choice and the toggle says what a click does', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const html = page.locator('html');
+	const toggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme', exact: true });
+	await expect(toggle).toHaveAttribute('title', 'Switch to dark theme');
+	// A second switch during the reveal supersedes the first instead of queueing behind it.
+	await toggle.click();
+	await toggle.click();
+	await toggle.click();
+	await expect(html).toHaveAttribute('data-theme', 'mocha');
+	await expect(html).not.toHaveClass(/theme-switching/);
+	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(toggle).toHaveAttribute('title', 'Switch to light theme');
+	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('mocha');
+	await toggle.focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await expect(html).toHaveAttribute('data-theme', 'mocha');
+	await expect(html).not.toHaveClass(/theme-switching/);
+});
+
 test('without JavaScript the system scheme applies and the inert toggle stays hidden', async ({ browser }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: 'dark' });
 	const page = await context.newPage();
