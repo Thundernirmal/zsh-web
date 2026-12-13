@@ -1131,3 +1131,21 @@ test('slow navigation acknowledges taps, switches targets and waits for search',
   await expect(page).toHaveURL(/\/get-started\/$/);
   await expect(status).toBeEmpty();
 });
+
+test('an idle home page never requests the search pages or their React modules', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/(commands|tips)\/?$|^\/_astro\/(client|SearchCommands|TipsExplorer)\..*\.js$/.test(path)) {
+      requests.push(path);
+    }
+  });
+  await page.goto('/');
+  // Astro waits 300 ms after intersection. Even without Pages' HTTP Link
+  // headers, the HTML requests alone would expose a viewport prefetch.
+  await page.waitForTimeout(1000);
+  expect(requests).toEqual([]);
+  for (const path of ['/commands/', '/tips/']) {
+    await expect(page.locator(`header a[href="${path}"]`)).toHaveAttribute('data-astro-prefetch', 'false');
+  }
+});
