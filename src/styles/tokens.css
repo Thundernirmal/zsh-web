@@ -248,6 +248,12 @@
 }
 
 :root {
+  /* Motion timings and easings shared with nirmalkatariya.com. */
+  --motion-hover: 220ms;
+  --motion-nav: 300ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   /* Same families as nirmalkatariya.com: one sans for display and body, plus the mono. */
   --font-display: "Instrument Sans Variable", "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-body: var(--font-display);
