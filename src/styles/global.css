@@ -282,6 +282,18 @@
     @apply inline-flex;
   }
 
+  /* Touch tablets keep the phone's 44px target; the smaller box is for fine pointers only. */
+  @media (pointer: coarse) {
+    .theme-toggle {
+      @apply size-11;
+    }
+
+    .footer-link,
+    .footer-top {
+      @apply min-h-11;
+    }
+  }
+
   .theme-icons {
     @apply size-[18px];
   }

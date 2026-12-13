@@ -91,7 +91,8 @@
 .code-copy { min-width: 44px; min-height: 44px; padding: 0 0.75rem; border-left: 1px solid var(--border); color: var(--muted-foreground); font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; transition: color 0.15s, background-color 0.15s; }
 .code-copy:hover { color: var(--foreground); background: var(--muted); }
 .code-copy:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-@media (min-width: 640px) { .code-block-bar { min-height: 2.25rem; } .code-copy { min-height: 2.25rem; } }
+/* Fine pointers get the compact bar; touch tablets keep the 44px copy target. */
+@media (min-width: 640px) and (pointer: fine) { .code-block-bar { min-height: 2.25rem; } .code-copy { min-height: 2.25rem; } }
 
 /* Desktop lists the current page's sections under its active topic. */
 .docs-topic-sections { display: grid; gap: 0.125rem; margin: 0.125rem 0 0.375rem 1.25rem; padding-left: 0.625rem; border-left: 1px solid var(--border); }
