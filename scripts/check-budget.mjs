@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 // Explicit payload and DOM ceilings for the static build. Measurements vary
 // slightly across supported zlib versions; retain headroom when changing routes.
 // Light/dark theming costs about 1 KB gzip on every route: the pre-paint theme
-// script (so a stored or system theme applies without a flash) plus the theme
-// module and toggle, which ride inside the header's inlined script.
+// script (so a stored or system theme applies without a flash), inline in the
+// HTML. The header's site-wide script is an external, cacheable module.
 const BUDGETS = {
   'commands/index.html': { rawBytes: 350_000, gzipBytes: 23_000, elements: 1_200 },
   'tips/index.html': { rawBytes: 140_000, gzipBytes: 17_500, elements: 500 },
@@ -28,15 +28,19 @@ const DIST_DIR = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLT
 // Explicit transfer ceilings. Headroom varies by route; new changes must fit.
 // Font transfer is already compressed WOFF/WOFF2; all reachable subsets count.
 const ASSET_BUDGETS = {
-  'index.html': { jsGzip: 9_000, cssGzip: 23_000, fontBytes: 220_000 },
+  // The shared header script (theme switching, scroll reveals, haptics) passed
+  // Astro's 4 KB inline limit and became a cacheable module: about 1.3 KB gzip
+  // left every HTML response and about 2.4 KB joined the first load.
+  'index.html': { jsGzip: 11_500, cssGzip: 23_000, fontBytes: 220_000 },
   'commands/index.html': { jsGzip: 162_000, cssGzip: 23_000, fontBytes: 220_000 },
   'tips/index.html': { jsGzip: 148_000, cssGzip: 23_000, fontBytes: 220_000 },
 };
 // Docs include shared router navigation, independent entry snapshots,
 // request-race recovery, code-block copy, and search-result highlighting with
-// keyboard navigation. Reserve compression headroom across Node versions;
+// keyboard navigation, plus the shared header module and the manual-copy
+// fallback. Reserve compression headroom across Node versions;
 // the on-demand index remains separately budgeted below.
-const docsAssets = { jsGzip: 10_000, cssGzip: 23_000, fontBytes: 220_000 };
+const docsAssets = { jsGzip: 14_000, cssGzip: 23_000, fontBytes: 220_000 };
 const docsBudget = { rawBytes: 55_000, gzipBytes: 15_000, elements: 800 };
 for (const topic of guidePages) {
   const file = `${guideUrl(topic.slug).slice(1)}index.html`;
@@ -98,7 +102,7 @@ for (const [file, budget] of Object.entries(BUDGETS)) {
     failures += 1;
     continue;
   }
-  const assetBudget = ASSET_BUDGETS[file] ?? { jsGzip: file.startsWith('commands/') ? 102_000 : 8_000, cssGzip: 23_000, fontBytes: 220_000 };
+  const assetBudget = ASSET_BUDGETS[file] ?? { jsGzip: file.startsWith('commands/') ? 102_000 : 11_000, cssGzip: 23_000, fontBytes: 220_000 };
   const metrics = { rawBytes, gzipBytes, elements, ...assets };
   const limits = { ...budget, ...assetBudget };
   for (const metric of Object.keys(metrics)) {
