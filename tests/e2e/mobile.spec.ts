@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames, waitForSearchIsland } from './helpers';
+import { expectedUnderline, expectHeaderLocked, expectHorizontalSlide, recordHeaderFrames, recordUnderlineFrames, swipe, waitForSearchIsland } from './helpers';
 
 const siteRoutes = ['/', '/commands/', '/tips/', '/docs/', '/404.html'];
 const phoneViewports = [
@@ -25,7 +25,7 @@ test('site routes fit required mobile viewports', async ({ page }) => {
 	}
 });
 
-test('mobile navigation has stable touch targets and follows scroll direction', async ({ page }) => {
+test('mobile navigation has stable touch targets and stays fully in view at every scroll position', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const heights: number[] = [];
 
@@ -45,16 +45,68 @@ test('mobile navigation has stable touch targets and follows scroll direction', 
 
 	expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
 
+	// Real swipes down and back up, deep into a long page: the header never moves or transforms.
 	await page.goto('/commands/');
 	const header = page.locator('[data-site-header]');
-	await page.evaluate(() => window.scrollTo(0, 500));
-	await expect(header).toHaveAttribute('data-scroll-state', 'hidden');
-	await page.evaluate(() => window.scrollBy(0, -80));
-	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
-	await page.evaluate(() => window.scrollTo(0, 500));
-	await expect(header).toHaveAttribute('data-scroll-state', 'hidden');
-	await page.locator('[data-site-header]').getByRole('link', { name: 'Home', exact: true }).focus();
-	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
+	const positions: number[] = [];
+	const frames = await recordHeaderFrames(page, async () => {
+		for (const distance of [400, 400, 400, -200, 400, -400]) {
+			await swipe(page, distance);
+			positions.push(await page.evaluate(() => window.scrollY));
+		}
+	});
+	// The swipes really moved the page, down and back up.
+	expect(Math.max(...positions), 'swiped deep').toBeGreaterThan(800);
+	expect(positions[3]!, 'swiped back up').toBeLessThan(positions[2]!);
+	expect(frames.length).toBeGreaterThan(10);
+	expectHeaderLocked(frames);
+	await page.evaluate(() => window.scrollTo({ top: 1800, behavior: 'instant' }));
+	await expect(header).toBeInViewport({ ratio: 1 });
+	// Keyboard focus reaches header links without any reveal step.
+	await header.getByRole('link', { name: 'Home', exact: true }).focus();
+	await expect(header.getByRole('link', { name: 'Home', exact: true })).toBeFocused();
+	expect((await header.boundingBox())?.y).toBe(0);
+});
+
+test('the sticky phone header fits every phone width and landscape, and anchors and focus clear it', async ({ page }) => {
+	for (const viewport of [{ width: 320, height: 720 }, { width: 360, height: 780 }, { width: 390, height: 844 }, { width: 412, height: 915 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
+		await page.setViewportSize(viewport);
+		await page.goto('/docs/finders/');
+		const header = page.locator('[data-site-header]');
+		const height = (await header.boundingBox())?.height ?? 0;
+		expect(height, `${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(58);
+		await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+		const box = await header.boundingBox();
+		expect([box?.y, box?.height], `${viewport.width}×${viewport.height} at the bottom`).toEqual([0, height]);
+
+		// A heading reached by its fragment lands below the header, not under it.
+		await page.goto('/docs/finders/#keybindings');
+		// The fragment scroll is smooth, so wait for it to settle before measuring.
+		const heading = page.locator('#keybindings');
+		const settledTop = async (locator: typeof heading) => {
+			let previous = NaN;
+			await expect.poll(async () => {
+				const top = (await locator.boundingBox())?.y ?? NaN;
+				const still = Math.abs(top - previous) < 0.5;
+				previous = top;
+				return still;
+			}, { intervals: [100] }).toBe(true);
+			return previous;
+		};
+		const headingTop = await settledTop(heading);
+		expect(headingTop, `${viewport.width}×${viewport.height} anchor`).toBeGreaterThanOrEqual(height - 0.5);
+		expect(headingTop, `${viewport.width}×${viewport.height} anchor`).toBeLessThan(viewport.height);
+		expect((await header.boundingBox())?.y).toBe(0);
+
+		// Focus moving back up the page brings its target into view below the header.
+		await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+		const target = page.getByRole('link', { name: 'Back to the shell guide', exact: true });
+		await target.focus();
+		await expect(target).toBeFocused();
+		const focusedTop = await settledTop(target);
+		expect(focusedTop, `${viewport.width}×${viewport.height} focus`).toBeGreaterThanOrEqual(height - 0.5);
+		expect(focusedTop, `${viewport.width}×${viewport.height} focus`).toBeLessThan(viewport.height);
+	}
 });
 
 test('mobile search and filter controls are readable and do not scroll horizontally', async ({ page }) => {
@@ -214,7 +266,7 @@ test('touch tablets keep 44px header, copy and footer targets', async ({ page })
 	await expect(page.locator('[data-site-header] .site-nav-icon').first()).toBeVisible();
 });
 
-test('the phone underline slides horizontally inside the header through taps, reveals, Back and rapid navigation', async ({ page }) => {
+test('the phone underline slides horizontally inside a locked header through taps, deep scroll, Back, Forward and rapid navigation', async ({ page }) => {
 	await page.goto('/commands/');
 	const header = page.locator('[data-site-header]');
 	const link = (name: string) => header.getByRole('link', { name, exact: true });
@@ -226,22 +278,23 @@ test('the phone underline slides horizontally inside the header through taps, re
 	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Docs'));
 
-	// Deep in a long page the header hides; scrolling up starts its reveal, and a tap mid-reveal must
-	// not carry the line out of the header.
+	// Deep in a long page, swiped down to, an immediate tap: the header has not moved, and neither has
+	// the line's height within it.
 	await page.goto('/commands/');
-	await page.evaluate(() => window.scrollTo(0, 1600));
-	await expect(header).toHaveAttribute('data-scroll-state', 'hidden');
-	await page.evaluate(() => window.scrollBy(0, -120));
-	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
-	frames = await recordUnderlineFrames(page, () => link('Tips').click({ force: true }));
+	for (let count = 0; count < 4; count += 1) await swipe(page, 400);
+	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
+	frames = await recordUnderlineFrames(page, () => link('Tips').tap());
 	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'));
-	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
 
-	// Back restores the deep scroll position of the reference; the line slides back inside the header.
+	// Back restores the deep scroll position of the reference, and Forward returns: the header stays
+	// locked at the top through both transitions and the line slides back and forth inside it.
 	frames = await recordUnderlineFrames(page, () => page.goBack());
 	await expect(page.getByRole('heading', { name: 'Command Reference', level: 1 })).toBeAttached();
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Commands'));
+	frames = await recordUnderlineFrames(page, () => page.goForward());
+	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'));
 
 	// Two taps in quick succession settle on the last one, with one line in every frame.
 	await page.evaluate(() => window.scrollTo(0, 0));
@@ -249,7 +302,7 @@ test('the phone underline slides horizontally inside the header through taps, re
 		await link('Docs').tap();
 		await page.waitForFunction(() => (window as unknown as { underlineRecording: { swaps: number } }).underlineRecording.swaps > 0);
 		await link('Tips').tap();
-	});
+	}, { swaps: 2 });
 	expect(frames.swaps).toBe(2);
 	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });

@@ -14,11 +14,10 @@ const links = [
     section (src/lib/nav-underline.ts slides it to the next section inside the header), and an icon-only theme toggle. */}
 <header
 	class:list={[
-		'site-header sticky top-0 z-20 border-b bg-background transition-transform duration-200 ease-out motion-reduce:transition-none',
+		'site-header sticky top-0 z-20 border-b bg-background',
 		isHome && 'sm:transition-[border-color] sm:duration-300 sm:has-data-[brand-visible=false]:border-transparent',
 	]}
 	data-site-header
-	data-scroll-state="visible"
 	transition:name="site-header"
 	transition:animate="none"
 >
@@ -76,7 +75,7 @@ const links = [
 	initNavUnderline();
 
 	let brandObserver: IntersectionObserver | undefined;
-	let cleanUpSmartHeader: (() => void) | undefined;
+	let cleanUpHeaderHeight: (() => void) | undefined;
 
 	const setupScrollBrand = () => {
 		brandObserver?.disconnect();
@@ -111,87 +110,33 @@ const links = [
 		brandObserver.observe(homeTitle);
 	};
 
-	const setupSmartHeader = () => {
-		cleanUpSmartHeader?.();
+	// The header stays in place at every scroll position on every screen, as on desktop. It reports
+	// its height so anchors, focus and the docs sidebar clear it (scroll-padding-top and friends).
+	const setupHeaderHeight = () => {
+		cleanUpHeaderHeight?.();
 
 		const header = document.querySelector<HTMLElement>('[data-site-header]');
 		if (!header) return;
 
-		const root = document.documentElement;
-		const mobileQuery = window.matchMedia('(max-width: 639px)');
-		let lastY = window.scrollY;
-		let direction: 'up' | 'down' = 'up';
-		let directionDistance = 0;
-		let animationFrame = 0;
-
-		const setVisible = (visible: boolean) => {
-			header.dataset.scrollState = visible ? 'visible' : 'hidden';
-		};
-
 		const updateHeaderHeight = () => {
-			root.style.setProperty('--site-header-height', `${header.offsetHeight}px`);
+			document.documentElement.style.setProperty('--site-header-height', `${header.offsetHeight}px`);
 		};
-
-		const update = () => {
-			animationFrame = 0;
-			const currentY = Math.max(window.scrollY, 0);
-			const delta = currentY - lastY;
-			const nextDirection = delta > 0 ? 'down' : delta < 0 ? 'up' : direction;
-
-			if (nextDirection !== direction) {
-				direction = nextDirection;
-				directionDistance = 0;
-			}
-			directionDistance += Math.abs(delta);
-
-			if (!mobileQuery.matches || currentY <= 80 || header.matches(':focus-within')) {
-				setVisible(true);
-			} else if (direction === 'down' && directionDistance >= 24) {
-				setVisible(false);
-				directionDistance = 0;
-			} else if (direction === 'up' && directionDistance >= 10) {
-				setVisible(true);
-				directionDistance = 0;
-			}
-
-			lastY = currentY;
-		};
-
-		const requestUpdate = () => {
-			if (animationFrame === 0) animationFrame = window.requestAnimationFrame(update);
-		};
-		const revealForNavigation = () => setVisible(true);
 		const resizeObserver = new ResizeObserver(updateHeaderHeight);
-
 		resizeObserver.observe(header);
 		updateHeaderHeight();
-		update();
-
-		window.addEventListener('scroll', requestUpdate, { passive: true });
-		window.addEventListener('resize', requestUpdate);
-		window.addEventListener('hashchange', revealForNavigation);
-		header.addEventListener('focusin', revealForNavigation);
-
-		cleanUpSmartHeader = () => {
-			window.removeEventListener('scroll', requestUpdate);
-			window.removeEventListener('resize', requestUpdate);
-			window.removeEventListener('hashchange', revealForNavigation);
-			header.removeEventListener('focusin', revealForNavigation);
-			resizeObserver.disconnect();
-			if (animationFrame !== 0) window.cancelAnimationFrame(animationFrame);
-		};
+		cleanUpHeaderHeight = () => resizeObserver.disconnect();
 	};
 
 	const cleanUpHeader = () => {
 		brandObserver?.disconnect();
 		brandObserver = undefined;
-		cleanUpSmartHeader?.();
-		cleanUpSmartHeader = undefined;
+		cleanUpHeaderHeight?.();
+		cleanUpHeaderHeight = undefined;
 	};
 
 	document.addEventListener('astro:page-load', setupScrollBrand);
-	document.addEventListener('astro:page-load', setupSmartHeader);
+	document.addEventListener('astro:page-load', setupHeaderHeight);
 	document.addEventListener('astro:page-load', initReveal);
 	document.addEventListener('astro:before-swap', cleanUpHeader);
-	setupSmartHeader();
+	setupHeaderHeight();
 </script>

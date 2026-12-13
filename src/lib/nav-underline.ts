@@ -2,8 +2,7 @@
  * Slides the header's current-section underline from the old link to the new one as the router
  * changes page, as the blog and nirmalkatariya.com do. The line stays inside the header and is never
  * given its own view-transition snapshot: a separate snapshot is placed in viewport coordinates, so
- * on phones, where the header hides and reveals with scrolling, it drifted vertically and could
- * leave the frame while the header did not.
+ * it could drift vertically and leave the frame while the header, frozen by the router, did not.
  *
  * Instead the old line's position is read in header-local coordinates just before the swap, and the
  * new line animates horizontally from there (translate and width only) inside the live new header,

@@ -72,14 +72,6 @@
     padding-block-start: env(safe-area-inset-top);
   }
 
-  .site-header[data-scroll-state="hidden"] {
-    transform: translateY(calc(-100% - env(safe-area-inset-top)));
-  }
-
-  .site-header:focus-within {
-    transform: translateY(0);
-  }
-
   footer {
     padding-block-end: calc(1.5rem + env(safe-area-inset-bottom));
   }
@@ -566,12 +558,6 @@
 
   .detail-code {
     @apply min-w-0 whitespace-pre-wrap break-words font-mono text-base leading-6 font-medium text-foreground md:text-sm md:leading-5;
-  }
-}
-
-@media (min-width: 640px) {
-  .site-header[data-scroll-state="hidden"] {
-    transform: none;
   }
 }
 

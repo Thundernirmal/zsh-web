@@ -55,7 +55,8 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	await page.goto('/commands/');
 
 	await page.evaluate(() => window.scrollTo(0, 600));
-	await expect(header).toHaveAttribute('data-scroll-state', 'visible');
+	await expect(header).toBeInViewport({ ratio: 1 });
+	expect((await header.boundingBox())?.y).toBe(0);
 	const transform = await header.evaluate((element) => getComputedStyle(element).transform);
 	expect(transform).toBe('none');
 });
@@ -409,7 +410,7 @@ test('the underline keeps spanning the visible content across resizes and rapid 
 		await header.getByRole('link', { name: 'Commands', exact: true }).click();
 		await page.waitForFunction(() => (window as unknown as { underlineRecording: { swaps: number } }).underlineRecording.swaps > 0);
 		await header.getByRole('link', { name: 'Tips', exact: true }).click();
-	});
+	}, { swaps: 2 });
 	expect(frames.swaps).toBe(2);
 	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });
