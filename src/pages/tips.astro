@@ -14,7 +14,7 @@ const tips = (await getCollection('tips')).map(({ data }) => data);
 		</p>
 	</PageHeader>
 
-	<div class="grid gap-4">
+	<div class="grid gap-4" data-search-page>
 		<TipsExplorer client:visible tips={tips} />
 	</div>
 </Layout>
