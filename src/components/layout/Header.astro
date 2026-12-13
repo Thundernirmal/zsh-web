@@ -1,27 +1,27 @@
 ---
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/';
+// Lucide's BookOpen, Terminal and Lightbulb, each flattened to one path to keep the header's DOM small.
 const links = [
-	{ href: '/docs/', label: 'Docs', active: currentPath.startsWith('/docs') },
-	{ href: '/commands', label: 'Commands', active: currentPath.startsWith('/commands') },
-	{ href: '/tips', label: 'Tips', active: currentPath.startsWith('/tips') },
+	{ href: '/docs/', label: 'Docs', active: currentPath.startsWith('/docs'), icon: 'M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' },
+	{ href: '/commands', label: 'Commands', active: currentPath.startsWith('/commands'), icon: 'M12 19h8M4 17l6-6-6-6' },
+	{ href: '/tips', label: 'Tips', active: currentPath.startsWith('/tips'), icon: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4' },
 ];
 ---
 
-{/* Modelled on nirmalkatariya.com's header: a mauve prompt chevron with the wordmark, uppercase tracked links with a
-    mauve underline reserved for the current section (it slides to the next section on navigation), and an icon-only
-    theme toggle. */}
+{/* Modelled on nirmalkatariya.com's header: a mono path-style wordmark ("~/shell", as the portfolio's "~/nirmal" and
+    the blog's "~/notes"), uppercase tracked links led by outline icons, a mauve underline reserved for the current
+    section (src/lib/nav-underline.ts slides it to the next section inside the header), and an icon-only theme toggle. */}
 <header
 	class:list={[
-		'site-header sticky top-0 z-20 border-b bg-background transition-transform duration-200 ease-out motion-reduce:transition-none',
+		'site-header sticky top-0 z-20 border-b bg-background',
 		isHome && 'sm:transition-[border-color] sm:duration-300 sm:has-data-[brand-visible=false]:border-transparent',
 	]}
 	data-site-header
-	data-scroll-state="visible"
 	transition:name="site-header"
 	transition:animate="none"
 >
-	<nav class="content-shell flex min-h-14 items-center gap-4" aria-label="Main navigation" data-brand-visible={isHome ? 'false' : undefined}>
+	<nav class="content-shell flex min-h-[56px] items-center gap-4" aria-label="Main navigation" data-brand-visible={isHome ? 'false' : undefined}>
 		<a
 			href="/"
 			data-astro-prefetch="hover"
@@ -30,20 +30,29 @@ const links = [
 			data-visible={isHome ? 'false' : undefined}
 			aria-hidden={isHome ? 'true' : undefined}
 			tabindex={isHome ? -1 : undefined}
+			aria-label="Nirmal's Shell, home"
+			translate="no"
 		>
-			{/* The prompt chevron from the terminal, in the portfolio's mauve accent. */}
-			<svg class="brand-prompt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 18 6-6-6-6" /></svg>
-			<span>Nirmal's Shell</span>
+			<span class="text-primary">~/</span>shell
 		</a>
 
 		<div class="site-nav-links">
-			{/* The brand is hidden on phones, so the chevron alone links Home and leaves room for three labelled sections. */}
-			<a href="/" aria-current={isHome ? 'page' : undefined} aria-label="Home" class="site-nav-link site-nav-home sm:hidden" data-astro-prefetch="hover"><svg class="brand-prompt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 18 6-6-6-6" /></svg></a>
-			{links.map(({ href, label, active }) => (
-				<a href={href} aria-current={active ? 'page' : undefined} class="site-nav-link" data-astro-prefetch="hover">{label}{active && <span class="site-nav-underline" aria-hidden="true" />}</a>
+			{/* The wordmark is hidden on phones, so Lucide's ChevronRight alone links Home, on every route, and leaves room
+			    for three labelled sections. */}
+			<a href="/" aria-current={isHome ? 'page' : undefined} aria-label="Home" class="site-nav-link site-nav-home sm:hidden" data-astro-prefetch="hover"><svg class="site-nav-home-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+			{links.map(({ href, label, active, icon }) => (
+				<a href={href} aria-current={active ? 'page' : undefined} class="site-nav-link" data-astro-prefetch="hover">
+					<span class="site-nav-label">
+						<svg class="site-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+						{label}{active && <span class="site-nav-underline" aria-hidden="true" />}
+					</span>
+				</a>
 			))}
 			<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer" class="site-nav-link hidden sm:inline-flex">
-				GitHub<span class="site-nav-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span>
+				GitHub
+				{/* Lucide's ArrowUpRight, flattened to one path. */}
+				<svg class="site-nav-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg>
+				<span class="sr-only"> (opens in a new tab)</span>
 			</a>
 			{/* src/lib/theme.ts keeps aria-pressed in sync; hidden until the pre-paint script has run. */}
 			<button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
@@ -60,11 +69,13 @@ const links = [
 <script>
 	import { initTheme } from '@/lib/theme';
 	import { initReveal } from '@/lib/reveal';
+	import { initNavUnderline } from '@/lib/nav-underline';
 
 	initTheme();
+	initNavUnderline();
 
 	let brandObserver: IntersectionObserver | undefined;
-	let cleanUpSmartHeader: (() => void) | undefined;
+	let cleanUpHeaderHeight: (() => void) | undefined;
 
 	const setupScrollBrand = () => {
 		brandObserver?.disconnect();
@@ -99,87 +110,33 @@ const links = [
 		brandObserver.observe(homeTitle);
 	};
 
-	const setupSmartHeader = () => {
-		cleanUpSmartHeader?.();
+	// The header stays in place at every scroll position on every screen, as on desktop. It reports
+	// its height so anchors, focus and the docs sidebar clear it (scroll-padding-top and friends).
+	const setupHeaderHeight = () => {
+		cleanUpHeaderHeight?.();
 
 		const header = document.querySelector<HTMLElement>('[data-site-header]');
 		if (!header) return;
 
-		const root = document.documentElement;
-		const mobileQuery = window.matchMedia('(max-width: 639px)');
-		let lastY = window.scrollY;
-		let direction: 'up' | 'down' = 'up';
-		let directionDistance = 0;
-		let animationFrame = 0;
-
-		const setVisible = (visible: boolean) => {
-			header.dataset.scrollState = visible ? 'visible' : 'hidden';
-		};
-
 		const updateHeaderHeight = () => {
-			root.style.setProperty('--site-header-height', `${header.offsetHeight}px`);
+			document.documentElement.style.setProperty('--site-header-height', `${header.offsetHeight}px`);
 		};
-
-		const update = () => {
-			animationFrame = 0;
-			const currentY = Math.max(window.scrollY, 0);
-			const delta = currentY - lastY;
-			const nextDirection = delta > 0 ? 'down' : delta < 0 ? 'up' : direction;
-
-			if (nextDirection !== direction) {
-				direction = nextDirection;
-				directionDistance = 0;
-			}
-			directionDistance += Math.abs(delta);
-
-			if (!mobileQuery.matches || currentY <= 80 || header.matches(':focus-within')) {
-				setVisible(true);
-			} else if (direction === 'down' && directionDistance >= 24) {
-				setVisible(false);
-				directionDistance = 0;
-			} else if (direction === 'up' && directionDistance >= 10) {
-				setVisible(true);
-				directionDistance = 0;
-			}
-
-			lastY = currentY;
-		};
-
-		const requestUpdate = () => {
-			if (animationFrame === 0) animationFrame = window.requestAnimationFrame(update);
-		};
-		const revealForNavigation = () => setVisible(true);
 		const resizeObserver = new ResizeObserver(updateHeaderHeight);
-
 		resizeObserver.observe(header);
 		updateHeaderHeight();
-		update();
-
-		window.addEventListener('scroll', requestUpdate, { passive: true });
-		window.addEventListener('resize', requestUpdate);
-		window.addEventListener('hashchange', revealForNavigation);
-		header.addEventListener('focusin', revealForNavigation);
-
-		cleanUpSmartHeader = () => {
-			window.removeEventListener('scroll', requestUpdate);
-			window.removeEventListener('resize', requestUpdate);
-			window.removeEventListener('hashchange', revealForNavigation);
-			header.removeEventListener('focusin', revealForNavigation);
-			resizeObserver.disconnect();
-			if (animationFrame !== 0) window.cancelAnimationFrame(animationFrame);
-		};
+		cleanUpHeaderHeight = () => resizeObserver.disconnect();
 	};
 
 	const cleanUpHeader = () => {
 		brandObserver?.disconnect();
 		brandObserver = undefined;
-		cleanUpSmartHeader?.();
-		cleanUpSmartHeader = undefined;
+		cleanUpHeaderHeight?.();
+		cleanUpHeaderHeight = undefined;
 	};
 
 	document.addEventListener('astro:page-load', setupScrollBrand);
-	document.addEventListener('astro:page-load', setupSmartHeader);
+	document.addEventListener('astro:page-load', setupHeaderHeight);
 	document.addEventListener('astro:page-load', initReveal);
 	document.addEventListener('astro:before-swap', cleanUpHeader);
-	setupSmartHeader();
+	setupHeaderHeight();
 </script>

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import TerminalHero from '../components/TerminalHero.astro';
 import TipRoulette from '../components/TipRoulette.astro';
 import PageHeader from '../components/PageHeader.astro';
-import { BookOpenIcon } from 'lucide-react';
+import { ArrowRightIcon, BookOpenIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { getCollection } from 'astro:content';
 
@@ -49,7 +49,7 @@ const npkgExample = commands.find((command) => command.name === 'npkg')?.example
 					Filter by type — aliases, global aliases, or functions — and search instantly with results synced to the URL for easy sharing.
 				</p>
 			</div>
-			<a href="/commands" class="home-cta label">Explore the Reference <span class="home-cta-arrow" aria-hidden="true">→</span></a>
+			<a href="/commands" class="home-cta label">Explore the Reference <ArrowRightIcon className="home-cta-arrow" aria-hidden="true" /></a>
 		</section>
 
 		<section class="home-cell" aria-labelledby="home-tips">
@@ -61,7 +61,7 @@ const npkgExample = commands.find((command) => command.name === 'npkg')?.example
 			<div class="flex flex-1 flex-col">
 				<TipRoulette />
 			</div>
-			<a href="/tips" class="home-cta label">View All {tips.length} Tips <span class="home-cta-arrow" aria-hidden="true">→</span></a>
+			<a href="/tips" class="home-cta label">View All {tips.length} Tips <ArrowRightIcon className="home-cta-arrow" aria-hidden="true" /></a>
 		</section>
 	</div>
 </Layout>

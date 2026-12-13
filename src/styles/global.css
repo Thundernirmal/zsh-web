@@ -72,14 +72,6 @@
     padding-block-start: env(safe-area-inset-top);
   }
 
-  .site-header[data-scroll-state="hidden"] {
-    transform: translateY(calc(-100% - env(safe-area-inset-top)));
-  }
-
-  .site-header:focus-within {
-    transform: translateY(0);
-  }
-
   footer {
     padding-block-end: calc(1.5rem + env(safe-area-inset-bottom));
   }
@@ -108,8 +100,23 @@
     @apply inline-flex min-h-11 items-center text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:min-h-6;
   }
 
+  /* Joins "Source updated" to the commit with a dot from sm up; on phones it starts its own row. */
+  .footer-updated::before {
+    @apply mr-2 hidden sm:inline;
+    content: "·" / "";
+  }
+
+  .footer-external {
+    @apply ml-0.5 size-3.5 shrink-0;
+  }
+
   .footer-top {
-    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+  }
+
+  /* --tone-green is Catppuccin green darkened in Latte until it holds contrast on the base. */
+  .footer-top-prompt {
+    color: var(--tone-green);
   }
 
   .footer-top-arrow {
@@ -164,12 +171,9 @@
     font-stretch: 92%;
   }
 
+  /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
   .site-brand {
-    @apply min-h-11 shrink-0 items-center gap-2 text-[0.9375rem] font-semibold tracking-[-0.01em] whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
-  }
-
-  .brand-prompt {
-    @apply -mr-1 size-[1.125rem] shrink-0 text-primary;
+    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
   }
 
   /* On the home page the brand waits until the page title scrolls away, as the portfolio's does. */
@@ -191,19 +195,66 @@
 
   .site-nav-links {
     /* One row on phones; it wraps rather than scrolling sideways when text is enlarged. */
-    @apply flex w-full min-w-0 flex-wrap items-center justify-between gap-x-1 sm:ml-auto sm:w-auto sm:flex-nowrap sm:gap-6;
+    @apply flex w-full min-w-0 flex-wrap items-center justify-between gap-x-[4px] sm:ml-auto sm:w-auto sm:flex-nowrap sm:gap-6;
+  }
+
+  /* Enlarged text on a phone wraps the row onto at most two lines: targets, gaps and the edge
+     padding are sized in px, so they stay put and the room goes to the labels. */
+  @media (width < 40rem) {
+    .site-header nav {
+      padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    }
   }
 
   /* Header links repeat on every route, so their treatment lives in one class. As on
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[0.6875rem] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs sm:tracking-[0.14em];
+    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
+    --site-nav-tracking: 0.1em;
+    letter-spacing: var(--site-nav-tracking);
     transition: color var(--motion-hover) ease;
+  }
+
+  @media (min-width: 40rem) {
+    .site-nav-link {
+      --site-nav-tracking: 0.14em;
+    }
   }
 
   .site-nav-link[aria-current="page"] {
     @apply text-primary;
+  }
+
+  /* The visible content (icon, 6px gap, label) spans the link's full height, so the underline it
+     carries sits at the same height under every link and covers exactly what is shown, never the
+     hit area's padding. */
+  .site-nav-label {
+    @apply relative inline-flex items-center gap-1.5 self-stretch;
+  }
+
+  /* Leading section icons, shared with the portfolio and the blog: Lucide outlines at 15px in the
+     link's own colour. Phones, and any row too crowded for them, drop them so the labels keep their room. */
+  .site-nav-icon {
+    @apply hidden size-[15px] shrink-0;
+  }
+
+  /* The desktop row needs about 32rem with icons. Container units resolve rem against the root's
+     computed size, so enlarged text drops the icons before the labels are squeezed. */
+  .site-header nav {
+    container: site-nav / inline-size;
+  }
+
+  @media (min-width: 40rem) {
+    @container site-nav (min-width: 34rem) {
+      .site-nav-icon {
+        display: block;
+      }
+    }
+  }
+
+  .site-nav-external {
+    @apply size-3.5 shrink-0;
   }
 
   @media (hover: hover) {
@@ -212,38 +263,47 @@
     }
   }
 
-  /* A real element rather than ::after, so the router can morph it from the previous page's
-     section to this one. Width follows the link box: no scaleX, which blurs at fractional zoom. */
+  /* A real element rather than ::after, sized rather than scaled (scaleX blurs at fractional zoom).
+     It ends at the last glyph, since the label's trailing letter-spacing is not text, and it moves
+     to the next section inside the header (src/lib/nav-underline.ts), with no view-transition
+     snapshot of its own. */
   .site-nav-underline {
     position: absolute;
-    inset-inline: 0;
-    bottom: 0.375rem;
+    inset-inline-start: 0;
+    inset-inline-end: var(--site-nav-tracking);
+    bottom: 6px;
     height: 2px;
     background: var(--primary);
     pointer-events: none;
-    view-transition-name: site-nav-underline;
-  }
-
-  /* A header scrolled away on a phone has nothing to slide from. */
-  .site-header[data-scroll-state="hidden"] .site-nav-underline {
-    view-transition-name: none;
   }
 
   .site-nav-home {
     @apply justify-start;
   }
 
-  .site-nav-arrow {
-    @apply text-[0.875em] tracking-normal;
+  .site-nav-home-mark {
+    @apply size-[18px] shrink-0 text-primary;
   }
 
   /* Theme toggle, after nirmalkatariya.com: only shown once a script can act on it. */
   .theme-toggle {
-    @apply hidden size-11 items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-9;
+    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-[36px];
   }
 
   :root[data-theme] .theme-toggle {
     @apply inline-flex;
+  }
+
+  /* Touch tablets keep the phone's 44px target; the smaller box is for fine pointers only. */
+  @media (pointer: coarse) {
+    .theme-toggle {
+      @apply size-[44px];
+    }
+
+    .footer-link,
+    .footer-top {
+      @apply min-h-11;
+    }
   }
 
   .theme-icons {
@@ -280,7 +340,7 @@
   }
 
   .home-cta-arrow {
-    @apply text-base tracking-normal;
+    @apply size-3.5 shrink-0;
     transition: transform 0.4s var(--ease-out-expo);
   }
 
@@ -509,12 +569,6 @@
   }
 }
 
-@media (min-width: 640px) {
-  .site-header[data-scroll-state="hidden"] {
-    transform: none;
-  }
-}
-
 /* While the theme swaps, colour transitions hold off so the circular reveal doesn't repaint
    every frame, and named router regions join the root snapshot instead of cross-fading. */
 html.theme-switching *,
@@ -522,11 +576,6 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition-property: transform, translate, scale, rotate, opacity !important;
   view-transition-name: none !important;
-}
-
-::view-transition-group(site-nav-underline) {
-  animation-duration: var(--motion-nav);
-  animation-timing-function: var(--ease-out-expo);
 }
 
 html.theme-switching::view-transition-old(root),

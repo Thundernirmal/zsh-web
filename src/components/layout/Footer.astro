@@ -1,7 +1,7 @@
 ---
 import source from '@/data/source.json';
 import { Separator } from '@/components/ui/separator';
-import { ArrowUpIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowUpRightIcon } from 'lucide-react';
 
 // Format the commit's own calendar date (as written in its offset), not the
 // build machine's: UTC midnight of that date formatted in UTC never shifts.
@@ -13,25 +13,30 @@ const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', tim
 	<Separator />
 	<div class="content-shell grid gap-2 py-6 text-sm leading-6 text-muted-foreground">
 		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+			{/* As on the blog: the credit, then the links as one group that wraps as a whole. Phones drop the
+			    dots for spacing, so no row starts or ends with a stray "·". */}
 			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				Built by <a class="footer-link" href="https://nirmalkatariya.com">Nirmal Katariya</a>
-				<span aria-hidden="true">·</span>
-				<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<span class="sr-only"> (opens in a new tab)</span></a>
-				<span aria-hidden="true">·</span>
-				<a class="footer-link" href="/get-started/">Get Started</a>
-				<span aria-hidden="true">·</span>
-				<a class="footer-link" href="/docs/">Docs</a>
-				<span aria-hidden="true">·</span>
-				<a class="footer-link" href="/troubleshooting/">Troubleshooting</a>
+				<span class="inline-flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-2">
+					<span class="hidden sm:inline" aria-hidden="true">·</span>
+					<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<ArrowUpRightIcon className="footer-external" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
+					<span class="hidden sm:inline" aria-hidden="true">·</span>
+					<a class="footer-link" href="/get-started/">Get Started</a>
+					<span class="hidden sm:inline" aria-hidden="true">·</span>
+					<a class="footer-link" href="/docs/">Docs</a>
+					<span class="hidden sm:inline" aria-hidden="true">·</span>
+					<a class="footer-link" href="/troubleshooting/">Troubleshooting</a>
+				</span>
 			</p>
-			{/* As on nirmalkatariya.com: a prompt-style return to the top of a long page. */}
+			{/* The convention shared with nirmalkatariya.com and the blog: a prompt-style return to the top, a green "$" in 14px mono. */}
 			<a class="footer-top" href="#top">
-				<span class="text-primary" aria-hidden="true">$</span> Back to top
+				<span class="footer-top-prompt" aria-hidden="true">$</span> Back to top
 				<ArrowUpIcon className="footer-top-arrow" aria-hidden="true" />
 			</a>
 		</div>
 		<p class="flex flex-wrap gap-x-2 sm:justify-between">
-			<span>Generated from shell commit <a class="footer-link font-mono text-[0.8125rem]" href={`${source.repository}/tree/${source.commit}`}>{source.commit.slice(0, 8)}</a> · Source updated <time datetime={sourceDay}>{sourceDateLabel}</time></span>
+			<span>Generated from shell commit <a class="footer-link font-mono text-[0.8125rem]" href={`${source.repository}/tree/${source.commit}`}>{source.commit.slice(0, 8)}</a></span>
+			<span class="footer-updated sm:mr-auto">Source updated <time datetime={sourceDay}>{sourceDateLabel}</time></span>
 			{/* Like nirmalkatariya.com's footer, name the Catppuccin flavour in view. */}
 			<span>In Catppuccin <span class="footer-theme-name"></span></span>
 		</p>

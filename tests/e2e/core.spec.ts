@@ -36,7 +36,7 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
   await expect(table).toBeFocused();
-  await page.getByRole('link', { name: '← Back to the shell guide', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to the shell guide', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
 });
 
@@ -885,6 +885,9 @@ test('syntax tokens wrap whole instead of breaking after their hyphens', async (
 
 test('empty command searches suggest a typo-corrected query', async ({ page }) => {
 	await page.goto('/commands/?q=upgarde%20packges');
+	// The island reads ?q= only once hydrated; until then the static page lists every command.
+	await waitForSearchIsland(page);
+	await expect(page.getByRole('searchbox')).toHaveValue('upgarde packges');
 	await expect(page.getByRole('heading', { name: 'No Commands Found' })).toBeVisible();
 	const suggestion = page.getByRole('button', { name: '“upgrade packages”' });
 	await expect(suggestion).toBeVisible();
@@ -896,6 +899,8 @@ test('empty command searches suggest a typo-corrected query', async ({ page }) =
 
 	// Unrelated input gets no suggestion, only the clear action.
 	await page.goto('/commands/?q=zxqvw');
+	await waitForSearchIsland(page);
+	await expect(page.getByRole('searchbox')).toHaveValue('zxqvw');
 	await expect(page.getByRole('heading', { name: 'No Commands Found' })).toBeVisible();
 	await expect(page.getByText(/Did you mean/)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Clear Search' })).toBeVisible();
