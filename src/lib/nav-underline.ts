@@ -15,7 +15,7 @@ interface Geometry {
 }
 
 const selector = '[data-site-header] .site-nav-underline';
-const duration = 300; // --motion-nav, shared with nirmalkatariya.com.
+const duration = 300; // ms, the nav slide shared with nirmalkatariya.com.
 const easing = 'cubic-bezier(0.16, 1, 0.3, 1)'; // --ease-out-expo.
 
 /** The visible underline's left edge and width, relative to the header's navigation row. */
