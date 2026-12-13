@@ -108,6 +108,12 @@
     @apply inline-flex min-h-11 items-center text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:min-h-6;
   }
 
+  /* Joins "Source updated" to the commit with a dot from sm up; on phones it starts its own row. */
+  .footer-updated::before {
+    @apply mr-2 hidden sm:inline;
+    content: "·" / "";
+  }
+
   .footer-external {
     @apply ml-0.5 size-3.5 shrink-0;
   }
