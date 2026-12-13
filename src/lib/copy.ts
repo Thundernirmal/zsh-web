@@ -6,7 +6,7 @@
  */
 import { haptic } from '@/lib/haptics';
 
-function manualCopy(text: string, noun: string, opener: HTMLElement | null): void {
+function manualCopy(text: string, noun: string, opener: HTMLElement): void {
   let dialog = document.getElementById('manual-copy') as HTMLDialogElement | null;
   if (!dialog) {
     dialog = document.createElement('dialog');
@@ -29,18 +29,29 @@ function manualCopy(text: string, noun: string, opener: HTMLElement | null): voi
   field.value = text;
   field.rows = Math.min(8, text.split('\n').length);
   // Return to the copy control even where a click doesn't focus buttons (Safari).
-  dialog.addEventListener('close', () => opener?.isConnected && opener.focus(), { once: true });
+  dialog.addEventListener('close', () => opener.isConnected && opener.focus(), { once: true });
   dialog.showModal();
   field.focus();
   field.setSelectionRange(0, text.length);
 }
 
-/** Copies `text`, resolving true on success. Failures open the manual-copy dialog. */
-export async function copyText(text: string, noun: string, opener: HTMLElement | null): Promise<boolean> {
+/**
+ * Copies `text`, resolving true on success. A failure opens the manual-copy dialog, but only
+ * while the action is still live: `opener` is in the page and `isCurrent` (the caller's
+ * check that no newer copy superseded this one) holds. A rejection can arrive late, after
+ * the reader collapsed or filtered out the command or moved to another page, and must not
+ * then pull up a modal with old text and take focus.
+ */
+export async function copyText(
+  text: string,
+  noun: string,
+  opener: HTMLElement,
+  isCurrent: () => boolean = () => true,
+): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    manualCopy(text, noun, opener);
+    if (opener.isConnected && isCurrent()) manualCopy(text, noun, opener);
     return false;
   }
   haptic('success');

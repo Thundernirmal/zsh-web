@@ -36,8 +36,10 @@ export function CopyButton({
       clearTimeout(timer.current);
       const current = ++request.current;
       setCopied(false);
-      // A blocked clipboard opens the manual-copy dialog instead.
-      if (!(await copyText(text, icon === 'link' ? 'link' : 'text', event.currentTarget)) || current !== request.current) return;
+      // A blocked clipboard opens the manual-copy dialog instead, unless a newer click or
+      // unmounting (collapse, filter, navigation) has made this request stale.
+      const isCurrent = () => current === request.current;
+      if (!(await copyText(text, icon === 'link' ? 'link' : 'text', event.currentTarget, isCurrent)) || !isCurrent()) return;
       setCopied(true);
       timer.current = setTimeout(() => setCopied(false), 1600);
     },

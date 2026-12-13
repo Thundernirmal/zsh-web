@@ -521,6 +521,43 @@ test('copy rejection offers the text selected in a dialog, and retry succeeds', 
 	await expect(dialog).toBeHidden();
 });
 
+test('a late copy rejection stays silent once its command collapses or the page changes', async ({ page }) => {
+	// The clipboard holds each write open until the test rejects it.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise<void>((_, reject) => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard = () => reject(new Error('Clipboard blocked'));
+			document.documentElement.dataset.clipboardPending = 'true';
+		}) } });
+	});
+	const rejectLate = async () => {
+		await page.evaluate(async () => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		});
+		// The dialog is built on first use, so it must not exist at all.
+		await expect(page.locator('#manual-copy')).toHaveCount(0);
+	};
+
+	await page.goto('/commands/?command=function%3Aupkg');
+	const command = await waitForDeepLinkedCommand(page, 'upkg');
+	const copy = command.getByRole('button', { name: 'Copy example: upkg', exact: true });
+	await copy.focus();
+	await copy.press('Enter');
+	await expect(page.locator('html')).toHaveAttribute('data-clipboard-pending', 'true');
+	await page.keyboard.press('Escape');
+	await expect(copy).toHaveCount(0);
+	await rejectLate();
+
+	await page.goto('/get-started/');
+	await page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' })
+		.getByRole('button', { name: 'Copy zdoctor command', exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-clipboard-pending', 'true');
+	await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Docs', exact: true }).click();
+	await expect(page).toHaveURL(/\/docs\/$/);
+	await expect(page.locator('[data-shell-snippet]')).toHaveCount(0);
+	await rejectLate();
+});
+
 test('tips lead to static command documentation', async ({ page }) => {
 	await page.goto('/tips/?q=croot');
 	// Wait for the visible island to restore the query before its rows replace

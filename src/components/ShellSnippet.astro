@@ -63,6 +63,7 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
       const copyLabel = snippet.dataset.copyLabel ?? 'Copy snippet';
       const noun = snippet.dataset.copyKind === 'config' ? 'configuration' : 'command';
       let resetTimer: ReturnType<typeof setTimeout> | undefined;
+      let request = 0;
 
       const reset = () => {
         button.setAttribute('aria-label', copyLabel);
@@ -76,8 +77,11 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
       button.addEventListener('click', async () => {
         clearTimeout(resetTimer);
         reset();
-        // A blocked clipboard opens the shared manual-copy dialog instead.
-        if (!(await copyText(snippet.dataset.copyText ?? '', noun, button))) return;
+        // A blocked clipboard opens the shared manual-copy dialog instead. Only the latest
+        // click reports; a superseded one stays silent.
+        const current = ++request;
+        const isCurrent = () => current === request;
+        if (!(await copyText(snippet.dataset.copyText ?? '', noun, button, isCurrent)) || !isCurrent()) return;
         button.setAttribute('aria-label', 'Copied to clipboard');
         button.title = 'Copied!';
         buttonText.textContent = 'Copied';

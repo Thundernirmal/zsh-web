@@ -23,6 +23,7 @@ const enhance = () => {
     status.setAttribute('role', 'status');
     status.className = 'sr-only';
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let request = 0;
     const reset = () => {
       button.textContent = 'Copy';
       button.setAttribute('aria-label', label);
@@ -32,7 +33,10 @@ const enhance = () => {
     button.addEventListener('click', async () => {
       clearTimeout(timer);
       reset();
-      if (!(await copyText((pre.textContent ?? '').replace(/\n$/, ''), 'code', button))) return;
+      // Only the latest click reports; a superseded one stays silent.
+      const current = ++request;
+      const isCurrent = () => current === request;
+      if (!(await copyText((pre.textContent ?? '').replace(/\n$/, ''), 'code', button, isCurrent)) || !isCurrent()) return;
       button.textContent = 'Copied';
       button.setAttribute('aria-label', 'Copied to clipboard');
       status.textContent = 'Copied to clipboard';
