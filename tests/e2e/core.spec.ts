@@ -206,6 +206,28 @@ test('the header toggle switches, persists, and carries the theme across navigat
 	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('latte');
 });
 
+test('rapid theme toggles settle on the last choice and the toggle says what a click does', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const html = page.locator('html');
+	const toggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme', exact: true });
+	await expect(toggle).toHaveAttribute('title', 'Switch to dark theme');
+	// A second switch during the reveal supersedes the first instead of queueing behind it.
+	await toggle.click();
+	await toggle.click();
+	await toggle.click();
+	await expect(html).toHaveAttribute('data-theme', 'mocha');
+	await expect(html).not.toHaveClass(/theme-switching/);
+	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(toggle).toHaveAttribute('title', 'Switch to light theme');
+	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('mocha');
+	await toggle.focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await expect(html).toHaveAttribute('data-theme', 'mocha');
+	await expect(html).not.toHaveClass(/theme-switching/);
+});
+
 test('without JavaScript the system scheme applies and the inert toggle stays hidden', async ({ browser }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: 'dark' });
 	const page = await context.newPage();
@@ -467,7 +489,7 @@ test('command sharing copies its permanent static reference URL', async ({ page 
 	await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'https://zsh.nirmalkatariya.com/commands/upkg/');
 });
 
-test('copy rejection is visible, retry succeeds, and text stays selectable', async ({ page }) => {
+test('copy rejection offers the text selected in a dialog, and retry succeeds', async ({ page }) => {
 	await page.addInitScript(() => {
 		let calls = 0;
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {
@@ -481,14 +503,59 @@ test('copy rejection is visible, retry succeeds, and text stays selectable', asy
 	await copy.focus();
 	await copy.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-clipboard-calls', '1');
-	await expect(command.getByRole('status').filter({ hasText: 'Could not copy; select the text manually.' })).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this text manually.' });
+	await expect(dialog).toBeVisible();
+	const field = dialog.getByRole('textbox');
+	await expect(field).toBeFocused();
+	await expect(field).toHaveValue('upkg');
+	expect(await field.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd))).toBe('upkg');
 	// The page-wide audit lives in a11y.spec.ts; check the failure state in place.
-	expect((await new AxeBuilder({ page }).include('[data-command="upkg"]').analyze()).violations).toEqual([]);
+	expect((await new AxeBuilder({ page }).include('#manual-copy').analyze()).violations).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(copy).toBeFocused();
 	await expect(command.getByText('upkg [command] [args] [flags]', { exact: true })).toBeVisible();
 	await copy.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-clipboard-calls', '2');
 	await expect(command.getByRole('status').filter({ hasText: 'Copied to clipboard' })).toHaveCount(1);
-	await expect(command.getByText('Could not copy; select the text manually.')).toHaveCount(0);
+	await expect(dialog).toBeHidden();
+});
+
+test('a late copy rejection stays silent once its command collapses or the page changes', async ({ page }) => {
+	// The clipboard holds each write open until the test rejects it.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise<void>((_, reject) => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard = () => reject(new Error('Clipboard blocked'));
+			document.documentElement.dataset.clipboardPending = 'true';
+		}) } });
+	});
+	const rejectLate = async () => {
+		await page.evaluate(async () => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		});
+		// The dialog is built on first use, so it must not exist at all.
+		await expect(page.locator('#manual-copy')).toHaveCount(0);
+	};
+
+	await page.goto('/commands/?command=function%3Aupkg');
+	const command = await waitForDeepLinkedCommand(page, 'upkg');
+	const copy = command.getByRole('button', { name: 'Copy example: upkg', exact: true });
+	await copy.focus();
+	await copy.press('Enter');
+	await expect(page.locator('html')).toHaveAttribute('data-clipboard-pending', 'true');
+	await page.keyboard.press('Escape');
+	await expect(copy).toHaveCount(0);
+	await rejectLate();
+
+	await page.goto('/get-started/');
+	await page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' })
+		.getByRole('button', { name: 'Copy zdoctor command', exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-clipboard-pending', 'true');
+	await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Docs', exact: true }).click();
+	await expect(page).toHaveURL(/\/docs\/$/);
+	await expect(page.locator('[data-shell-snippet]')).toHaveCount(0);
+	await rejectLate();
 });
 
 test('tips lead to static command documentation', async ({ page }) => {
@@ -606,7 +673,7 @@ test('getting started distinguishes and copies terminal commands and configurati
 	await expect(configSnippet.getByRole('button', { name: 'Copied to clipboard', exact: true })).toBeVisible();
 });
 
-test('getting started reports a blocked clipboard and keeps the command selectable', async ({ page }) => {
+test('getting started offers a blocked command for manual copying', async ({ page }) => {
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {
 			throw new Error('Clipboard blocked');
@@ -614,8 +681,15 @@ test('getting started reports a blocked clipboard and keeps the command selectab
 	});
 	await page.goto('/get-started/');
 	const zdoctorSnippet = page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' });
-	await zdoctorSnippet.getByRole('button', { name: 'Copy zdoctor command', exact: true }).click();
-	await expect(zdoctorSnippet.getByRole('status')).toHaveText('Could not copy; select the snippet manually.');
+	const copy = zdoctorSnippet.getByRole('button', { name: 'Copy zdoctor command', exact: true });
+	await copy.click();
+	const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this command manually.' });
+	await expect(dialog.getByRole('textbox')).toHaveValue('zdoctor');
+	await expect(dialog.getByRole('textbox')).toBeFocused();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await expect(copy).toBeFocused();
+	await expect(zdoctorSnippet.getByRole('status')).toHaveText('');
 	await expect(zdoctorSnippet.getByText('zdoctor', { exact: true })).toBeVisible();
 });
 
@@ -899,6 +973,52 @@ test('tip copy buttons are omitted without JavaScript', async ({ browser, baseUR
 		await expect(page.locator('main code').first()).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Copy command/ })).toHaveCount(0);
 	} finally { await context.close(); }
+});
+
+test('the footer returns to the top of long pages', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/docs/');
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const backToTop = page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true });
+	await expect(backToTop).toHaveAttribute('href', '#top');
+	await backToTop.click();
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+	await expect(page).toHaveURL(/\/docs\/#top$/);
+	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeInViewport();
+	// The guide's legacy-heading redirect leaves the page's own anchor alone.
+	await page.reload();
+	await expect(page).toHaveURL(/\/docs\/#top$/);
+	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+});
+
+test('scroll reveals never hide content and stay off under reduced motion', async ({ page }) => {
+	await page.addInitScript(() => {
+		const animate = Element.prototype.animate;
+		(window as unknown as { reveals: number }).reveals = 0;
+		Element.prototype.animate = function (...args) {
+			if (this.matches('.docs-topic-card, .docs-pagination a')) (window as unknown as { reveals: number }).reveals += 1;
+			return animate.apply(this, args);
+		};
+	});
+	const reveals = () => page.evaluate(() => (window as unknown as { reveals: number }).reveals);
+	const scrollThrough = async () => {
+		for (let y = 300; y <= 1500; y += 300) {
+			await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+			await page.waitForTimeout(50);
+		}
+	};
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/docs/');
+	await scrollThrough();
+	expect(await reveals()).toBe(0);
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.goto('/docs/');
+	await scrollThrough();
+	await expect.poll(reveals).toBeGreaterThan(0);
+	// Each lift is brief and leaves nothing behind; every card ends fully visible.
+	const cards = page.locator('.docs-topic-card');
+	await expect.poll(() => cards.evaluateAll((elements) => elements.reduce((count, element) => count + element.getAnimations().length, 0))).toBe(0);
+	for (const opacity of await cards.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).opacity))) expect(opacity).toBe('1');
 });
 
 test('footer shows the source date in a readable, machine-tagged form', async ({ page }) => {

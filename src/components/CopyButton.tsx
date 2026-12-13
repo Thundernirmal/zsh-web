@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef, type MouseEvent } from 'react
 import { CheckIcon, CopyIcon, LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { copyText } from '@/lib/copy';
 
 interface CopyButtonProps {
   text: string;
@@ -20,8 +21,7 @@ export function CopyButton({
   label = 'Copy to clipboard',
   icon = 'copy',
 }: CopyButtonProps) {
-  const [feedback, setFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const copied = feedback === 'copied';
+  const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const request = useRef(0);
   useEffect(() => () => {
@@ -35,17 +35,15 @@ export function CopyButton({
       event.stopPropagation();
       clearTimeout(timer.current);
       const current = ++request.current;
-      setFeedback('idle');
-      try {
-        await navigator.clipboard.writeText(text);
-        if (current !== request.current) return;
-        setFeedback('copied');
-        timer.current = setTimeout(() => setFeedback('idle'), 1600);
-      } catch {
-        if (current === request.current) setFeedback('failed');
-      }
+      setCopied(false);
+      // A blocked clipboard opens the manual-copy dialog instead, unless a newer click or
+      // unmounting (collapse, filter, navigation) has made this request stale.
+      const isCurrent = () => current === request.current;
+      if (!(await copyText(text, icon === 'link' ? 'link' : 'text', event.currentTarget, isCurrent)) || !isCurrent()) return;
+      setCopied(true);
+      timer.current = setTimeout(() => setCopied(false), 1600);
     },
-    [text],
+    [text, icon],
   );
 
   const IconComponent = copied ? CheckIcon : icon === 'link' ? LinkIcon : CopyIcon;
@@ -73,9 +71,7 @@ export function CopyButton({
         aria-hidden="true"
       />
     </Button>
-    <span role="status" className={feedback === 'failed' ? 'max-w-44 whitespace-normal text-sm text-foreground' : 'sr-only'}>
-      {feedback === 'failed' ? 'Could not copy; select the text manually.' : copied ? 'Copied to clipboard' : ''}
-    </span>
+    <span role="status" className="sr-only">{copied ? 'Copied to clipboard' : ''}</span>
     </span>
   );
 }

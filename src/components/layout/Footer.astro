@@ -1,6 +1,7 @@
 ---
 import source from '@/data/source.json';
 import { Separator } from '@/components/ui/separator';
+import { ArrowUpIcon } from 'lucide-react';
 
 // Format the commit's own calendar date (as written in its offset), not the
 // build machine's: UTC midnight of that date formatted in UTC never shifts.
@@ -11,17 +12,24 @@ const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', tim
 <footer class="w-full" transition:name="site-footer" transition:animate="none">
 	<Separator />
 	<div class="content-shell grid gap-2 py-6 text-sm leading-6 text-muted-foreground">
-		<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
-			Built by <a class="footer-link" href="https://nirmalkatariya.com">Nirmal Katariya</a>
-			<span aria-hidden="true">·</span>
-			<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<span class="sr-only"> (opens in a new tab)</span></a>
-			<span aria-hidden="true">·</span>
-			<a class="footer-link" href="/get-started/">Get Started</a>
-			<span aria-hidden="true">·</span>
-			<a class="footer-link" href="/docs/">Docs</a>
-			<span aria-hidden="true">·</span>
-			<a class="footer-link" href="/troubleshooting/">Troubleshooting</a>
-		</p>
+		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+				Built by <a class="footer-link" href="https://nirmalkatariya.com">Nirmal Katariya</a>
+				<span aria-hidden="true">·</span>
+				<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<span class="sr-only"> (opens in a new tab)</span></a>
+				<span aria-hidden="true">·</span>
+				<a class="footer-link" href="/get-started/">Get Started</a>
+				<span aria-hidden="true">·</span>
+				<a class="footer-link" href="/docs/">Docs</a>
+				<span aria-hidden="true">·</span>
+				<a class="footer-link" href="/troubleshooting/">Troubleshooting</a>
+			</p>
+			{/* As on nirmalkatariya.com: a prompt-style return to the top of a long page. */}
+			<a class="footer-top" href="#top">
+				<span class="text-primary" aria-hidden="true">$</span> Back to top
+				<ArrowUpIcon className="footer-top-arrow" aria-hidden="true" />
+			</a>
+		</div>
 		<p class="flex flex-wrap gap-x-2 sm:justify-between">
 			<span>Generated from shell commit <a class="footer-link font-mono text-[0.8125rem]" href={`${source.repository}/tree/${source.commit}`}>{source.commit.slice(0, 8)}</a> · Source updated <time datetime={sourceDay}>{sourceDateLabel}</time></span>
 			{/* Like nirmalkatariya.com's footer, name the Catppuccin flavour in view. */}

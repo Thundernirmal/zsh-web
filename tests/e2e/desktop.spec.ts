@@ -60,6 +60,51 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	expect(transform).toBe('none');
 });
 
+test('the header underline marks only the current section and slides to the next one', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/docs/');
+	const header = page.locator('[data-site-header]');
+	const docs = header.getByRole('link', { name: 'Docs', exact: true });
+	const commands = header.getByRole('link', { name: 'Commands', exact: true });
+	const color = (link: typeof docs) => link.evaluate((element) => getComputedStyle(element).color);
+	const accent = await page.evaluate(() => {
+		const probe = document.createElement('i');
+		probe.style.color = 'var(--primary)';
+		document.body.append(probe);
+		const value = getComputedStyle(probe).color;
+		probe.remove();
+		return value;
+	});
+
+	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
+	const underline = docs.locator('.site-nav-underline');
+	const [line, link] = await Promise.all([underline.boundingBox(), docs.boundingBox()]);
+	expect(line?.height).toBe(2);
+	expect(Math.abs((line?.width ?? 0) - (link?.width ?? 0))).toBeLessThan(0.5);
+	expect(await color(docs)).toBe(accent);
+
+	// Hover changes only the text colour: no second underline, and no accent.
+	const resting = await color(commands);
+	await commands.hover();
+	await expect.poll(() => color(commands)).not.toBe(resting);
+	expect(await color(commands)).not.toBe(accent);
+	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
+	await docs.hover();
+	expect(await color(docs)).toBe(accent);
+
+	const slid = page.evaluate(() => new Promise<boolean>((resolve) => {
+		document.addEventListener('astro:after-swap', () => requestAnimationFrame(() => resolve(
+			document.documentElement.getAnimations({ subtree: true })
+				.some((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-group(site-nav-underline)'),
+		)), { once: true });
+	}));
+	await commands.click();
+	expect(await slid).toBe(true);
+	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
+	await expect(header.getByRole('link', { name: 'Commands', exact: true }).locator('.site-nav-underline')).toHaveCount(1);
+	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
+});
+
 test('desktop home brand follows its intersection target across view transitions', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.goto('/');
