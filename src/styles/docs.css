@@ -1,8 +1,9 @@
 .docs-heading { display: grid; gap: 1rem; }
 /* Breadcrumb, menu titles and topic numbers use nirmalkatariya.com's uppercase label and "01 /" numbering. */
 .docs-breadcrumb { display: flex; align-items: center; gap: 0.75rem; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.docs-breadcrumb a { color: var(--primary); text-decoration: none; }
+.docs-breadcrumb a { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; border-radius: var(--radius-sm); color: var(--primary); text-decoration: none; text-underline-offset: 4px; }
 .docs-breadcrumb a:hover { text-decoration: underline; }
+@media (min-width: 640px) and (pointer: fine) { .docs-breadcrumb a { min-height: 1.5rem; } }
 .docs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .docs-sidebar, .docs-reading { min-width: 0; }
 /* Search results restored after traversal must not shift the router's scroll. */

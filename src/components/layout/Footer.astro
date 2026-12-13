@@ -1,7 +1,7 @@
 ---
 import source from '@/data/source.json';
 import { Separator } from '@/components/ui/separator';
-import { ArrowUpIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowUpRightIcon } from 'lucide-react';
 
 // Format the commit's own calendar date (as written in its offset), not the
 // build machine's: UTC midnight of that date formatted in UTC never shifts.
@@ -16,7 +16,7 @@ const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', tim
 			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				Built by <a class="footer-link" href="https://nirmalkatariya.com">Nirmal Katariya</a>
 				<span aria-hidden="true">·</span>
-				<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<span class="sr-only"> (opens in a new tab)</span></a>
+				<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<ArrowUpRightIcon className="footer-external" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
 				<span aria-hidden="true">·</span>
 				<a class="footer-link" href="/get-started/">Get Started</a>
 				<span aria-hidden="true">·</span>

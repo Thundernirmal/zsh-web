@@ -28,7 +28,7 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 3)
 <Layout title={title} description={description}>
   <div class="docs-heading">
     <nav aria-label="Breadcrumb" class="docs-breadcrumb">
-      {overview ? <span>Documentation</span> : <a href="/docs/">← Back to the shell guide</a>}
+      {overview ? <span>Documentation</span> : <a href="/docs/"><ArrowLeftIcon className="size-3.5 shrink-0" aria-hidden="true" />Back to the shell guide</a>}
       {!overview && <><span aria-hidden="true">/</span><span>{String(position).padStart(2, '0')}</span></>}
     </nav>
     <PageHeader title={title} accent={overview ? 'Guide' : undefined} id="_top">

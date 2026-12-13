@@ -36,7 +36,7 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
   await expect(table).toBeFocused();
-  await page.getByRole('link', { name: '← Back to the shell guide', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to the shell guide', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
 });
 
