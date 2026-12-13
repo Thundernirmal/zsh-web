@@ -7,7 +7,7 @@ export function initNavigationStatus() {
     const message = status();
     if (!message || event.defaultPrevented || event.signal.aborted) return;
     const link = event.sourceElement?.closest('a');
-    const label = link?.closest('nav') && (link.getAttribute('aria-label') || link.textContent.trim());
+    const label = link?.closest('[data-site-header] nav') && (link.getAttribute('aria-label') || link.textContent.trim());
     message.textContent = label ? `Loading ${label}…` : 'Loading page…';
     link?.setAttribute('aria-busy', 'true');
     event.signal.addEventListener('abort', () => {

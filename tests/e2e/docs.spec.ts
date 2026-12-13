@@ -825,3 +825,27 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(status).toBeVisible();
   expect(await height()).toBeGreaterThan(1);
 });
+
+test('guide sidebar and pagination announce loading without decorative or joined labels', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/docs/');
+  const status = page.locator('[data-navigation-status]');
+  for (const selector of ['.docs-desktop-menu a[href="/docs/installation/"]', '.docs-pagination-next']) {
+    const link = page.locator(selector);
+    const target = await link.getAttribute('href');
+    expect(target).toBeTruthy();
+    const gate = Promise.withResolvers<void>();
+    await page.route(`**${target}`, async route => {
+      await gate.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await link.click();
+      await expect(status).toHaveText('Loading page…');
+    } finally {
+      gate.resolve();
+    }
+    await page.waitForURL(`**${target}`);
+    await expect(status).toBeEmpty();
+  }
+});
