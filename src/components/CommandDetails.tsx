@@ -76,7 +76,7 @@ function FeatureTable({
         {features.map((feature, index) => (
           <div
             key={`${feature.usage}:${feature.description}`}
-            className="grid min-w-0 gap-1.5 pt-3 first:pt-0"
+            className="grid min-w-0 gap-1 pt-2.5 first:pt-0"
             data-feature-row
           >
             {feature.usage ? (
@@ -88,16 +88,14 @@ function FeatureTable({
             ) : (
               <dt className="detail-label">General Feature</dt>
             )}
-            <dd className="grid min-w-0 gap-2.5">
+            <dd className="grid min-w-0 gap-1.5">
               <p className="detail-body" data-detail-body>
                 {highlightText(feature.description, query)}
                     {feature.aliases?.length ? <span className="block text-sm text-muted-foreground">Also known as: <span translate="no">{feature.aliases.join(', ')}</span></span> : null}
               </p>
               {feature.examples.length > 0 && (
-                <div className="grid min-w-0 gap-1.5">
-                  <span className="detail-label" data-detail-label>
-                    Example
-                  </span>
+                <div className="grid min-w-0 border-l pl-3">
+                  <span className="sr-only">Example</span>
                   <div className="grid min-w-0 gap-2">
                     {feature.examples.map((example) => (
                       <Example key={example} example={example} query={query} />
@@ -239,20 +237,64 @@ function NotesList({ id, notes, query }: { id: string; notes: string[]; query: s
       <h3 id={`${id}-notes`} className="detail-section-heading" data-detail-section-heading>
         Notes
       </h3>
-      <ul className="grid">
-        {notes.map((note, index) => (
-          <li key={note} className="detail-body grid gap-2 pt-2.5 first:pt-0" data-detail-body>
-            <span className="min-w-0">{highlightText(note, query)}</span>
-            {index < notes.length - 1 && <Separator />}
-          </li>
+      <ul className="grid list-disc gap-1.5 pl-5 marker:text-muted-foreground">
+        {notes.map((note) => (
+          <li key={note} className="detail-body" data-detail-body>{highlightText(note, query)}</li>
         ))}
       </ul>
     </section>
   );
 }
 
+/** What a command needs to run. Its own page shows this under the name, a reference row with the details. */
+export function CommandMetadata({ command, query = "" }: { command: ShellCommand; query?: string }) {
+  const hasBadges =
+    command.interactive || command.terminalAdaptive || command.requires?.length || command.optional?.length;
+  if (!hasBadges && !command.availability && !command.dependencies) return null;
+  return (
+    <div className="grid min-w-0 gap-2" data-command-metadata>
+      {hasBadges && (
+        <div className="flex flex-wrap gap-1.5">
+          {command.interactive && (
+            <Badge variant="metadata" title="Must run in an interactive shell">
+              Interactive terminal
+            </Badge>
+          )}
+          {command.terminalAdaptive && (
+            <Badge
+              variant="metadata"
+              title="Styled output when the terminal supports it; plain output otherwise"
+            >
+              Adapts to terminal
+            </Badge>
+          )}
+          {command.requires?.map((requirement) => (
+            <Badge key={`${commandId(command)}:requires:${requirement}`} variant="metadata">
+              Requires <span className="font-mono" translate="no">{requirement}</span>
+            </Badge>
+          ))}
+          {command.optional?.map((dependency) => (
+            <Badge key={`${commandId(command)}:optional:${dependency}`} variant="metadata">
+              Uses <span className="font-mono" translate="no">{dependency}</span> if available
+            </Badge>
+          ))}
+        </div>
+      )}
+      {(command.availability || command.dependencies) && (
+        <dl className="grid min-w-0 gap-1 text-base leading-6 sm:text-sm">
+          {[['Availability', command.availability], ['Dependencies', command.dependencies]].map(([label, value]) => value && (
+            <div key={label} className="flex min-w-0 flex-wrap gap-x-3">
+              <dt className="w-28 font-medium text-muted-foreground" data-detail-label>{label}</dt>
+              <dd className="min-w-0 flex-[1_1_12rem] text-pretty text-foreground">{highlightText(value, query)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
 
-export default function CommandDetails({ command, query = "" }: { command: ShellCommand; query?: string }) {
+export default function CommandDetails({ command, query = "", metadata = true }: { command: ShellCommand; query?: string; metadata?: boolean }) {
             const detailId = commandId(command).replace(/[^A-Za-z0-9_-]/g, '-');
             const { features, unmatchedExamples } = buildFeatureDetails(command);
             const hasFeatures = features.length > 0;
@@ -336,27 +378,9 @@ export default function CommandDetails({ command, query = "" }: { command: Shell
                         </div>
                       </Fragment>
                     ))}
-                    {(command.availability || command.dependencies) && (
-                      <dl className="grid min-w-0 gap-x-4 gap-y-1.5 text-base leading-7 sm:grid-cols-[7rem_minmax(0,1fr)] sm:text-sm sm:leading-6">
-                        {command.availability && (
-                          <Fragment>
-                            <dt className="font-medium text-muted-foreground">Availability</dt>
-                            <dd className="min-w-0 text-pretty text-foreground">
-                              {highlightText(command.availability, query)}
-                            </dd>
-                          </Fragment>
-                        )}
-                        {command.dependencies && (
-                          <Fragment>
-                            <dt className="font-medium text-muted-foreground">Dependencies</dt>
-                            <dd className="min-w-0 text-pretty text-foreground">
-                              {highlightText(command.dependencies, query)}
-                            </dd>
-                          </Fragment>
-                        )}
-                      </dl>
-                    )}
                   </div>
+
+                  {metadata && <CommandMetadata command={command} query={query} />}
 
                   {caution && (
                     <p
@@ -365,37 +389,6 @@ export default function CommandDetails({ command, query = "" }: { command: Shell
                     >
                       {caution}
                     </p>
-                  )}
-
-                  {(command.interactive ||
-                    command.terminalAdaptive ||
-                    command.requires?.length ||
-                    command.optional?.length) && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {command.interactive && (
-                        <Badge variant="metadata" title="Must run in an interactive shell">
-                          Interactive terminal
-                        </Badge>
-                      )}
-                      {command.terminalAdaptive && (
-                        <Badge
-                          variant="metadata"
-                          title="Styled output when the terminal supports it; plain output otherwise"
-                        >
-                          Adapts to terminal
-                        </Badge>
-                      )}
-                      {command.requires?.map((requirement) => (
-                        <Badge key={`${commandId(command)}:requires:${requirement}`} variant="metadata">
-                          Requires <span className="font-mono" translate="no">{requirement}</span>
-                        </Badge>
-                      ))}
-                      {command.optional?.map((dependency) => (
-                        <Badge key={`${commandId(command)}:optional:${dependency}`} variant="metadata">
-                          Uses <span className="font-mono" translate="no">{dependency}</span> if available
-                        </Badge>
-                      ))}
-                    </div>
                   )}
 
                   {hasReferenceDetails && (

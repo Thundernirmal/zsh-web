@@ -1065,6 +1065,19 @@ test('the full-width Install ground reaches both edges without an oversized surf
 	}
 });
 
+test('a command page groups its name, description and requirements before the reference', async ({ page }) => {
+	await page.goto('/commands/fbr/');
+	const header = page.locator('main header');
+	await expect(header.getByRole('heading', { name: 'fbr', level: 1 })).toBeVisible();
+	await expect(header.locator('[data-command-badges]')).toBeVisible();
+	await expect(header.locator('[data-command-metadata]')).toContainText('Availability');
+	// Said once: the reference below starts with the example.
+	await expect(page.locator('[data-command-metadata]')).toHaveCount(1);
+	const [title, description] = [await header.locator('h1').boundingBox(), await header.locator('p').first().boundingBox()];
+	expect(description?.x).toBeCloseTo(title?.x ?? 0, 0);
+	expect((description?.y ?? Infinity) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeLessThanOrEqual(16);
+});
+
 test('homepage terminal keeps example comments beside their command', async ({ page }) => {
 	await page.goto('/');
 	const command = page.locator('main figure pre span.align-middle', { hasText: 'upkg search ripgrep' });
