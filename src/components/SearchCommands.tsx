@@ -468,7 +468,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
           value={expanded}
           onValueChange={setExpanded}
           hiddenUntilFound
-          className="border-y"
+          className="@container border-y"
         >
           {filteredCommands.map((command) => {
             const detailsMatches = matchingDetailSections(command, query);

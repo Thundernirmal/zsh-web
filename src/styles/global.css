@@ -477,11 +477,11 @@
     @apply basis-full text-pretty text-base leading-6 font-normal text-muted-foreground;
   }
 
-  @media (min-width: 64rem) {
+  /* Container rems follow enlarged text, so the columns give way to the stacked row when it needs the room. */
+  @container (min-width: 58rem) {
     .command-row {
       @apply grid items-baseline gap-x-6;
-      /* The vw caps leave room for descriptions when text is enlarged. */
-      grid-template-columns: min(14rem, 22vw) minmax(0, 1fr) min(17rem, 27vw);
+      grid-template-columns: 14rem minmax(0, 1fr) 17rem;
     }
 
     .command-row-text {
@@ -491,7 +491,16 @@
 
     .command-row-meta {
       @apply grid;
-      grid-template-columns: minmax(0, 1fr) min(6.5rem, 11vw);
+      grid-template-columns: minmax(0, 1fr) 6.5rem;
+    }
+
+    /* A label that wraps before its font loads leaves WebKit a two-line row, so labels never wrap here. */
+    .command-row-meta > * {
+      @apply whitespace-nowrap!;
+    }
+
+    .command-row-meta > :nth-child(3) {
+      grid-column: 1 / -1;
     }
   }
 
