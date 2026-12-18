@@ -8,30 +8,31 @@ import { cn } from '@/lib/utils';
 ---
 
 <Layout title="Page Not Found" description="The requested page could not be found in Nirmal's Shell guide.">
-	<section class="grid max-w-3xl gap-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2" aria-labelledby="not-found-title">
-		<header class="grid gap-4 sm:gap-5">
-			<p class="label text-primary">HTTP 404</p>
-			<h1 id="not-found-title" class="display text-balance text-[2.75rem] text-foreground sm:text-6xl">
+	<section class="grid grid-cols-[minmax(0,1fr)] gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2" aria-labelledby="not-found-title">
+		<header class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5">
+			<h1 id="not-found-title" class="display page-title text-balance text-foreground">
 				Command not found.
 			</h1>
 			<p class="max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-				That path is not available in this shell guide. Return home or search the command reference to get back on track.
+				That path is not available in this shell guide. Return home or search the command reference to get back on track. <span class="whitespace-nowrap">HTTP 404</span>
 			</p>
 		</header>
 
-		<TerminalWindow title="nirmal@Tiger: ~" status="exit 127" statusTone="error">
-			<pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>open /requested/page</TerminalPrompt></span><span class="block text-category-shell">zsh: no such page: /requested/page</span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor /></span></code></pre>
-		</TerminalWindow>
-
-		<nav class="flex flex-col gap-2 sm:flex-row" aria-label="404 recovery links">
-			<a href="/" class={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto')}>
+		<nav class="flex flex-col gap-2 sm:flex-row sm:flex-wrap" aria-label="404 recovery links">
+			<a href="/" class={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-11 w-full whitespace-normal sm:w-auto')}>
 				<ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
 				Return Home
 			</a>
-			<a href="/commands/" class={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto')}>
+			<a href="/commands/" class={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'h-auto min-h-11 w-full whitespace-normal sm:w-auto')}>
 				<SearchIcon data-icon="inline-start" aria-hidden="true" />
 				Browse Commands
 			</a>
 		</nav>
+
+		<div class="field" style="--field: color-mix(in oklab, var(--ctp-red) 20%, var(--background))">
+		<TerminalWindow title="nirmal@Tiger: ~" status="exit 127" statusTone="error">
+			<pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>open /requested/page</TerminalPrompt></span><span class="block text-category-shell">zsh: no such page: /requested/page</span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor /></span></code></pre>
+		</TerminalWindow>
+		</div>
 	</section>
 </Layout>

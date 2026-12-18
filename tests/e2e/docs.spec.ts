@@ -795,6 +795,7 @@ for (const arrival of ['typed', 'URL']) {
 test('search status stays visible until the controller is ready or has failed', async ({ page }) => {
   const status = page.locator('[data-search-status]');
   const height = () => status.evaluate((element) => element.getBoundingClientRect().height);
+  const contentTop = () => page.locator('.markdown-doc').evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
 
   // Delayed controller: the loading message remains readable until ready.
   let release!: () => void;
@@ -805,13 +806,15 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(status).toHaveText('Guide search is loading. Browse the topics below.');
   await expect(page.locator('[data-docs-search]')).not.toHaveAttribute('data-ready', 'true');
   expect(await height()).toBeGreaterThan(1);
-  const loadingHeight = await height();
+  const loadingTop = await contentTop();
   release();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  // The idle message replaces the loading message in the same row.
+  // The loading message sat inside the field, so the content stays where it was, and the idle
+  // message is for screen readers only.
   await expect(status).toHaveText('Search across the whole guide.');
-  await expect(status).toBeVisible();
-  expect(await height()).toBe(loadingHeight);
+  await expect(status).toHaveAttribute('role', 'status');
+  expect(await height()).toBeLessThanOrEqual(1);
+  expect(await contentTop()).toBe(loadingTop);
   await page.unroute('**/_astro/docs*.js');
 
   // Failed controller: the initialization failure is shown, not collapsed.

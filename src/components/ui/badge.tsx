@@ -19,12 +19,8 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        alias:
-          "border-command-alias/30 bg-command-alias/10 text-command-alias",
-        global:
-          "border-command-global/30 bg-command-global/10 text-command-global",
-        function:
-          "border-command-function/30 bg-command-function/10 text-command-function",
+        // Types, categories and sources are words beside a name, not chips.
+        plain: "h-auto min-h-6 max-w-full shrink border-0 px-0 text-sm font-normal whitespace-normal text-muted-foreground has-data-[icon=inline-start]:pl-0 [&>svg]:size-3.5!",
         metadata: "border-border bg-muted text-muted-foreground",
       },
     },

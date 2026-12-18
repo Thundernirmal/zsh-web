@@ -180,13 +180,13 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
   };
 
   return (
-    <section className="grid min-w-0 gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
-      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
           <label htmlFor="tips-search" className="sr-only">
             Search tips
           </label>
-          <InputGroup className="h-12 sm:h-9">
+          <InputGroup className="h-12">
             <InputGroupAddon align="inline-start">
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>
@@ -205,7 +205,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               spellCheck={false}
             />
             <InputGroupAddon align="inline-end" className="gap-2">
-              <span className="hidden text-sm tabular-nums sm:inline" aria-live="polite" aria-atomic="true">
+              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
                 {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
               </span>
               <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -213,9 +213,6 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               </Kbd>
             </InputGroupAddon>
           </InputGroup>
-          <span className="mt-2 block text-sm text-muted-foreground tabular-nums sm:hidden" aria-live="polite" aria-atomic="true">
-            {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
-          </span>
         </div>
 
         <div className="min-w-0">
@@ -230,7 +227,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             items={selectItems}
           >
             <SelectTrigger
-              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9"
+              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-12"
               aria-label="Filter tips by category"
             >
               <CategoryIcon category={filter} className="text-muted-foreground" />
@@ -278,7 +275,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
         </Empty>
       ) : (
         <>
-          <ItemGroup ref={listRef} className="gap-2">
+          <ItemGroup ref={listRef} className="gap-0 border-y">
             {visibleTips.map((tip) => {
               const sourceLabel = tipSourceLabel(tip, categoryLabels[tip.category] ?? formatLabel(tip.category));
               return (
@@ -286,34 +283,38 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 key={`${tip.category}:${tip.text}`}
                 role="listitem"
                 tabIndex={-1}
-                variant="outline"
-                size="xs"
-                className="min-w-0 items-start rounded-xl bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                // One grid for the whole row, so the copy button can follow the tip on wide screens and join the badges on phones.
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-3 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <ItemContent className="min-w-0 gap-1">
-                  <ItemDescription className="line-clamp-none text-pretty">
+                <ItemContent className="contents">
+                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-[1.0625rem] sm:leading-7">
                     <TipText tip={tip} query={query} />
                   </ItemDescription>
                   {tip.availability && (
-                    <p className="text-sm leading-5 text-muted-foreground">{highlightText(tip.availability, query)}</p>
+                    <p className="col-span-2 text-pretty leading-6 text-muted-foreground sm:col-span-3 sm:row-start-2">{highlightText(tip.availability, query)}</p>
                   )}
                 </ItemContent>
-                <ItemActions className="basis-full flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:basis-auto sm:justify-end">
-                  {hydrated && tip.example && tip.exampleCopyable && (
-                    <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
-                  )}
+                <ItemActions className="min-h-7 min-w-0 self-center sm:self-start flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
                   <CategoryBadge category={tip.category} />
-                  {sourceLabel && <Badge variant="metadata">{sourceLabel}</Badge>}
+                  {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
                 </ItemActions>
+                {hydrated && tip.example && tip.exampleCopyable && (
+                  // The 44px phone target overlaps the row's own padding instead of making the row taller.
+                  <span className="-my-2 flex sm:col-start-2 sm:row-start-1 sm:my-0">
+                    <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
+                  </span>
+                )}
               </Item>
               );
             })}
           </ItemGroup>
           {visibleTips.length < filteredTips.length && (
-            <div className="flex justify-center pt-1">
+            <div className="flex justify-center pt-4">
               <Button
                 type="button"
                 variant="outline"
+                size="lg"
+                className="h-auto min-h-11 max-w-full whitespace-normal"
                 onClick={() => {
                   revealedIndex.current = visibleTips.length;
                   setVisibleCount((count) => count + PAGE_SIZE);

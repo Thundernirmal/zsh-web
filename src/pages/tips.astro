@@ -10,11 +10,11 @@ const tips = (await getCollection('tips')).map(({ data }) => data);
 <Layout title="Shell Tips" description={`Browse ${tips.length} searchable shell shortcuts and workflows, including dependency and availability notes.`}>
 	<PageHeader title="Shell Tips">
 		<p>
-			{tips.length} curated tips — shortcuts, workflows, and hidden features from <span class="font-medium text-primary">Nirmal's Shell</span>, including when conditional tools and integrations show up.
+			{tips.length} shortcuts, workflows and hidden features, with the tools each one needs.
 		</p>
 	</PageHeader>
 
-	<div class="grid gap-4" data-search-page>
+	<div class="reading-width grid gap-4" data-search-page>
 		<TipsExplorer client:visible tips={tips} />
 	</div>
 </Layout>

@@ -39,7 +39,7 @@ export function CategoryBadge({
 }) {
   return (
     <Badge
-      variant="outline"
+      variant="plain"
       data-category={category}
       className={cn(categoryStyles[category], className)}
     >

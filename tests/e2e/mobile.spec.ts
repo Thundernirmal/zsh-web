@@ -100,7 +100,7 @@ test('the sticky phone header fits every phone width and landscape, and anchors 
 
 		// Focus moving back up the page brings its target into view below the header.
 		await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-		const target = page.getByRole('link', { name: 'Back to the shell guide', exact: true });
+		const target = page.locator('[data-docs-menu] summary');
 		await target.focus();
 		await expect(target).toBeFocused();
 		const focusedTop = await settledTop(target);
@@ -193,6 +193,32 @@ test('copy controls meet touch target dimensions in expanded references', async 
 	}
 });
 
+test('phones reach the reference soon after the page title', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	const top = async (selector: string) => (await page.locator(selector).first().boundingBox())?.y ?? Infinity;
+
+	await page.goto('/docs/packages/');
+	// The topic and section menus share a row, and the idle search status is for screen readers only.
+	expect(await top('.docs-outline')).toBeCloseTo(await top('[data-docs-menu]'), 0);
+	const status = page.locator('[data-search-status]');
+	expect((await status.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(1);
+	expect(await top('.markdown-doc')).toBeLessThan(400);
+	// An open menu takes the full width, and its links work.
+	await page.locator('.docs-outline summary').click();
+	expect((await page.locator('.docs-outline').boundingBox())?.width ?? 0).toBeGreaterThan(300);
+	await page.locator('.docs-outline').getByRole('link').first().click();
+	await expect(page).toHaveURL(/#/);
+	// With a query the status has something to say, so it shows.
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.getByRole('searchbox', { name: 'Search docs' }).fill('brew');
+	await expect(status).toHaveText(/matching section/);
+	await expect.poll(async () => (await status.boundingBox())?.height ?? 0).toBeGreaterThan(10);
+
+	await page.goto('/commands/?q=upkg');
+	await expect(page.locator('[data-command]')).toHaveCount(2);
+	expect(await top('[data-command]')).toBeLessThan(400);
+});
+
 test('touch devices do not advertise the "/" keyboard shortcut in search fields', async ({ page }) => {
 	for (const route of ['/commands/', '/tips/', '/docs/']) {
 		await page.goto(route);
@@ -248,7 +274,7 @@ test('phone header keeps a mauve ChevronRight home link and 44px controls on eve
 
 	// The guide's menu, search and copy controls share the same 44px floor.
 	await page.goto('/docs/finders/');
-	for (const control of [page.locator('[data-docs-menu] summary'), page.getByRole('searchbox'), page.locator('.code-copy').first(), page.getByRole('link', { name: 'Back to the shell guide', exact: true })]) {
+	for (const control of [page.locator('[data-docs-menu] summary'), page.getByRole('searchbox'), page.locator('.code-copy').first(), page.locator('.docs-outline summary')]) {
 		expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 	}
 });

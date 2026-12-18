@@ -1,0 +1,534 @@
+/* The home page only. Section names, spacing and dividers follow nirmalkatariya.com; green is the
+   colour that site gives this one. */
+main:has(> .home-opening) {
+  gap: 0;
+  padding-block: 0;
+}
+
+.home-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 4vw, 4rem);
+  padding-block: clamp(1.25rem, 3vw, 3rem) clamp(1.5rem, 3.4vw, 3rem);
+}
+
+/* The name, what it is and where to start read as one block. */
+.home-offer {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width,
+   enlarged text included. */
+.home-offer h1 {
+  margin-left: -0.05em;
+  font-size: min(18.6cqi, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.home-offer > p {
+  max-width: 44ch;
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  color: var(--muted-foreground);
+}
+
+/* With room, the terminal stands beside that block and is exactly as tall. */
+@media (min-width: 60rem) {
+  /* 416px is what the name needs at 76px, its smallest size here. */
+  .home-opening {
+    grid-template-columns: minmax(416px, 5fr) minmax(0, 7fr);
+  }
+
+  .home-offer h1 {
+    font-size: min(18.6cqi, clamp(4.75rem, 6vw, 5.5rem));
+  }
+
+  .home-terminal,
+  .home-terminal .terminal-window {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-terminal .terminal-window {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .home-terminal .terminal-body {
+    align-content: center;
+  }
+
+  .home-terminal {
+    container-type: inline-size;
+  }
+
+  /* The comment shows only where it fits beside its command. */
+  @container (width < 41rem) {
+    .terminal-comment {
+      display: none;
+    }
+  }
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--motion-hover) ease;
+}
+
+.home-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.home-link:focus-visible,
+.command-index a:focus-visible,
+.guide-list a:focus-visible,
+.home-search button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.home-section {
+  position: relative;
+  padding-block: clamp(1.5rem, 3.4vw, 3rem);
+  scroll-margin-top: var(--site-header-height, 3.5rem);
+}
+
+.home-opening + .home-section,
+.home-section + .home-section:not(.home-install) {
+  border-top: 1px solid var(--border);
+}
+
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: clamp(0.75rem, 1.6vw, 1.5rem);
+}
+
+/* --- Every command --- */
+.home-search {
+  display: flex;
+  align-items: center;
+  width: min(100%, 27rem);
+  border: 1px solid var(--input);
+}
+
+.home-search:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+
+.home-search svg {
+  flex: none;
+  width: 1.125rem;
+  margin-left: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  outline: none;
+}
+
+.home-search input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+.home-search input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.home-search button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  font-weight: 600;
+}
+
+.home-search button:hover {
+  background: var(--muted);
+}
+
+.command-index {
+  display: grid;
+  gap: 2rem clamp(2rem, 4vw, 4rem);
+}
+
+.command-index dl {
+  display: grid;
+  gap: clamp(0.5rem, 1vw, 0.875rem);
+}
+
+.command-index dl > div {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.command-index dt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--motion-hover) ease;
+}
+
+.command-index dt a:hover {
+  text-decoration-color: currentColor;
+}
+
+.command-index dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  margin-left: -0.5rem;
+}
+
+/* The names are the picture: the whole catalogue, set large in its own category colours. */
+.command-index dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding-inline: 0.5rem;
+  font: 500 clamp(1.1875rem, 1.6vw, 1.5rem) / 1.2 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--tone);
+  transition: none;
+}
+
+/* Selected, as a terminal shows it: the colours swap. */
+.command-index dd a:focus-visible {
+  background: var(--tone);
+  color: var(--background);
+}
+
+@media (hover: hover) {
+  .command-index dd a:hover {
+    background: var(--tone);
+    color: var(--background);
+  }
+}
+
+.command-card {
+  display: none;
+}
+
+/* On phones each label starts its group's first line, and the names flow on after it. */
+@media (width < 48rem) {
+  .command-index dl {
+    gap: 0.375rem;
+  }
+
+  .command-index dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+    margin-left: -0.5rem;
+  }
+
+  .command-index dt {
+    margin-inline: 0.5rem;
+  }
+
+  .command-index dd {
+    display: contents;
+  }
+}
+
+@media (min-width: 48rem) {
+  .command-index dl > div {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) and (hover: hover) {
+  .command-index {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  }
+
+  /* Tall enough for the longest description, so nothing moves as the card changes. */
+  .command-card {
+    position: sticky;
+    top: calc(var(--site-header-height, 3.5rem) + 1.5rem);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-self: start;
+    min-height: 16rem;
+    background: var(--card);
+  }
+
+  .command-card-name {
+    padding: 1.25rem 1.5rem 0;
+    font: 500 2.125rem / 1.2 var(--font-mono);
+    color: var(--tone);
+    letter-spacing: -0.06em;
+    overflow-wrap: anywhere;
+  }
+
+  .command-card-text {
+    padding: 0.5rem 1.5rem 1.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .command-card-example {
+    padding: 0.875rem 1.5rem;
+    background: var(--terminal-background);
+    font: 500 0.9375rem / 1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .command-card-example > span:first-child {
+    color: var(--tone-green);
+  }
+}
+
+/* --- What they change --- */
+.effects summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.effects summary::-webkit-details-marker {
+  display: none;
+}
+
+.effects summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.effects summary:hover .effect-claim {
+  color: var(--foreground);
+}
+
+.effects summary svg {
+  grid-area: 1 / 2;
+  width: 1.25rem;
+  color: var(--muted-foreground);
+  transition: rotate var(--motion-hover) ease;
+}
+
+.effects[open] summary svg {
+  rotate: 180deg;
+}
+
+.effect-claim {
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 48rem) {
+  .effects summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .effects summary svg {
+    grid-area: 1 / 3;
+  }
+}
+
+/* One closed line needs less room around it than a full section. */
+.home-section:has(> .effects:not([open])) {
+  padding-block: clamp(0.75rem, 1.7vw, 1.5rem);
+}
+
+.effect-list {
+  max-width: 72rem;
+  margin-top: 0.75rem;
+}
+
+.effect-list > div {
+  display: grid;
+  gap: 0.125rem 2.5rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.effect-list dt {
+  font-weight: 600;
+}
+
+.effect-list dd {
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.effect-list .effect-names {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  color: var(--foreground);
+}
+
+@media (min-width: 64rem) {
+  .effect-list > div {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+  }
+
+  .effect-list .effect-names {
+    margin-top: 0;
+  }
+}
+
+/* --- Tips: one tip at a time --- */
+.tip-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem 2.5rem;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  background: var(--card);
+}
+
+.tip-text {
+  font-size: clamp(1.125rem, 1.8vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+/* With room, every tip fits on one or two lines, the availability note joins its badges, and the
+   button sits beside them. So the card reserves two lines and a short tip leaves no hole. */
+@media (min-width: 64rem) {
+  .tip-field {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .tip-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1rem;
+  }
+}
+
+/* --- Guide topics --- */
+.guide-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.guide-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--motion-hover) ease;
+}
+
+.guide-list a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (min-width: 64rem) {
+  .guide-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+    column-gap: 1rem;
+  }
+
+  .guide-list a {
+    font-size: 1rem;
+  }
+}
+
+/* --- Install --- */
+/* A full-width ground inside the centred column: a copy of the box on each side carries the colour to
+   the screen edges. One spread shadow would look the same, but WebKit then draws a surface many
+   screens wide to leave the page, which takes seconds on a phone.
+   Everything here reads its colours from tokens, so repointing them recolours the snippet, its copy
+   button, the links and the focus rings for the green ground. */
+.home-install {
+  /* Exactly the margin .content-shell leaves on each side. */
+  --bleed: calc(max(0px, (100vw - 1600px) / 2) + max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right)));
+  --ground: var(--tone-green);
+  --on-ground: var(--on-accent);
+  --foreground: var(--on-ground);
+  --muted-foreground: var(--on-ground);
+  --primary: var(--on-ground);
+  --ring: var(--on-ground);
+  --input: color-mix(in oklab, var(--on-ground) 55%, transparent);
+  --border: color-mix(in oklab, var(--on-ground) 35%, transparent);
+  --muted: color-mix(in oklab, var(--on-ground) 14%, transparent);
+  --card: transparent;
+  --terminal-background: transparent;
+  --terminal-toolbar: transparent;
+  background: var(--ground);
+  box-shadow: calc(-1 * var(--bleed)) 0 var(--ground), var(--bleed) 0 var(--ground);
+  color: var(--on-ground);
+}
+
+.home-install > .display {
+  margin: 0.1em 0 0.25em -0.03em;
+  font-size: clamp(min(2.5rem, 13vw), 5.4vw, 5rem);
+  line-height: 1;
+}
+
+.home-install-steps {
+  display: grid;
+  gap: 1rem;
+  max-width: 60rem;
+}
+
+.home-install-steps > p {
+  max-width: 56ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.home-install-steps > p code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.92em;
+  color: inherit;
+}
+
+.home-install pre {
+  padding-block: 0.75rem;
+  font-size: clamp(0.9375rem, 1.3vw, 1.125rem);
+  line-height: 1.5;
+}

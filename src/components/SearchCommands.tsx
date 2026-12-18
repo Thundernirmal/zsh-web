@@ -40,7 +40,6 @@ import {
   matchesQuery,
   searchableText,
   suggestQuery,
-  typeVariant,
 } from '@/lib/command-search';
 import { commandHref, formatLabel, type ShellCommand } from '@/lib/shell-docs';
 
@@ -250,14 +249,14 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
   return (
     <section
-      className="grid min-w-0 gap-4 motion-safe:animate-in motion-safe:fade-in"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in"
       aria-label="Command search and results"
     >
-      <div className="grid gap-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
         <label htmlFor="command-search" className="sr-only">
           Search commands
         </label>
-        <InputGroup className="h-12 sm:h-9">
+        <InputGroup className="h-12">
           <InputGroupAddon align="inline-start">
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -273,7 +272,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             spellCheck={false}
           />
           <InputGroupAddon align="inline-end" className="gap-2">
-            <span className="hidden text-sm tabular-nums sm:inline" aria-live="polite" aria-atomic="true">
+            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
               {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
             </span>
             <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -281,11 +280,9 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             </Kbd>
           </InputGroupAddon>
         </InputGroup>
-        <span className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-live="polite" aria-atomic="true">
-          {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
-        </span>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
+        {/* The columns stack and the tabs wrap when enlarged text leaves too little room. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
           <ToggleGroup
             value={[filter]}
             onValueChange={(values) => {
@@ -296,7 +293,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             size="sm"
             spacing={2}
             aria-label="Filter commands by type"
-            className="hidden sm:flex sm:w-fit sm:gap-1"
+            className="hidden max-w-full flex-wrap sm:flex sm:w-fit sm:gap-1"
           >
             {filters.map((item) => (
               <ToggleGroupItem
@@ -304,7 +301,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 value={item.key}
                 disabled={item.count === 0 && filter !== item.key}
                 aria-label={`${item.label}, ${item.count} ${item.count === 1 ? 'result' : 'results'}`}
-                className="h-7 w-auto items-center justify-center gap-1.5 px-2.5"
+                className="h-9 w-auto items-center justify-center gap-1.5 px-3.5"
                 data-command-filter={item.key}
               >
                 <span data-filter-label>{item.label}</span>
@@ -343,7 +340,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             </Select>
           </div>
 
-          <div className="min-w-0 sm:w-60">
+          <div className="min-w-0 max-w-full sm:w-64">
             <Select
               name="command-category"
               value={category}
@@ -354,7 +351,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               items={categorySelectItems}
             >
               <SelectTrigger
-                className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-7 text-xs"
+                className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9 text-xs sm:text-sm"
                 aria-label="Filter commands by category"
               >
                 <CategoryIcon category={category} className="text-muted-foreground size-3.5" />
@@ -387,7 +384,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Active:</span>
+            <span className="hidden font-medium text-foreground sm:inline">Active:</span>
             {query.trim().length > 0 && (
               <RemovableFilter
                 onRemove={() => setQuery('')}
@@ -468,32 +465,24 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
           value={expanded}
           onValueChange={setExpanded}
           hiddenUntilFound
-          className="overflow-hidden rounded-xl border bg-card px-2 sm:px-3"
+          className="@container border-y"
         >
           {filteredCommands.map((command) => {
             const detailsMatches = matchingDetailSections(command, query);
             return (
               <AccordionItem key={commandId(command)} value={commandId(command)} data-command={command.name} className="scroll-mt-32">
                 <div className="flex items-start gap-1 sm:gap-2 [&>h2]:min-w-0 [&>h2]:flex-1">
-                  <AccordionTrigger headingLevel={2} className="gap-2 py-3 hover:no-underline [&_[data-slot=accordion-trigger-icon]]:mt-1.5 sm:[&_[data-slot=accordion-trigger-icon]]:mt-1">
-                    <span className="grid min-w-0 flex-1 gap-1.5 pr-2">
-                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <span
-                          translate="no"
-                          className="font-mono text-lg leading-7 font-semibold text-foreground sm:text-base sm:leading-6"
-                        >
-                          {highlightText(command.name, query)}
-                        </span>
-                        <Badge variant={typeVariant(command.type)}>{formatLabel(command.type)}</Badge>
+                  <AccordionTrigger headingLevel={2} className="gap-2 py-3 hover:no-underline sm:py-3.5 [&_[data-slot=accordion-trigger-icon]]:mt-1.5">
+                    {/* One row of columns on wide screens, so names, descriptions and categories each line up. */}
+                    <span className="command-row">
+                      <span translate="no" className="command-row-name">{highlightText(command.name, query)}</span>
+                      <span className="command-row-meta">
                         {command.category && <CategoryBadge category={command.category} />}
-                        {detailsMatches.length > 0 && (
-                          <Badge variant="outline">Match: {detailsMatches.join(', ')}</Badge>
-                        )}
+                        <Badge variant="plain">{formatLabel(command.type)}</Badge>
+                        {detailsMatches.length > 0 && <Badge variant="outline">Match: {detailsMatches.join(', ')}</Badge>}
                       </span>
                       {command.description && (
-                        <span className="text-base font-normal leading-6 text-muted-foreground">
-                          {highlightText(command.description, query)}
-                        </span>
+                        <span className="command-row-text">{highlightText(command.description, query)}</span>
                       )}
                     </span>
                   </AccordionTrigger>
@@ -508,7 +497,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 {/* Detail bodies mount on expand: keeps the static HTML and DOM
                     budget flat regardless of catalogue size. */}
                 {expanded.includes(commandId(command)) && (
-                  <AccordionContent className="grid gap-4 pb-4">
+                  <AccordionContent className="grid gap-4 pb-8 lg:max-w-5xl lg:pl-[15.5rem]">
                     <CommandDetails command={command} query={query} />
                   </AccordionContent>
                 )}

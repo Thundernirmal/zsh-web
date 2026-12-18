@@ -29,7 +29,7 @@ test('site routes fit and center the content shell at desktop viewports', async 
 
 			expect(dimensions.documentWidth, `${route} should fit ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(dimensions.viewportWidth);
 			expect(dimensions.mainWidth).toBeGreaterThan(0);
-			expect(dimensions.mainWidth).toBeLessThanOrEqual(1000);
+			expect(dimensions.mainWidth).toBeLessThanOrEqual(1600);
 			const rightGutter = dimensions.layoutWidth - dimensions.mainLeft - dimensions.mainWidth;
 			expect(Math.abs(dimensions.mainLeft - rightGutter), `${route} should remain centered at ${viewport.width}px`).toBeLessThanOrEqual(16);
 		}
@@ -131,15 +131,41 @@ test('desktop home brand follows its intersection target across view transitions
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);
 });
 
+test('the home name and terminal stand side by side and start and end together', async ({ page }) => {
+	// The opening slides in; measure it at rest.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [1024, 1280, 1440, 1920]) {
+		await page.setViewportSize({ width, height: 900 });
+		const { offer, terminal, title, lines } = await page.locator('#home-page-header').evaluate((header) => {
+			const box = (selector: string) => header.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
+			return {
+				offer: box('.home-offer'), terminal: box('.terminal-window'),
+				title: parseFloat(getComputedStyle(header.querySelector('h1')!).fontSize),
+				// The typed command, comment included, stays on one line.
+				lines: new Set([...[...header.querySelectorAll('pre .text-foreground')].at(-1)!.getClientRects()].map((rect) => Math.round(rect.y))).size,
+			};
+		});
+		expect(terminal.x, `${width}px`).toBeGreaterThanOrEqual(offer.right);
+		expect(Math.abs(terminal.y - offer.y), `${width}px`).toBeLessThanOrEqual(1);
+		expect(Math.abs(terminal.bottom - offer.bottom), `${width}px`).toBeLessThanOrEqual(1);
+		expect(title, `${width}px`).toBeGreaterThanOrEqual(76);
+		expect(title, `${width}px`).toBeLessThanOrEqual(88);
+		expect(lines, `${width}px`).toBe(1);
+	}
+});
+
 test('desktop page sections use their wide-screen grid layouts', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/');
-	const commandHeading = await page.getByRole('heading', { name: 'Command Library' }).boundingBox();
-	const tipsHeading = await page.getByRole('heading', { name: 'Shell Tips' }).boundingBox();
-	expect(commandHeading).not.toBeNull();
-	expect(tipsHeading).not.toBeNull();
-	expect(Math.abs((commandHeading?.y ?? 0) - (tipsHeading?.y ?? 0))).toBeLessThanOrEqual(4);
-	expect(tipsHeading?.x ?? 0).toBeGreaterThan((commandHeading?.x ?? 0) + (commandHeading?.width ?? 0));
+	// Both boxes in one read: a font that loads between two reads would move the second.
+	const { index, card } = await page.locator('[data-command-index]').evaluate((element) => ({
+		index: element.querySelector('dl')!.getBoundingClientRect().toJSON() as DOMRect,
+		card: element.querySelector('[data-command-card]')!.getBoundingClientRect().toJSON() as DOMRect,
+	}));
+	expect(Math.abs(index.y - card.y)).toBeLessThanOrEqual(4);
+	expect(card.x).toBeGreaterThanOrEqual(index.x + index.width);
 
 	await page.goto('/commands/');
 	await expect(page.getByRole('link', { name: 'upkg details', exact: true })).toHaveAttribute('href', '/commands/upkg/');
@@ -151,6 +177,60 @@ test('desktop page sections use their wide-screen grid layouts', async ({ page }
 	expect(categoryBox).not.toBeNull();
 	expect(Math.abs((searchBox?.y ?? 0) - (categoryBox?.y ?? 0))).toBeLessThanOrEqual(2);
 	expect(searchBox?.width ?? 0).toBeGreaterThan(categoryBox?.width ?? 0);
+});
+
+test('enlarged text never makes a page scroll sideways at laptop width', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 768 });
+	for (const route of siteRoutes) {
+		await page.goto(route);
+		await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+		await expect.poll(() => page.evaluate(() =>
+			document.documentElement.scrollWidth - document.documentElement.clientWidth), route).toBeLessThanOrEqual(1);
+	}
+});
+
+test('the home command index shows the pointed or focused command beside it', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/');
+	const index = page.locator('[data-command-index]');
+	const card = index.locator('[data-command-card]');
+	const name = card.locator('[data-card-name]');
+	await expect(name).toHaveText('upkg');
+
+	const glog = index.getByRole('link', { name: 'glog', exact: true });
+	const gpr = index.getByRole('link', { name: 'gpr', exact: true });
+	// Hovering the neighbour first makes each retry a fresh pointerover while the page script loads.
+	await expect.poll(async () => {
+		await gpr.hover();
+		await glog.hover();
+		return name.textContent();
+	}).toBe('glog');
+	await expect(glog).toHaveAccessibleDescription(await card.locator('[data-card-text]').innerText());
+
+	await glog.focus();
+	await page.keyboard.press('Tab');
+	await expect(gpr).toBeFocused();
+	await expect(name).toHaveText('gpr');
+	const [linkColor, nameTone] = await Promise.all([
+		gpr.evaluate((element) => getComputedStyle(element).getPropertyValue('--tone')),
+		card.evaluate((element) => getComputedStyle(element).getPropertyValue('--tone')),
+	]);
+	expect(nameTone).toBe(linkColor);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/commands\/gpr\/$/);
+});
+
+test('tip copy buttons sit beside the tip they copy', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/tips/');
+	const tip = page.getByRole('listitem').filter({ hasText: 'Run croot to jump' });
+	const copy = tip.getByRole('button', { name: 'Copy command: croot' });
+	await expect(copy).toBeVisible();
+	const [text, button] = await Promise.all([tip.locator('[data-slot="item-description"]').boundingBox(), copy.boundingBox()]);
+	const gap = (button?.x ?? 0) - ((text?.x ?? 0) + (text?.width ?? 0));
+	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap).toBeLessThanOrEqual(16);
+	expect(button?.y ?? 0).toBeLessThan((text?.y ?? 0) + (text?.height ?? 0));
 });
 
 test('desktop j/k and arrow keys move through command accordions and tip cards', async ({ page }) => {
@@ -257,6 +337,13 @@ test('desktop command and tip explorers support keyboard and extended-result wor
 	await expect(page.getByRole('listitem').first()).toContainText('Navigation');
 });
 
+test('the home search is on the first screen of a laptop', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/');
+	const search = await page.getByRole('searchbox', { name: 'Search commands' }).boundingBox();
+	expect((search?.y ?? Infinity) + (search?.height ?? 0)).toBeLessThan(700);
+});
+
 test('tips search follows the page introduction without a stats row', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/tips/');
@@ -353,7 +440,7 @@ test('desktop header keeps readable labels at intermediate widths and drops icon
 	}
 
 	// Enlarged text leaves no room for icons: they drop out and every label stays whole.
-	await page.setViewportSize({ width: 1280, height: 700 });
+	await page.setViewportSize({ width: 1024, height: 700 });
 	await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 	expect(await row()).toEqual({ tops: 1, clipped: 0, fits: true, icons: 0 });
 	for (const label of labels) await expect(header.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();

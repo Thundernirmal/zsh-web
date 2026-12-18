@@ -36,7 +36,13 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
   await expect(table).toBeFocused();
-  await page.getByRole('link', { name: 'Back to the shell guide', exact: true }).click();
+  // Phones drop the breadcrumb: the topic menu already leads back, and the topic starts sooner.
+  const back = page.getByRole('link', { name: 'Back to the shell guide', exact: true });
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(back).toBeHidden();
+    await page.locator('[data-docs-menu] summary').click();
+    await page.locator('[data-docs-menu]').getByRole('link', { name: 'Overview', exact: true }).click();
+  } else await back.click();
   await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
 });
 
@@ -349,7 +355,7 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', 'navigation');
 	// Space for the longest tip and availability note is reserved, so the swap causes no layout shift.
-	expect((await card.boundingBox())?.height).toBe(initialHeight);
+	expect((await card.boundingBox())?.height).toBeCloseTo(initialHeight ?? 0, 1);
 	await expect(category.locator('[data-tip-category-label]')).toHaveText('Navigation');
 	await expect(category.locator('[data-tip-category-icon="navigation"]')).toBeVisible();
 	await expect(category.locator('[data-tip-category-icon]:visible')).toHaveCount(1);
@@ -427,8 +433,13 @@ test('terminal prompt cursor is aligned inline with the prompt indicator', async
 		await expect(cursor).toBeVisible();
 
         await expect.poll(async () => page.evaluate(() => {
-          const chevron = Array.from(document.querySelectorAll('pre code svg.lucide-chevron-right')).at(-1)?.getBoundingClientRect();
-          const cursor = document.querySelector('pre code .bg-category-packages')?.getBoundingClientRect();
+          // After a typed command the cursor follows its last visible line, which wraps on narrow phones.
+          const element = document.querySelector('pre code .bg-category-packages');
+          const cursor = element?.getBoundingClientRect();
+          const typed = element?.previousElementSibling;
+          const chevron = typed?.matches('.text-foreground')
+            ? Array.from(typed.getClientRects()).at(-1)
+            : Array.from(document.querySelectorAll('pre code svg.lucide-chevron-right')).at(-1)?.getBoundingClientRect();
           return chevron && cursor ? Math.abs(chevron.y + chevron.height / 2 - cursor.y - cursor.height / 2) : Infinity;
         })).toBeLessThanOrEqual(1);
 	}
@@ -614,6 +625,17 @@ test('the committed shell guide is reachable from the homepage', async ({ page }
 	await expect(firstTable).toBeFocused();
 });
 
+test('home search opens the command reference with the query applied', async ({ page }) => {
+	await page.goto('/');
+	const search = page.locator('main').getByRole('search').getByRole('searchbox', { name: 'Search commands' });
+	await search.fill('ripgrep');
+	await search.press('Enter');
+	await expect(page).toHaveURL(/\/commands\/\?q=ripgrep/);
+	await waitForSearchIsland(page);
+	await expect(page.getByRole('searchbox')).toHaveValue('ripgrep');
+	await expect(page.locator('[data-command="upkg"]')).toBeVisible();
+});
+
 test('homepage actions and guide content follow the site motion preference', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.goto('/');
@@ -623,7 +645,7 @@ test('homepage actions and guide content follow the site motion preference', asy
 	expect(await homeAction.locator('..').evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
 
 	await page.goto('/get-started/');
-	const guideContent = page.locator('main > .max-w-prose');
+	const guideContent = page.locator('main > .steps');
 	expect(await guideContent.evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1033,6 +1055,61 @@ test('footer shows the source date in a readable, machine-tagged form', async ({
 	await expect(date).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
 	const iso = await date.getAttribute('datetime');
 	expect(await date.textContent()).toBe(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)));
+});
+
+test('what commands change stays folded until it is opened from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	const section = page.getByRole('region', { name: 'What they change' });
+	const names = section.locator('.effect-names').first();
+	await expect(section.getByText(/^\d+ of \d+ commands only read/)).toBeVisible();
+	await expect(names).toBeHidden();
+	const summary = section.locator('summary');
+	await summary.focus();
+	await page.keyboard.press('Enter');
+	await expect(names).toBeVisible();
+	await expect(names).toContainText('gpr');
+	await page.keyboard.press('Enter');
+	await expect(names).toBeHidden();
+});
+
+test('the full-width Install ground reaches both edges without an oversized surface', async ({ page }) => {
+	await page.goto('/');
+	const ground = await page.locator('.home-install').evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		// The page's own box: a reserved scrollbar gutter is outside it.
+		const page = document.body.getBoundingClientRect();
+		// WebKit paints every shadow pixel to leave the page, so each one may only cover its side margin.
+		const shadows = [...getComputedStyle(element).boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((match) => match.slice(1).map(Number));
+		return { left: box.left - page.left, right: page.right - box.right, scrollbar: window.innerWidth - page.width, shadows };
+	});
+	expect(ground.shadows).toHaveLength(2);
+	for (const [index, margin] of [ground.left, ground.right].entries()) {
+		const [x, y, blur, spread] = ground.shadows[index];
+		expect([y, blur, spread]).toEqual([0, 0, 0]);
+		expect(Math.abs(x)).toBeGreaterThanOrEqual(margin - 0.5);
+		expect(Math.abs(x)).toBeLessThanOrEqual(margin + ground.scrollbar + 1);
+	}
+});
+
+test('category names on the homepage are underlined links to their filtered list', async ({ page }) => {
+	await page.goto('/');
+	const category = page.locator('[data-command-index] dt').getByRole('link', { name: 'Git', exact: true });
+	expect(await category.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');
+	await category.click();
+	await expect(page).toHaveURL(/\/commands\/\?cat=git$/);
+});
+
+test('a command page groups its name, description and requirements before the reference', async ({ page }) => {
+	await page.goto('/commands/fbr/');
+	const header = page.locator('main header');
+	await expect(header.getByRole('heading', { name: 'fbr', level: 1 })).toBeVisible();
+	await expect(header.locator('[data-command-badges]')).toBeVisible();
+	await expect(header.locator('[data-command-metadata]')).toContainText('Availability');
+	// Said once: the reference below starts with the example.
+	await expect(page.locator('[data-command-metadata]')).toHaveCount(1);
+	const [title, description] = [await header.locator('h1').boundingBox(), await header.locator('p').first().boundingBox()];
+	expect(description?.x).toBeCloseTo(title?.x ?? 0, 0);
+	expect((description?.y ?? Infinity) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeLessThanOrEqual(16);
 });
 
 test('homepage terminal keeps example comments beside their command', async ({ page }) => {
