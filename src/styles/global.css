@@ -239,9 +239,9 @@
     letter-spacing: -0.025em;
   }
 
-  /* The portfolio shows this site on a green field; here the terminal stands on the same one. */
+  /* The ground a terminal stands on: the raised surface, or a tint where the colour says something. */
   .field {
-    background: color-mix(in oklab, var(--field, var(--ctp-green)) 20%, var(--background));
+    background: var(--field, var(--surface-accent));
     padding: clamp(1rem, 2.6vw, 2.5rem) clamp(1rem, 2.6vw, 2.5rem) 0;
     overflow: hidden;
   }
@@ -254,7 +254,7 @@
 
   .field .terminal-window {
     @apply border-0;
-    box-shadow: 0 24px 48px -24px color-mix(in oklab, var(--field, var(--ctp-green)) 40%, rgb(0 0 0 / 0.7));
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
   }
 
   /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */

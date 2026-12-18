@@ -52,7 +52,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 		<div class="grid gap-1.5" data-tip-metadata>
 			<div class="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1">
 				<span class="inline-flex" data-tip-category-wrapper hidden={!initialTip}>
-					<Badge variant="plain" className="text-foreground" data-tip-category data-category={initialTip?.category}>
+					<Badge variant="plain" className="text-(--roulette-category,var(--foreground))" data-tip-category data-category={initialTip?.category}>
 						{rouletteCategories.map((category) => (
 							<CategoryIcon category={category} className={category === iconCategory ? undefined : 'hidden'} data-icon="inline-start" data-tip-category-icon={category} />
 						))}
@@ -61,7 +61,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 					</Badge>
 				</span>
 				<span class="inline-flex" data-tip-source-wrapper hidden={!initialSource}>
-					<Badge variant="plain" className="text-foreground" data-tip-source>{initialSource}</Badge>
+					<Badge variant="plain" data-tip-source>{initialSource}</Badge>
 				</span>
 			</div>
 			<div class="grid">
@@ -202,7 +202,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 			spinning = false;
 			finalTip = undefined;
 			showTip(tip, true);
-			// The field takes the colour of the tip it lands on, once, rather than flashing through the spin.
+			// The label takes the colour of the tip it lands on, once, rather than flashing through the spin.
 			root.style.setProperty('--roulette-category', `var(--category-${categoryTokens[tip.category] ?? tip.category})`);
 			actionLabel.textContent = 'Show Random Tip';
 		};

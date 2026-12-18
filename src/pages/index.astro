@@ -1,5 +1,5 @@
 ---
-import { ArrowRightIcon, SearchIcon } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { getCollection } from 'astro:content';
 import Layout from '@/layouts/Layout.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
@@ -33,19 +33,14 @@ const exampleOf = (command: ShellCommand) => {
 };
 const opening = byName.get('upkg') ?? commands[0]!;
 
-// Aliases whose expansion is a whole command line, so the saving is the point.
-const aliases = ['glog', 'gun', 'gpr', 'lt', 'll']
-	.map((name) => byName.get(name))
-	.filter((command): command is ShellCommand & { command: string } => Boolean(command?.command));
-const longest = Math.max(...aliases.map((alias) => alias.command.length));
-
-// What running each command can change, from the registry's own mutation field.
+// What running a command can change, from the registry's own mutation field. Most only read, so the
+// section lists the ones worth a second look, the most lasting first.
 const effects = [
-	{ kind: 'read', title: 'Only read', note: 'Show, search or filter something.' },
-	{ kind: 'session', title: 'Change this shell', note: 'Move to another directory, or set something for the current session.' },
-	{ kind: 'mixed', title: 'Depend on the subcommand', note: 'Some subcommands change stored data or packages.' },
 	{ kind: 'write', title: 'Make changes', note: 'Change files, packages, Git history or running processes.' },
+	{ kind: 'mixed', title: 'Depend on the subcommand', note: 'Some subcommands change stored data or packages.' },
+	{ kind: 'session', title: 'Change this shell', note: 'Move to another directory, or set something for the current session.' },
 ].map((effect) => ({ ...effect, entries: commands.filter((command) => command.mutation === effect.kind) }));
+const readOnly = commands.filter((command) => command.mutation === 'read').length;
 ---
 
 <Layout title="Home">
@@ -102,32 +97,17 @@ const effects = [
 		</div>
 	</section>
 
-	<section class="home-section home-raised" aria-labelledby="home-aliases">
-		<h2 id="home-aliases" class="section-title">Short names for long commands</h2>
-		<ul class="alias-list">
-			{aliases.map((alias) => (
-				<li style={`--typed: ${alias.name.length}; --full: ${alias.command.length}; --longest: ${longest}`}>
-					<a href={commandHref(alias)} translate="no">{alias.name}</a>
-					<code translate="no">{alias.command}</code>
-					<span class="alias-count">{alias.name.length} characters, not {alias.command.length}</span>
-					<span class="alias-bar" aria-hidden="true"></span>
-				</li>
-			))}
-		</ul>
-	</section>
-
 	<section class="home-section" aria-labelledby="home-effects">
-		<h2 id="home-effects" class="section-title">What they change</h2>
-		<p class="home-claim">{effects[0]!.entries.length} of {commands.length} commands only read.</p>
-		<div class="effect-bar" aria-hidden="true">
-			{effects.map(({ kind, entries }) => <span data-effect={kind} style={`flex-grow: ${entries.length}`}></span>)}
+		<div class="home-head">
+			<h2 id="home-effects" class="section-title">What they change</h2>
+			<p class="effect-claim">{readOnly} of {commands.length} commands only read. These do more.</p>
 		</div>
 		<dl class="effect-list">
-			{effects.map(({ kind, title, note, entries }) => (
-				<div data-effect={kind}>
-					<dt><span>{entries.length}</span> {title}</dt>
+			{effects.map(({ title, note, entries }) => (
+				<div>
+					<dt>{title}</dt>
 					<dd>{note}</dd>
-					{entries.length <= 10 && <dd class="effect-names" translate="no">{entries.map((command) => command.name).join('  ')}</dd>}
+					<dd class="effect-names" translate="no">{entries.map((command) => command.name).join('  ')}</dd>
 				</div>
 			))}
 		</dl>
@@ -147,15 +127,7 @@ const effects = [
 			<a href="/docs/" class="home-link home-cta">Open the guide</a>
 		</div>
 		<ul class="guide-list">
-			{guideTopics.map((topic) => (
-				<li>
-					<a href={guideUrl(topic.slug)}>
-						<span>{topic.title}</span>
-						<ArrowRightIcon className="guide-arrow" aria-hidden="true" />
-					</a>
-					<p>{topic.description}</p>
-				</li>
-			))}
+			{guideTopics.map((topic) => <li><a href={guideUrl(topic.slug)}>{topic.title}</a></li>)}
 		</ul>
 	</section>
 
