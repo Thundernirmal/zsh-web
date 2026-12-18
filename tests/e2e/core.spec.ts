@@ -36,7 +36,13 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
   await expect(table).toBeFocused();
-  await page.getByRole('link', { name: 'Back to the shell guide', exact: true }).click();
+  // Phones drop the breadcrumb: the topic menu already leads back, and the topic starts sooner.
+  const back = page.getByRole('link', { name: 'Back to the shell guide', exact: true });
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(back).toBeHidden();
+    await page.locator('[data-docs-menu] summary').click();
+    await page.locator('[data-docs-menu]').getByRole('link', { name: 'Overview', exact: true }).click();
+  } else await back.click();
   await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
 });
 

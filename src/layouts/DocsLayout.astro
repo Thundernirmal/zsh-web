@@ -42,9 +42,15 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 3)
         <DocsTopicNav slug={slug} sections={outline} />
       </div>
       <details class="docs-menu docs-mobile-menu" data-docs-menu>
-        <summary><BookOpenIcon className="size-4 text-primary" aria-hidden="true" /><span>Browse the Guide</span><ChevronDownIcon className="docs-menu-chevron size-4" aria-hidden="true" /></summary>
+        <summary><BookOpenIcon className="docs-menu-icon size-4 text-primary" aria-hidden="true" /><span>Browse the Guide</span><ChevronDownIcon className="docs-menu-chevron size-4" aria-hidden="true" /></summary>
         <DocsTopicNav slug={slug} />
       </details>
+      {outline.length > 0 && <details class="docs-outline">
+        <summary>On This Page<ChevronDownIcon className="docs-menu-chevron size-4" aria-hidden="true" /></summary>
+        <nav aria-label="On This Page">
+          {outline.map((heading) => <a href={`#${heading.slug}`} class:list={{ 'docs-outline-nested': heading.depth > 2 }}>{heading.text}</a>)}
+        </nav>
+      </details>}
     </aside>
 
     <div class="docs-reading">
@@ -52,12 +58,6 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 3)
         {Object.entries(legacyLinks).map(([anchor, href]) => <a id={anchor} href={href} class="text-link">Open {destinationTitles.get(href.split('#')[0]) ?? guideOverview.title}</a>)}
       </div>}
       <DocsSearch />
-      {outline.length > 0 && <details class="docs-outline">
-        <summary>On This Page<ChevronDownIcon className="size-4" aria-hidden="true" /></summary>
-        <nav aria-label="On This Page">
-          {outline.map((heading) => <a href={`#${heading.slug}`} class:list={{ 'docs-outline-nested': heading.depth > 2 }}>{heading.text}</a>)}
-        </nav>
-      </details>}
 
       <article class="markdown-doc" aria-label={title}><slot /></article>
 

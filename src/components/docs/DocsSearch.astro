@@ -6,14 +6,15 @@ const version = createHash('sha256').update(JSON.stringify(index)).digest('hex')
 ---
 
 <section class="docs-search" aria-label="Guide search" data-docs-search data-index-url={`/docs-search.json?v=${version}`}>
-  <label><span>Search docs</span>
+  <label><span class="sr-only">Search docs</span>
   <span class="docs-search-field">
     <SearchIcon className="size-4" aria-hidden="true" />
     <input id="docs-search-input" type="search" name="q" placeholder="Search the guide…" autocomplete="off" aria-describedby="docs-search-status" disabled />
     <kbd class="keyboard-hint" aria-hidden="true">/</kbd>
   </span></label>
   <div class="docs-search-feedback">
-    <p id="docs-search-status" role="status" data-search-status>Guide search is loading. Browse the topics below.</p>
+    {/* Sits inside the field while search loads, so becoming ready moves nothing. Idle, only screen readers hear it. */}
+    <p id="docs-search-status" class="docs-search-loading" role="status" data-search-status>Guide search is loading. Browse the topics below.</p>
     <button type="button" data-search-clear hidden>Clear search</button>
     <a href={Astro.url.pathname} data-astro-reload data-search-reload hidden>Reload search</a>
   </div>
@@ -28,7 +29,9 @@ const version = createHash('sha256').update(JSON.stringify(index)).digest('hex')
     const root = document.querySelector('[data-docs-search]');
     setTimeout(() => {
       if (root?.isConnected && !root.dataset.ready) {
-        root.querySelector('[data-search-status]').textContent = 'Couldn’t initialize guide search. Reload or browse the topics.';
+        const status = root.querySelector('[data-search-status]');
+        status.textContent = 'Couldn’t initialize guide search. Reload or browse the topics.';
+        status.className = '';
         const reload = root.querySelector('[data-search-reload]');
         reload.href = location.href;
         reload.hidden = false;

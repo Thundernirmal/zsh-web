@@ -9,6 +9,9 @@ let catalogUrl = '';
 let lastHistoryWrite = 0;
 const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
 let restoreEntry = navigationType === 'reload' || navigationType === 'back_forward';
+/** Nothing typed yet: worth announcing, not worth a line of the page. */
+const IDLE_STATUS = 'Search across the whole guide.';
+
 const normalize = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 const resetCatalog = () => { catalog = undefined; failed = false; loaded = false; };
 // Wrap matched terms in <mark>. normalize() maps characters one-to-one, so
@@ -98,7 +101,9 @@ function initSearch() {
     if (statusTimer) return;
     statusTimer = setTimeout(() => {
       statusTimer = undefined;
-      if (root.isConnected && status.textContent !== statusMessage) status.textContent = statusMessage;
+      if (!root.isConnected) return;
+      if (status.textContent !== statusMessage) status.textContent = statusMessage;
+      status.className = statusMessage === IDLE_STATUS ? 'sr-only' : '';
     }, 500);
   };
   document.addEventListener('click', (event) => {
@@ -125,7 +130,7 @@ function initSearch() {
     error.hidden = true;
     results.replaceChildren();
     panel.hidden = true;
-    if (!query) { updateStatus('Search across the whole guide.'); return; }
+    if (!query) { updateStatus(IDLE_STATUS); return; }
     if (!catalog) updateStatus('Searching…');
     try {
       const entries = await load(root.dataset.indexUrl!);
@@ -215,6 +220,8 @@ function initSearch() {
   reload.hidden = true;
   input.disabled = false;
   root.dataset.ready = 'true';
+  // Uncover the field at once; the message itself follows at the live region's own pace.
+  status.className = 'sr-only';
   void search();
 }
 document.addEventListener('keydown', (event) => {
