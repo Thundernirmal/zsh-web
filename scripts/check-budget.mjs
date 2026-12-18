@@ -13,9 +13,9 @@ import { fileURLToPath } from 'node:url';
 const BUDGETS = {
   'commands/index.html': { rawBytes: 350_000, gzipBytes: 23_000, elements: 1_200 },
   'tips/index.html': { rawBytes: 140_000, gzipBytes: 17_500, elements: 500 },
-  // The home page links every command with its description and example, charts what they change,
-  // and lists every guide topic; about 4 KB gzip more than the two-panel home it replaced.
-  'index.html': { rawBytes: 72_000, gzipBytes: 14_000, elements: 620 },
+  // The home page links every command with its description and example, and every guide topic;
+  // about 3 KB gzip more than the two-panel home it replaced.
+  'index.html': { rawBytes: 65_000, gzipBytes: 13_000, elements: 530 },
   'get-started/index.html': { rawBytes: 65_000, gzipBytes: 12_000, elements: 400 },
   // The overview reached its element ceiling once primary navigation gained Docs;
   // keep room for site-wide chrome (one element per route at a time).
