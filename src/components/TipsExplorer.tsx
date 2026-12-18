@@ -180,13 +180,13 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
   };
 
   return (
-    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
           <label htmlFor="tips-search" className="sr-only">
             Search tips
           </label>
-          <InputGroup className="h-12 sm:h-14 sm:text-lg">
+          <InputGroup className="h-12">
             <InputGroupAddon align="inline-start">
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>
@@ -205,7 +205,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               spellCheck={false}
             />
             <InputGroupAddon align="inline-end" className="gap-2">
-              <span className="hidden text-sm tabular-nums sm:inline" aria-live="polite" aria-atomic="true">
+              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
                 {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
               </span>
               <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -213,9 +213,6 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               </Kbd>
             </InputGroupAddon>
           </InputGroup>
-          <span className="mt-2 block text-sm text-muted-foreground tabular-nums sm:hidden" aria-live="polite" aria-atomic="true">
-            {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
-          </span>
         </div>
 
         <div className="min-w-0">
@@ -230,7 +227,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             items={selectItems}
           >
             <SelectTrigger
-              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-14"
+              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-12"
               aria-label="Filter tips by category"
             >
               <CategoryIcon category={filter} className="text-muted-foreground" />
@@ -287,22 +284,23 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 role="listitem"
                 tabIndex={-1}
                 // One grid for the whole row, so the copy button can follow the tip on wide screens and join the badges on phones.
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-4 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-3 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <ItemContent className="contents">
-                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-lg sm:leading-7">
+                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-[1.0625rem] sm:leading-7">
                     <TipText tip={tip} query={query} />
                   </ItemDescription>
                   {tip.availability && (
                     <p className="col-span-2 text-pretty leading-6 text-muted-foreground sm:col-span-3 sm:row-start-2">{highlightText(tip.availability, query)}</p>
                   )}
                 </ItemContent>
-                <ItemActions className="min-h-7 min-w-0 flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
+                <ItemActions className="min-h-7 min-w-0 self-center sm:self-start flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
                   <CategoryBadge category={tip.category} />
                   {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
                 </ItemActions>
                 {hydrated && tip.example && tip.exampleCopyable && (
-                  <span className="flex sm:col-start-2 sm:row-start-1">
+                  // The 44px phone target overlaps the row's own padding instead of making the row taller.
+                  <span className="-my-2 flex sm:col-start-2 sm:row-start-1 sm:my-0">
                     <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
                   </span>
                 )}

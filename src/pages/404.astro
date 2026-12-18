@@ -19,11 +19,11 @@ import { cn } from '@/lib/utils';
 		</header>
 
 		<nav class="flex flex-col gap-2 sm:flex-row sm:flex-wrap" aria-label="404 recovery links">
-			<a href="/" class={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto')}>
+			<a href="/" class={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-11 w-full whitespace-normal sm:w-auto')}>
 				<ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
 				Return Home
 			</a>
-			<a href="/commands/" class={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto')}>
+			<a href="/commands/" class={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'h-auto min-h-11 w-full whitespace-normal sm:w-auto')}>
 				<SearchIcon data-icon="inline-start" aria-hidden="true" />
 				Browse Commands
 			</a>

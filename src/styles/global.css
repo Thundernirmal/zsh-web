@@ -202,40 +202,36 @@
     font-stretch: 92%;
   }
 
-  /* Page titles share one scale. The vw term keeps long names inside a 320px phone at 200% text. */
+  /* Page titles share one compact scale, 34px on a phone to 68px on a desktop, so the reference
+     starts close below them. The vw term keeps long names inside a 320px phone at 200% text. */
   .page-title {
-    font-size: clamp(min(2.75rem, 12vw), 6.6vw, 6.25rem);
+    font-size: clamp(min(2.125rem, 12vw), 4.7vw, 4.25rem);
     overflow-wrap: break-word;
-    line-height: 0.98;
+    line-height: 1;
     letter-spacing: -0.03em;
   }
 
   .page-title[translate="no"] {
     @apply font-mono;
-    font-size: clamp(min(2.5rem, 11vw), 5.6vw, 5.5rem);
+    font-size: clamp(min(2rem, 11vw), 4.2vw, 3.75rem);
     letter-spacing: -0.06em;
   }
 
+  /* A page's name, what it is, and anything else that identifies it, read as one block. */
   .page-header {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-2 sm:gap-3;
   }
 
-  /* Side by side, folding when enlarged text leaves too little room. */
-  @media (min-width: 64rem) {
-    .page-header {
-      @apply flex flex-wrap items-end justify-between gap-x-12;
-    }
-
-    .page-header > h1 {
-      padding-bottom: 0.06em;
-    }
+  /* Lists and detail pages stop here, so a row's ends stay within one glance on a wide screen. */
+  .reading-width {
+    @apply w-full max-w-[80rem];
   }
 
   /* Every section's name at one size, as on the portfolio, so the content can change scale around it. */
   .section-title {
-    font-size: clamp(1.5rem, 2.1vw, 2rem);
+    font-size: clamp(1.375rem, 1.9vw, 1.75rem);
     font-weight: 500;
-    line-height: 1.15;
+    line-height: 1.2;
     letter-spacing: -0.025em;
   }
 
@@ -247,7 +243,7 @@
   }
 
   @media (width < 40rem) {
-    .field .terminal-body {
+    .terminal-body {
       @apply p-3 text-[0.8125rem];
     }
   }
@@ -510,27 +506,27 @@
 
   /* A command's page: the reference, then where else to look beside it. */
   .command-page {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-12 border-t pt-8;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-8 border-t pt-6;
   }
 
   .command-page-aside {
-    @apply grid min-w-0 content-start gap-10;
+    @apply grid min-w-0 content-start gap-8;
   }
 
   @media (min-width: 64rem) {
     .command-page {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-      column-gap: clamp(3rem, 6vw, 7rem);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+      column-gap: clamp(2.5rem, 4vw, 4rem);
     }
   }
 
   /* Setup and troubleshooting: what it is about on the left, what to do on the right. */
   .steps > section {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4 border-t py-8 text-lg leading-8 wrap-anywhere sm:py-12;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 border-t py-6 leading-7 wrap-anywhere sm:py-8 sm:text-[1.0625rem];
   }
 
   .steps > section > div {
-    @apply grid min-w-0 max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-4;
+    @apply grid min-w-0 max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-3.5;
   }
 
   .steps-note {
@@ -539,8 +535,8 @@
 
   @media (min-width: 64rem) {
     .steps > section {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-      column-gap: 3rem;
+      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+      column-gap: 2.5rem;
     }
   }
 
@@ -557,7 +553,12 @@
   }
 
   .markdown-doc h2 {
-    @apply mt-10 text-pretty text-[1.75rem] leading-tight font-medium tracking-[-0.025em] sm:text-4xl;
+    @apply mt-8 text-pretty text-2xl leading-tight font-medium tracking-[-0.025em] sm:text-3xl;
+  }
+
+  /* A topic opens right below its search field. */
+  .markdown-doc > :is(h2, .heading-group):first-child {
+    @apply mt-0!;
   }
 
   .markdown-doc h3 {
@@ -579,7 +580,7 @@
   }
 
   .markdown-doc .heading-group:has(> h2) {
-    @apply mt-10;
+    @apply mt-8;
   }
 
   .markdown-doc .heading-group:has(> h3) {
@@ -696,7 +697,7 @@
   }
 
   .detail-body {
-    @apply text-pretty text-base leading-7 md:text-sm md:leading-6;
+    @apply text-pretty text-base leading-6 md:text-sm;
   }
 
   .detail-code {

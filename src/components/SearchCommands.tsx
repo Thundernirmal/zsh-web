@@ -249,14 +249,14 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
   return (
     <section
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 motion-safe:animate-in motion-safe:fade-in"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in"
       aria-label="Command search and results"
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
         <label htmlFor="command-search" className="sr-only">
           Search commands
         </label>
-        <InputGroup className="h-12 sm:h-14 sm:text-lg">
+        <InputGroup className="h-12">
           <InputGroupAddon align="inline-start">
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -272,7 +272,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             spellCheck={false}
           />
           <InputGroupAddon align="inline-end" className="gap-2">
-            <span className="hidden text-sm tabular-nums sm:inline" aria-live="polite" aria-atomic="true">
+            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
               {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
             </span>
             <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -280,9 +280,6 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             </Kbd>
           </InputGroupAddon>
         </InputGroup>
-        <span className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-live="polite" aria-atomic="true">
-          {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
-        </span>
 
         {/* The columns stack and the tabs wrap when enlarged text leaves too little room. */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
@@ -387,7 +384,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Active:</span>
+            <span className="hidden font-medium text-foreground sm:inline">Active:</span>
             {query.trim().length > 0 && (
               <RemovableFilter
                 onRemove={() => setQuery('')}

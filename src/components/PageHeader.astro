@@ -9,10 +9,11 @@ interface Props {
 const { title, id, translate } = Astro.props;
 ---
 
-{/* Title left, introduction right on its baseline, as in the portfolio's opening statement. */}
+{/* The introduction sits right under the title. Anything that identifies the page goes in the meta slot below it. */}
 <header id={id} class="page-header motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
   <h1 translate={translate} class="display page-title text-balance text-foreground">{title}</h1>
-  <div class="max-w-[26rem] text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
+  <div class="max-w-[44rem] text-pretty text-base leading-6 text-muted-foreground sm:text-lg sm:leading-7">
     <slot />
   </div>
+  <slot name="meta" />
 </header>

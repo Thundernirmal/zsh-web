@@ -134,12 +134,13 @@ test('desktop home brand follows its intersection target across view transitions
 test('desktop page sections use their wide-screen grid layouts', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/');
-	const indexBox = await page.locator('[data-command-index] dl').boundingBox();
-	const cardBox = await page.locator('[data-command-card]').boundingBox();
-	expect(indexBox).not.toBeNull();
-	expect(cardBox).not.toBeNull();
-	expect(Math.abs((indexBox?.y ?? 0) - (cardBox?.y ?? 0))).toBeLessThanOrEqual(4);
-	expect(cardBox?.x ?? 0).toBeGreaterThanOrEqual((indexBox?.x ?? 0) + (indexBox?.width ?? 0));
+	// Both boxes in one read: a font that loads between two reads would move the second.
+	const { index, card } = await page.locator('[data-command-index]').evaluate((element) => ({
+		index: element.querySelector('dl')!.getBoundingClientRect().toJSON() as DOMRect,
+		card: element.querySelector('[data-command-card]')!.getBoundingClientRect().toJSON() as DOMRect,
+	}));
+	expect(Math.abs(index.y - card.y)).toBeLessThanOrEqual(4);
+	expect(card.x).toBeGreaterThanOrEqual(index.x + index.width);
 
 	await page.goto('/commands/');
 	await expect(page.getByRole('link', { name: 'upkg details', exact: true })).toHaveAttribute('href', '/commands/upkg/');
