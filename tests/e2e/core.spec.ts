@@ -1046,6 +1046,25 @@ test('footer shows the source date in a readable, machine-tagged form', async ({
 	expect(await date.textContent()).toBe(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)));
 });
 
+test('the full-width Install ground reaches both edges without an oversized surface', async ({ page }) => {
+	await page.goto('/');
+	const ground = await page.locator('.home-install').evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		// The page's own box: a reserved scrollbar gutter is outside it.
+		const page = document.body.getBoundingClientRect();
+		// WebKit paints every shadow pixel to leave the page, so each one may only cover its side margin.
+		const shadows = [...getComputedStyle(element).boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((match) => match.slice(1).map(Number));
+		return { left: box.left - page.left, right: page.right - box.right, scrollbar: window.innerWidth - page.width, shadows };
+	});
+	expect(ground.shadows).toHaveLength(2);
+	for (const [index, margin] of [ground.left, ground.right].entries()) {
+		const [x, y, blur, spread] = ground.shadows[index];
+		expect([y, blur, spread]).toEqual([0, 0, 0]);
+		expect(Math.abs(x)).toBeGreaterThanOrEqual(margin - 0.5);
+		expect(Math.abs(x)).toBeLessThanOrEqual(margin + ground.scrollbar + 1);
+	}
+});
+
 test('homepage terminal keeps example comments beside their command', async ({ page }) => {
 	await page.goto('/');
 	const command = page.locator('main figure pre span.align-middle', { hasText: 'upkg search ripgrep' });

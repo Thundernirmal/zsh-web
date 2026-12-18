@@ -394,10 +394,14 @@ main:has(> .home-opening) {
 }
 
 /* --- Install --- */
-/* A full-width ground inside the centred column: the shadow carries the colour to the screen edges.
+/* A full-width ground inside the centred column: a copy of the box on each side carries the colour to
+   the screen edges. One spread shadow would look the same, but WebKit then draws a surface many
+   screens wide to leave the page, which takes seconds on a phone.
    Everything here reads its colours from tokens, so repointing them recolours the snippet, its copy
    button, the links and the focus rings for the green ground. */
 .home-install {
+  /* Exactly the margin .content-shell leaves on each side. */
+  --bleed: calc(max(0px, (100vw - 1600px) / 2) + max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right)));
   --ground: var(--tone-green);
   --on-ground: var(--on-accent);
   --foreground: var(--on-ground);
@@ -411,8 +415,7 @@ main:has(> .home-opening) {
   --terminal-background: transparent;
   --terminal-toolbar: transparent;
   background: var(--ground);
-  box-shadow: 0 0 0 100vmax var(--ground);
-  clip-path: inset(0 -100vmax);
+  box-shadow: calc(-1 * var(--bleed)) 0 var(--ground), var(--bleed) 0 var(--ground);
   color: var(--on-ground);
 }
 
