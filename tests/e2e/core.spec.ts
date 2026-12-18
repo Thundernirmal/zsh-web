@@ -433,8 +433,13 @@ test('terminal prompt cursor is aligned inline with the prompt indicator', async
 		await expect(cursor).toBeVisible();
 
         await expect.poll(async () => page.evaluate(() => {
-          const chevron = Array.from(document.querySelectorAll('pre code svg.lucide-chevron-right')).at(-1)?.getBoundingClientRect();
-          const cursor = document.querySelector('pre code .bg-category-packages')?.getBoundingClientRect();
+          // After a typed command the cursor follows its last visible line, which wraps on narrow phones.
+          const element = document.querySelector('pre code .bg-category-packages');
+          const cursor = element?.getBoundingClientRect();
+          const typed = element?.previousElementSibling;
+          const chevron = typed?.matches('.text-foreground')
+            ? Array.from(typed.getClientRects()).at(-1)
+            : Array.from(document.querySelectorAll('pre code svg.lucide-chevron-right')).at(-1)?.getBoundingClientRect();
           return chevron && cursor ? Math.abs(chevron.y + chevron.height / 2 - cursor.y - cursor.height / 2) : Infinity;
         })).toBeLessThanOrEqual(1);
 	}
@@ -1052,6 +1057,21 @@ test('footer shows the source date in a readable, machine-tagged form', async ({
 	expect(await date.textContent()).toBe(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)));
 });
 
+test('what commands change stays folded until it is opened from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	const section = page.getByRole('region', { name: 'What they change' });
+	const names = section.locator('.effect-names').first();
+	await expect(section.getByText(/^\d+ of \d+ commands only read/)).toBeVisible();
+	await expect(names).toBeHidden();
+	const summary = section.locator('summary');
+	await summary.focus();
+	await page.keyboard.press('Enter');
+	await expect(names).toBeVisible();
+	await expect(names).toContainText('gpr');
+	await page.keyboard.press('Enter');
+	await expect(names).toBeHidden();
+});
+
 test('the full-width Install ground reaches both edges without an oversized surface', async ({ page }) => {
 	await page.goto('/');
 	const ground = await page.locator('.home-install').evaluate((element) => {
@@ -1069,6 +1089,14 @@ test('the full-width Install ground reaches both edges without an oversized surf
 		expect(Math.abs(x)).toBeGreaterThanOrEqual(margin - 0.5);
 		expect(Math.abs(x)).toBeLessThanOrEqual(margin + ground.scrollbar + 1);
 	}
+});
+
+test('category names on the homepage are underlined links to their filtered list', async ({ page }) => {
+	await page.goto('/');
+	const category = page.locator('[data-command-index] dt').getByRole('link', { name: 'Git', exact: true });
+	expect(await category.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');
+	await category.click();
+	await expect(page).toHaveURL(/\/commands\/\?cat=git$/);
 });
 
 test('a command page groups its name, description and requirements before the reference', async ({ page }) => {

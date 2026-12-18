@@ -1,33 +1,23 @@
 ---
 import TerminalWindow from '@/components/TerminalWindow.astro';
 import TerminalPrompt from '@/components/TerminalPrompt.astro';
-import type { ShellCommand } from '@/lib/shell-docs';
 
 interface Props {
     featuredTip: string;
     upkgExample: string;
-    npkgExample: string;
-    commands: ShellCommand[];
 }
 
-const { featuredTip, upkgExample, npkgExample, commands } = Astro.props;
+// Everything here comes from the synced catalogue: `tips` prints a real tip, and the next prompt
+// holds a real example. No command output is written by hand, so none of it can go stale.
+const { featuredTip, upkgExample } = Astro.props;
 // The example's aligned "# comment" wraps onto its own line on phones, where it
 // reads like a second command; show it only where it fits beside the command.
 const [, upkgCommand = upkgExample, upkgComment] = upkgExample.match(/^(.*?)\s+(#\s.*)$/) ?? [];
-// The left pane prints what `zhelp --plain git` prints: same columns, order and descriptions.
-const help = ['gitcount', 'croot', 'glog', 'gpr', 'gun', 'gcount']
-    .map((name) => commands.find((command) => command.name === name))
-    .filter((command) => command !== undefined)
-    .map((command) => `${command.name.padEnd(15)}${(command.category === 'git' ? 'Git' : 'Navigation').padEnd(13)}${command.description}`);
-const helpOutput = [`${'Command'.padEnd(15)}${'Category'.padEnd(13)}Description`, `${'-------'.padEnd(15)}${'--------'.padEnd(13)}-----------`, ...help].join('\n');
 ---
 
-<figure class="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
-    <figcaption class="sr-only">Terminal demonstration showing example shell commands and their output.</figcaption>
+<figure class="home-terminal motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+    <figcaption class="sr-only">Terminal demonstration: the tips command prints a tip, and the next prompt holds an example command.</figcaption>
     <TerminalWindow title="nirmal@Tiger: ~">
-        <div class="terminal-panes">
-            <pre class="terminal-body terminal-help" translate="no"><code><span class="block"><TerminalPrompt>zhelp --plain git</TerminalPrompt></span><span class="text-muted-foreground">{helpOutput}</span></code></pre>
-            <pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>tips</TerminalPrompt></span><span class="block"><span class="text-primary">tip:</span> <span class="text-muted-foreground">{featuredTip}</span></span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt>{upkgCommand}{upkgComment && <span class="hidden text-muted-foreground sm:inline">{`  ${upkgComment}`}</span>}</TerminalPrompt></span><span class="hidden text-muted-foreground sm:block">manager   package    summary</span><span class="hidden sm:block"><span class="text-category-git">dnf</span>       <span class="text-category-search">ripgrep</span>    <span class="text-muted-foreground">Search package names across detected managers</span></span><span class="hidden h-3 sm:block" aria-hidden="true"></span><span class="hidden sm:block"><TerminalPrompt>{npkgExample}</TerminalPrompt></span><span class="hidden text-muted-foreground sm:block">Interactive picker ready with preview metadata</span><span class="block h-3 sm:hidden" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor /></span></code></pre>
-        </div>
+        <pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>tips</TerminalPrompt></span><span class="block"><span class="text-primary">tip:</span> <span class="text-muted-foreground">{featuredTip}</span></span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor>{upkgCommand}{upkgComment && <span class="hidden text-muted-foreground sm:inline">{`  ${upkgComment}`}</span>}</TerminalPrompt></span></code></pre>
     </TerminalWindow>
 </figure>

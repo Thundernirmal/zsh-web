@@ -1,5 +1,5 @@
 ---
-import { SearchIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { getCollection } from 'astro:content';
 import Layout from '@/layouts/Layout.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
@@ -20,7 +20,6 @@ const byName = new Map(commands.map((command) => [command.name, command]));
 const featuredTip = tips.find((tip) => tip.source === 'upkg')?.text ?? tips[0]?.text ?? 'Run tips again for another hint';
 const upkgExamples = byName.get('upkg')?.examples ?? [];
 const upkgExample = upkgExamples.find((example) => example.includes('search')) ?? upkgExamples[0] ?? 'upkg search ripgrep';
-const npkgExample = byName.get('npkg')?.examples?.[1] ?? 'npkg find nvim';
 
 // The index: every command under its category, in the taxonomy's order and colour.
 const groups = categoryOrder
@@ -46,6 +45,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 <Layout title="Home">
 	<header id="home-page-header" class="home-opening motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
 		<h1 class="display">Nirmal's Shell<span class="text-primary" aria-hidden="true">.</span></h1>
+		<div class="home-lead">
 		<div class="home-offer">
 			<p>
 				A living guide to aliases, functions, tips, and workflows, extracted directly from the{' '}
@@ -57,11 +57,9 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 				<a href="/docs/" class="home-link">Read Docs</a>
 			</div>
 		</div>
+		<TerminalHero featuredTip={featuredTip} upkgExample={upkgExample} />
+		</div>
 	</header>
-
-	<div class="field home-terminal">
-		<TerminalHero featuredTip={featuredTip} upkgExample={upkgExample} npkgExample={npkgExample} commands={commands} />
-	</div>
 
 	<section class="home-section" aria-labelledby="home-commands">
 		<div class="home-head">
@@ -98,10 +96,13 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 	</section>
 
 	<section class="home-section" aria-labelledby="home-effects">
-		<div class="home-head">
+		{/* Closed until asked for: the count is the answer most people need. */}
+		<details class="effects">
+		<summary>
 			<h2 id="home-effects" class="section-title">What they change</h2>
-			<p class="effect-claim">{readOnly} of {commands.length} commands only read. These do more.</p>
-		</div>
+			<span class="effect-claim">{readOnly} of {commands.length} commands only read. See what the others do.</span>
+			<ChevronDownIcon aria-hidden="true" />
+		</summary>
 		<dl class="effect-list">
 			{effects.map(({ title, note, entries }) => (
 				<div>
@@ -111,6 +112,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 				</div>
 			))}
 		</dl>
+		</details>
 	</section>
 
 	<section class="home-section home-tips" aria-labelledby="home-tips">

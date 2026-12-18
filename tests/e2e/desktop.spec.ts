@@ -312,6 +312,13 @@ test('desktop command and tip explorers support keyboard and extended-result wor
 	await expect(page.getByRole('listitem').first()).toContainText('Navigation');
 });
 
+test('the home search is on the first screen of a laptop', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/');
+	const search = await page.getByRole('searchbox', { name: 'Search commands' }).boundingBox();
+	expect((search?.y ?? Infinity) + (search?.height ?? 0)).toBeLessThan(700);
+});
+
 test('tips search follows the page introduction without a stats row', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/tips/');

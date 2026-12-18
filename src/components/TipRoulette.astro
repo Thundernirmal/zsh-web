@@ -39,7 +39,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 >
 	<div class="sr-only" aria-live="polite" aria-atomic="true" data-tip-announcement></div>
 
-	<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
 		<div class="tip-text grid items-start">
 			{textCandidates.map((candidate, index) => (
 				<p class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</p>
@@ -49,7 +49,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 			</p>
 		</div>
 
-		<div class="grid gap-1.5" data-tip-metadata>
+		<div class="tip-meta grid gap-1" data-tip-metadata>
 			<div class="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1">
 				<span class="inline-flex" data-tip-category-wrapper hidden={!initialTip}>
 					<Badge variant="plain" className="text-(--roulette-category,var(--foreground))" data-tip-category data-category={initialTip?.category}>
@@ -64,7 +64,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 					<Badge variant="plain" data-tip-source>{initialSource}</Badge>
 				</span>
 			</div>
-			<div class="grid">
+			<div class="grid text-sm leading-6 sm:text-base">
 				{availabilityCandidates.map((candidate, index) => (
 					<span class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-availability-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</span>
 				))}
