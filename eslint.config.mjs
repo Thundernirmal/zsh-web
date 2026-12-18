@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
-    ignores: ['.astro/**', 'dist/**', '.playwright-mcp/**', 'playwright-report/**', 'test-results/**', '.zsh-config/**'],
+    ignores: ['.astro/**', 'dist/**', '.playwright-mcp/**', 'playwright-report/**', 'test-results/**', '.zsh-config/**', '.agents/skills/design-taste-frontend/**', '.claude/skills/design-taste-frontend/**'],
   },
   {
     ...js.configs.recommended,
