@@ -29,7 +29,7 @@ test('site routes fit and center the content shell at desktop viewports', async 
 
 			expect(dimensions.documentWidth, `${route} should fit ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(dimensions.viewportWidth);
 			expect(dimensions.mainWidth).toBeGreaterThan(0);
-			expect(dimensions.mainWidth).toBeLessThanOrEqual(1000);
+			expect(dimensions.mainWidth).toBeLessThanOrEqual(1600);
 			const rightGutter = dimensions.layoutWidth - dimensions.mainLeft - dimensions.mainWidth;
 			expect(Math.abs(dimensions.mainLeft - rightGutter), `${route} should remain centered at ${viewport.width}px`).toBeLessThanOrEqual(16);
 		}
@@ -134,12 +134,12 @@ test('desktop home brand follows its intersection target across view transitions
 test('desktop page sections use their wide-screen grid layouts', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/');
-	const commandHeading = await page.getByRole('heading', { name: 'Command Library' }).boundingBox();
-	const tipsHeading = await page.getByRole('heading', { name: 'Shell Tips' }).boundingBox();
-	expect(commandHeading).not.toBeNull();
-	expect(tipsHeading).not.toBeNull();
-	expect(Math.abs((commandHeading?.y ?? 0) - (tipsHeading?.y ?? 0))).toBeLessThanOrEqual(4);
-	expect(tipsHeading?.x ?? 0).toBeGreaterThan((commandHeading?.x ?? 0) + (commandHeading?.width ?? 0));
+	const indexBox = await page.locator('[data-command-index] dl').boundingBox();
+	const cardBox = await page.locator('[data-command-card]').boundingBox();
+	expect(indexBox).not.toBeNull();
+	expect(cardBox).not.toBeNull();
+	expect(Math.abs((indexBox?.y ?? 0) - (cardBox?.y ?? 0))).toBeLessThanOrEqual(4);
+	expect(cardBox?.x ?? 0).toBeGreaterThanOrEqual((indexBox?.x ?? 0) + (indexBox?.width ?? 0));
 
 	await page.goto('/commands/');
 	await expect(page.getByRole('link', { name: 'upkg details', exact: true })).toHaveAttribute('href', '/commands/upkg/');
@@ -151,6 +151,47 @@ test('desktop page sections use their wide-screen grid layouts', async ({ page }
 	expect(categoryBox).not.toBeNull();
 	expect(Math.abs((searchBox?.y ?? 0) - (categoryBox?.y ?? 0))).toBeLessThanOrEqual(2);
 	expect(searchBox?.width ?? 0).toBeGreaterThan(categoryBox?.width ?? 0);
+});
+
+test('enlarged text never makes a page scroll sideways at laptop width', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 768 });
+	for (const route of siteRoutes) {
+		await page.goto(route);
+		await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+		await expect.poll(() => page.evaluate(() =>
+			document.documentElement.scrollWidth - document.documentElement.clientWidth), route).toBeLessThanOrEqual(1);
+	}
+});
+
+test('the home command index shows the pointed or focused command beside it', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/');
+	const index = page.locator('[data-command-index]');
+	const card = index.locator('[data-command-card]');
+	const name = card.locator('[data-card-name]');
+	await expect(name).toHaveText('upkg');
+
+	const glog = index.getByRole('link', { name: 'glog', exact: true });
+	const gpr = index.getByRole('link', { name: 'gpr', exact: true });
+	// Hovering the neighbour first makes each retry a fresh pointerover while the page script loads.
+	await expect.poll(async () => {
+		await gpr.hover();
+		await glog.hover();
+		return name.textContent();
+	}).toBe('glog');
+	await expect(glog).toHaveAccessibleDescription(await card.locator('[data-card-text]').innerText());
+
+	await glog.focus();
+	await page.keyboard.press('Tab');
+	await expect(gpr).toBeFocused();
+	await expect(name).toHaveText('gpr');
+	const [linkColor, nameTone] = await Promise.all([
+		gpr.evaluate((element) => getComputedStyle(element).getPropertyValue('--tone')),
+		card.evaluate((element) => getComputedStyle(element).getPropertyValue('--tone')),
+	]);
+	expect(nameTone).toBe(linkColor);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/commands\/gpr\/$/);
 });
 
 test('desktop j/k and arrow keys move through command accordions and tip cards', async ({ page }) => {
@@ -353,7 +394,7 @@ test('desktop header keeps readable labels at intermediate widths and drops icon
 	}
 
 	// Enlarged text leaves no room for icons: they drop out and every label stays whole.
-	await page.setViewportSize({ width: 1280, height: 700 });
+	await page.setViewportSize({ width: 1024, height: 700 });
 	await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 	expect(await row()).toEqual({ tops: 1, clipped: 0, fits: true, icons: 0 });
 	for (const label of labels) await expect(header.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();

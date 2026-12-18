@@ -5,7 +5,7 @@
  * The Web Animations API keeps this to one compositor animation per block, with no attribute
  * or selector state for the style engine to track.
  */
-const targets = '.home-cell, .docs-topic-card, .docs-pagination a';
+const targets = '.home-section > *, .docs-topic-card, .docs-pagination a';
 
 let observer: IntersectionObserver | undefined;
 

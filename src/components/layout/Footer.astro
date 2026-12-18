@@ -3,14 +3,15 @@ import source from '@/data/source.json';
 import { Separator } from '@/components/ui/separator';
 import { ArrowUpIcon, ArrowUpRightIcon } from 'lucide-react';
 
+const isHome = Astro.url.pathname === '/';
 // Format the commit's own calendar date (as written in its offset), not the
 // build machine's: UTC midnight of that date formatted in UTC never shifts.
 const sourceDay = source.sourceDate.slice(0, 10);
 const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${sourceDay}T00:00:00Z`));
 ---
 
-<footer class="w-full" transition:name="site-footer" transition:animate="none">
-	<Separator />
+<footer class:list={['w-full', isHome && 'footer-home']} transition:name="site-footer" transition:animate="none">
+	{!isHome && <Separator />}
 	<div class="content-shell grid gap-2 py-6 text-sm leading-6 text-muted-foreground">
 		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
 			{/* As on the blog: the credit, then the links as one group that wraps as a whole. Phones drop the

@@ -180,13 +180,13 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
   };
 
   return (
-    <section className="grid min-w-0 gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
-      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
           <label htmlFor="tips-search" className="sr-only">
             Search tips
           </label>
-          <InputGroup className="h-12 sm:h-9">
+          <InputGroup className="h-12 sm:h-14 sm:text-lg">
             <InputGroupAddon align="inline-start">
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>
@@ -230,7 +230,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             items={selectItems}
           >
             <SelectTrigger
-              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9"
+              className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-14"
               aria-label="Filter tips by category"
             >
               <CategoryIcon category={filter} className="text-muted-foreground" />
@@ -278,7 +278,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
         </Empty>
       ) : (
         <>
-          <ItemGroup ref={listRef} className="gap-2">
+          <ItemGroup ref={listRef} className="gap-0 border-y">
             {visibleTips.map((tip) => {
               const sourceLabel = tipSourceLabel(tip, categoryLabels[tip.category] ?? formatLabel(tip.category));
               return (
@@ -286,34 +286,36 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 key={`${tip.category}:${tip.text}`}
                 role="listitem"
                 tabIndex={-1}
-                variant="outline"
-                size="xs"
-                className="min-w-0 items-start rounded-xl bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="min-w-0 items-start gap-x-8 gap-y-2 rounded-none border-0 border-border px-0 py-4 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <ItemContent className="min-w-0 gap-1">
-                  <ItemDescription className="line-clamp-none text-pretty">
+                <ItemContent className="min-w-0 basis-full gap-1 sm:basis-0">
+                  <ItemDescription className="line-clamp-none text-pretty wrap-anywhere sm:text-lg sm:leading-7">
                     <TipText tip={tip} query={query} />
                   </ItemDescription>
                   {tip.availability && (
-                    <p className="text-sm leading-5 text-muted-foreground">{highlightText(tip.availability, query)}</p>
+                    <p className="text-pretty leading-6 text-muted-foreground">{highlightText(tip.availability, query)}</p>
                   )}
                 </ItemContent>
-                <ItemActions className="basis-full flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:basis-auto sm:justify-end">
-                  {hydrated && tip.example && tip.exampleCopyable && (
-                    <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
-                  )}
+                <ItemActions className="min-h-7 basis-full flex-wrap gap-x-4 gap-y-1 sm:w-72 sm:shrink-0 sm:basis-auto">
                   <CategoryBadge category={tip.category} />
-                  {sourceLabel && <Badge variant="metadata">{sourceLabel}</Badge>}
+                  {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
+                  {hydrated && tip.example && tip.exampleCopyable && (
+                    <span className="ml-auto flex">
+                      <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
+                    </span>
+                  )}
                 </ItemActions>
               </Item>
               );
             })}
           </ItemGroup>
           {visibleTips.length < filteredTips.length && (
-            <div className="flex justify-center pt-1">
+            <div className="flex justify-center pt-4">
               <Button
                 type="button"
                 variant="outline"
+                size="lg"
+                className="h-auto min-h-11 max-w-full whitespace-normal"
                 onClick={() => {
                   revealedIndex.current = visibleTips.length;
                   setVisibleCount((count) => count + PAGE_SIZE);

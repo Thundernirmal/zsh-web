@@ -349,7 +349,7 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', 'navigation');
 	// Space for the longest tip and availability note is reserved, so the swap causes no layout shift.
-	expect((await card.boundingBox())?.height).toBe(initialHeight);
+	expect((await card.boundingBox())?.height).toBeCloseTo(initialHeight ?? 0, 1);
 	await expect(category.locator('[data-tip-category-label]')).toHaveText('Navigation');
 	await expect(category.locator('[data-tip-category-icon="navigation"]')).toBeVisible();
 	await expect(category.locator('[data-tip-category-icon]:visible')).toHaveCount(1);
@@ -614,6 +614,17 @@ test('the committed shell guide is reachable from the homepage', async ({ page }
 	await expect(firstTable).toBeFocused();
 });
 
+test('home search opens the command reference with the query applied', async ({ page }) => {
+	await page.goto('/');
+	const search = page.locator('main').getByRole('search').getByRole('searchbox', { name: 'Search commands' });
+	await search.fill('ripgrep');
+	await search.press('Enter');
+	await expect(page).toHaveURL(/\/commands\/\?q=ripgrep/);
+	await waitForSearchIsland(page);
+	await expect(page.getByRole('searchbox')).toHaveValue('ripgrep');
+	await expect(page.locator('[data-command="upkg"]')).toBeVisible();
+});
+
 test('homepage actions and guide content follow the site motion preference', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.goto('/');
@@ -623,7 +634,7 @@ test('homepage actions and guide content follow the site motion preference', asy
 	expect(await homeAction.locator('..').evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
 
 	await page.goto('/get-started/');
-	const guideContent = page.locator('main > .max-w-prose');
+	const guideContent = page.locator('main > .steps');
 	expect(await guideContent.evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });

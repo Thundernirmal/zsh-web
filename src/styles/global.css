@@ -35,6 +35,8 @@
 
   code, kbd, samp, pre {
     font-family: var(--font-mono);
+    /* JetBrains Mono joins "--" into one long dash. Commands read as they are typed. */
+    font-variant-ligatures: none;
   }
 
   :not(pre) > code {
@@ -64,9 +66,8 @@
   }
 
   .content-shell {
-    @apply mx-auto w-full max-w-[1000px] px-4 sm:px-6 lg:px-8;
-    padding-inline-start: max(1rem, env(safe-area-inset-left));
-    padding-inline-end: max(1rem, env(safe-area-inset-right));
+    @apply mx-auto w-full max-w-[1600px];
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
   }
 
   .site-header {
@@ -97,6 +98,13 @@
 
   footer {
     padding-block-end: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* On the home page the footer stands on the raised surface, so it holds its own under the install
+     section, whose edge already separates the two. */
+  .footer-home {
+    --muted-foreground: var(--foreground);
+    background: var(--card);
   }
 
   .text-link,
@@ -192,6 +200,61 @@
     letter-spacing: -0.035em;
     line-height: 0.95;
     font-stretch: 92%;
+  }
+
+  /* Page titles share one scale. The vw term keeps long names inside a 320px phone at 200% text. */
+  .page-title {
+    font-size: clamp(min(2.75rem, 12vw), 6.6vw, 6.25rem);
+    overflow-wrap: break-word;
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+
+  .page-title[translate="no"] {
+    @apply font-mono;
+    font-size: clamp(min(2.5rem, 11vw), 5.6vw, 5.5rem);
+    letter-spacing: -0.06em;
+  }
+
+  .page-header {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5;
+  }
+
+  /* Side by side, folding when enlarged text leaves too little room. */
+  @media (min-width: 64rem) {
+    .page-header {
+      @apply flex flex-wrap items-end justify-between gap-x-12;
+    }
+
+    .page-header > h1 {
+      padding-bottom: 0.06em;
+    }
+  }
+
+  /* Every section's name at one size, as on the portfolio, so the content can change scale around it. */
+  .section-title {
+    font-size: clamp(1.5rem, 2.1vw, 2rem);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  /* The portfolio shows this site on a green field; here the terminal stands on the same one. */
+  .field {
+    background: color-mix(in oklab, var(--field, var(--ctp-green)) 20%, var(--background));
+    padding: clamp(1rem, 2.6vw, 2.5rem) clamp(1rem, 2.6vw, 2.5rem) 0;
+    overflow: hidden;
+  }
+
+  @media (width < 40rem) {
+    .field .terminal-body {
+      @apply p-3 text-[0.8125rem];
+    }
+  }
+
+  .field .terminal-window {
+    @apply border-0;
+    box-shadow: 0 24px 48px -24px color-mix(in oklab, var(--field, var(--ctp-green)) 40%, rgb(0 0 0 / 0.7));
   }
 
   /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
@@ -346,40 +409,13 @@
     transform: rotate(-90deg) scale(0.5);
   }
 
-  /* Home page band, after the portfolio's playground: cells split by hairline rules. */
-  .home-band {
-    @apply grid border-y lg:grid-cols-2;
-  }
-
-  .home-cell {
-    @apply flex min-w-0 flex-col gap-5 py-8 lg:py-10 lg:pr-10;
-  }
-
-  .home-cell + .home-cell {
-    @apply border-t lg:border-t-0 lg:border-l lg:pr-0 lg:pl-10;
-  }
-
-  .home-cta {
-    @apply -mb-2 flex min-h-11 items-center justify-between gap-3 text-foreground outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
-  }
-
-  .home-cta-arrow {
-    @apply size-3.5 shrink-0;
-    transition: transform 0.4s var(--ease-out-expo);
-  }
-
-  .home-cta:hover .home-cta-arrow,
-  .home-cta:focus-visible .home-cta-arrow {
-    transform: translateX(3px);
-  }
-
   /* Terminal window shared by the home hero and the 404 page. */
   .terminal-window {
     @apply grid min-w-0 overflow-hidden border bg-terminal-background font-mono;
   }
 
   .terminal-titlebar {
-    @apply grid h-9 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b bg-terminal-toolbar px-3.5;
+    @apply grid h-9 grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-3 border-b bg-terminal-toolbar px-3.5;
   }
 
   .terminal-lights {
@@ -420,7 +456,83 @@
   }
 
   .command-reference-link {
-    @apply mt-1 inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow,transform,text-decoration-color] hover:bg-muted hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px sm:mt-3 sm:h-6;
+    @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-[15px] sm:h-7;
+  }
+
+  /* A command in the reference: name and kind on one line with the description below, then three
+     aligned columns once there is room. */
+  .command-row {
+    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 pr-2;
+  }
+
+  .command-row-name {
+    @apply font-mono text-lg leading-7 font-medium tracking-[-0.03em] text-foreground;
+  }
+
+  .command-row-meta {
+    @apply flex flex-wrap items-center gap-x-3;
+  }
+
+  .command-row-text {
+    @apply basis-full text-pretty text-base leading-6 font-normal text-muted-foreground;
+  }
+
+  @media (min-width: 64rem) {
+    .command-row {
+      @apply grid items-baseline gap-x-6;
+      /* The vw caps leave room for descriptions when text is enlarged. */
+      grid-template-columns: min(14rem, 22vw) minmax(0, 1fr) min(17rem, 27vw);
+    }
+
+    .command-row-text {
+      @apply leading-7;
+      grid-area: 1 / 2;
+    }
+
+    .command-row-meta {
+      @apply grid;
+      grid-template-columns: minmax(0, 1fr) min(6.5rem, 11vw);
+    }
+  }
+
+  [data-command]:hover .command-row-name {
+    @apply text-primary;
+  }
+
+  /* A command's page: the reference, then where else to look beside it. */
+  .command-page {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-12 border-t pt-8;
+  }
+
+  .command-page-aside {
+    @apply grid min-w-0 content-start gap-10;
+  }
+
+  @media (min-width: 64rem) {
+    .command-page {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+      column-gap: clamp(3rem, 6vw, 7rem);
+    }
+  }
+
+  /* Setup and troubleshooting: what it is about on the left, what to do on the right. */
+  .steps > section {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-4 border-t py-8 text-lg leading-8 wrap-anywhere sm:py-12;
+  }
+
+  .steps > section > div {
+    @apply grid min-w-0 max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-4;
+  }
+
+  .steps-note {
+    @apply border-t pt-6 leading-7 text-muted-foreground;
+  }
+
+  @media (min-width: 64rem) {
+    .steps > section {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+      column-gap: 3rem;
+    }
   }
 
   .markdown-doc a {
@@ -432,11 +544,11 @@
   }
 
   .markdown-doc h1 {
-    @apply text-pretty text-[2.75rem] leading-[0.95] font-medium tracking-[-0.035em] sm:text-6xl;
+    @apply text-pretty text-4xl leading-none font-medium tracking-[-0.03em];
   }
 
   .markdown-doc h2 {
-    @apply mt-8 border-b pb-3 text-pretty text-2xl leading-tight font-medium tracking-[-0.025em] sm:text-3xl;
+    @apply mt-10 text-pretty text-[1.75rem] leading-tight font-medium tracking-[-0.025em] sm:text-4xl;
   }
 
   .markdown-doc h3 {
@@ -448,7 +560,7 @@
   }
 
   /* Headings with a self-link sit in a wrapper so the link stays out of the
-     heading's accessible name; the wrapper takes over spacing and the h2 rule. */
+     heading's accessible name; the wrapper takes over spacing. */
   .markdown-doc .heading-group {
     @apply flex min-w-0 items-baseline gap-2;
   }
@@ -458,11 +570,7 @@
   }
 
   .markdown-doc .heading-group:has(> h2) {
-    @apply mt-8 border-b pb-3;
-  }
-
-  .markdown-doc .heading-group > h2 {
-    @apply border-b-0 pb-0;
+    @apply mt-10;
   }
 
   .markdown-doc .heading-group:has(> h3) {
@@ -489,11 +597,11 @@
   }
 
   .markdown-doc :where(p, li) {
-    @apply text-pretty;
+    @apply text-pretty wrap-break-word;
   }
 
   .markdown-doc :where(ul, ol) {
-    @apply grid gap-2 pl-6;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-2 pl-6;
   }
 
   .markdown-doc ul {
@@ -538,7 +646,7 @@
   }
 
   .markdown-doc th {
-    @apply border-y bg-card px-3 py-2 text-xs font-semibold tracking-[0.14em] whitespace-nowrap uppercase;
+    @apply border-y bg-card px-3 py-2 text-sm font-semibold whitespace-nowrap;
   }
 
   .markdown-doc th:first-child {
@@ -569,15 +677,9 @@
     @apply my-4 border-border;
   }
 
-  .roulette-category {
-    border-color: color-mix(in srgb, var(--roulette-category, var(--foreground)) 30%, transparent);
-    background: color-mix(in srgb, var(--roulette-category, var(--foreground)) 10%, transparent);
-    color: var(--roulette-category, var(--foreground));
-  }
-
   /* Reading roles: 12px remains reserved for badges, counts, and keyboard hints. */
   .detail-section-heading {
-    @apply text-pretty font-heading text-base leading-6 font-semibold text-foreground;
+    @apply text-pretty font-heading text-lg leading-7 font-medium tracking-[-0.01em] text-foreground;
   }
 
   .detail-label {

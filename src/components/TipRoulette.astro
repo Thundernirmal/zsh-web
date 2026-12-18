@@ -15,8 +15,6 @@ const initialTip = tips[0];
 const initialLabel = initialTip ? (categoryLabels[initialTip.category] ?? formatLabel(initialTip.category)) : '';
 const initialToken = initialTip ? (categoryTokens[initialTip.category] ?? initialTip.category) : '';
 const initialSource = initialTip ? tipSourceLabel(initialTip, initialLabel) : undefined;
-// Badge is a React component, so its style is an object; the custom property sets the category colour.
-const categoryStyle = initialTip ? ({ '--roulette-category': `var(--category-${initialToken})` } as Record<string, string>) : undefined;
 const iconCategory = initialTip && rouletteCategories.includes(initialTip.category as (typeof rouletteCategories)[number]) ? initialTip.category : 'fallback';
 // Invisible copies of the longest tip and availability note share the grid cell with the
 // live text, so the card is always as tall as its tallest content and never shifts.
@@ -33,27 +31,28 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 ---
 
 <div
-	class="flex h-full flex-1 flex-col justify-between gap-4"
+	class="tip-field"
+	style={initialTip ? `--roulette-category: var(--category-${initialToken})` : undefined}
 	data-tip-roulette
 	data-category-labels={JSON.stringify(categoryLabels)}
 	data-category-tokens={JSON.stringify(categoryTokens)}
 >
 	<div class="sr-only" aria-live="polite" aria-atomic="true" data-tip-announcement></div>
 
-	<div class="grid gap-3">
-		<div class="grid items-center border-l-2 border-primary py-2 pl-3">
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+		<div class="tip-text grid items-start">
 			{textCandidates.map((candidate, index) => (
-				<p class="invisible col-start-1 row-start-1 text-pretty text-base leading-7" aria-hidden="true" data-tip-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</p>
+				<p class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</p>
 			))}
-			<p class="col-start-1 row-start-1 text-pretty text-base leading-7 text-foreground transition-[opacity,transform] duration-150 motion-reduce:transition-none" data-tip-text>
+			<p class="col-start-1 row-start-1 text-pretty" data-tip-text>
 				{initialTip?.text ?? 'Choose Show Random Tip to explore shell shortcuts, functions, and keybindings.'}
 			</p>
 		</div>
 
 		<div class="grid gap-1.5" data-tip-metadata>
-			<div class="flex min-h-6 flex-wrap items-center gap-x-1.5 gap-y-1">
+			<div class="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1">
 				<span class="inline-flex" data-tip-category-wrapper hidden={!initialTip}>
-					<Badge variant="outline" className="roulette-category" data-tip-category data-category={initialTip?.category} style={categoryStyle}>
+					<Badge variant="plain" className="text-foreground" data-tip-category data-category={initialTip?.category}>
 						{rouletteCategories.map((category) => (
 							<CategoryIcon category={category} className={category === iconCategory ? undefined : 'hidden'} data-icon="inline-start" data-tip-category-icon={category} />
 						))}
@@ -62,21 +61,21 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 					</Badge>
 				</span>
 				<span class="inline-flex" data-tip-source-wrapper hidden={!initialSource}>
-					<Badge variant="metadata" data-tip-source>{initialSource}</Badge>
+					<Badge variant="plain" className="text-foreground" data-tip-source>{initialSource}</Badge>
 				</span>
 			</div>
 			<div class="grid">
 				{availabilityCandidates.map((candidate, index) => (
-					<span class="invisible col-start-1 row-start-1 text-pretty text-sm leading-5" aria-hidden="true" data-tip-availability-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</span>
+					<span class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-availability-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</span>
 				))}
-				<span class="col-start-1 row-start-1 text-pretty text-sm leading-5 text-muted-foreground" data-tip-availability hidden={!initialTip?.availability}>{initialTip?.availability}</span>
+				<span class="col-start-1 row-start-1 text-pretty" data-tip-availability hidden={!initialTip?.availability}>{initialTip?.availability}</span>
 			</div>
 		</div>
 	</div>
 
 	<button
 		type="button"
-		class:list={[buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto']}
+		class:list={[buttonVariants({ size: 'lg' }), 'w-full sm:w-auto sm:justify-self-start']}
 		data-tip-action
 	>
 		<RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
@@ -180,8 +179,6 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 
 		const showTip = (tip: ShellTip, announce = false) => {
 			text.textContent = tip.text;
-			const token = categoryTokens[tip.category] ?? tip.category;
-			category.style.setProperty('--roulette-category', `var(--category-${token})`);
 			category.dataset.category = tip.category;
 			const label = categoryLabels[tip.category] ?? formatLabel(tip.category);
 			categoryLabel.textContent = label;
@@ -205,6 +202,8 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 			spinning = false;
 			finalTip = undefined;
 			showTip(tip, true);
+			// The field takes the colour of the tip it lands on, once, rather than flashing through the spin.
+			root.style.setProperty('--roulette-category', `var(--category-${categoryTokens[tip.category] ?? tip.category})`);
 			actionLabel.textContent = 'Show Random Tip';
 		};
 

@@ -11,15 +11,6 @@ export function commandId(command: ShellCommand): string {
   return `${command.type}:${command.name}`;
 }
 
-export function typeVariant(type: string): 'alias' | 'global' | 'function' | 'metadata' {
-  if (type === 'alias') return 'alias';
-  if (type === 'global_alias') return 'global';
-  if (type === 'function') return 'function';
-  // Actions document one subcommand of a parent function; the neutral
-  // metadata styling keeps them visually distinct from whole commands.
-  return 'metadata';
-}
-
 function normalizeCommandToken(token: string): string {
   return token.replace(/^['"]|['"]$/g, '').replace(/[,;:]$/, '');
 }
