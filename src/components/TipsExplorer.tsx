@@ -286,25 +286,26 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 key={`${tip.category}:${tip.text}`}
                 role="listitem"
                 tabIndex={-1}
-                className="min-w-0 items-start gap-x-8 gap-y-2 rounded-none border-0 border-border px-0 py-4 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
+                // One grid for the whole row, so the copy button can follow the tip on wide screens and join the badges on phones.
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-4 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <ItemContent className="min-w-0 basis-full gap-1 sm:basis-0">
-                  <ItemDescription className="line-clamp-none text-pretty wrap-anywhere sm:text-lg sm:leading-7">
+                <ItemContent className="contents">
+                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-lg sm:leading-7">
                     <TipText tip={tip} query={query} />
                   </ItemDescription>
                   {tip.availability && (
-                    <p className="text-pretty leading-6 text-muted-foreground">{highlightText(tip.availability, query)}</p>
+                    <p className="col-span-2 text-pretty leading-6 text-muted-foreground sm:col-span-3 sm:row-start-2">{highlightText(tip.availability, query)}</p>
                   )}
                 </ItemContent>
-                <ItemActions className="min-h-7 basis-full flex-wrap gap-x-4 gap-y-1 sm:w-72 sm:shrink-0 sm:basis-auto">
+                <ItemActions className="min-h-7 min-w-0 flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
                   <CategoryBadge category={tip.category} />
                   {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
-                  {hydrated && tip.example && tip.exampleCopyable && (
-                    <span className="ml-auto flex">
-                      <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
-                    </span>
-                  )}
                 </ItemActions>
+                {hydrated && tip.example && tip.exampleCopyable && (
+                  <span className="flex sm:col-start-2 sm:row-start-1">
+                    <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
+                  </span>
+                )}
               </Item>
               );
             })}

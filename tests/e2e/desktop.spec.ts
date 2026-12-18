@@ -194,6 +194,19 @@ test('the home command index shows the pointed or focused command beside it', as
 	await expect(page).toHaveURL(/\/commands\/gpr\/$/);
 });
 
+test('tip copy buttons sit beside the tip they copy', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/tips/');
+	const tip = page.getByRole('listitem').filter({ hasText: 'Run croot to jump' });
+	const copy = tip.getByRole('button', { name: 'Copy command: croot' });
+	await expect(copy).toBeVisible();
+	const [text, button] = await Promise.all([tip.locator('[data-slot="item-description"]').boundingBox(), copy.boundingBox()]);
+	const gap = (button?.x ?? 0) - ((text?.x ?? 0) + (text?.width ?? 0));
+	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap).toBeLessThanOrEqual(16);
+	expect(button?.y ?? 0).toBeLessThan((text?.y ?? 0) + (text?.height ?? 0));
+});
+
 test('desktop j/k and arrow keys move through command accordions and tip cards', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const focusedIndex = (locator: ReturnType<typeof page.locator>) =>
