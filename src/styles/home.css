@@ -6,40 +6,30 @@ main:has(> .home-opening) {
 }
 
 .home-opening {
-  container-type: inline-size;
-  padding-block: clamp(1.25rem, 2.4vw, 2rem) clamp(1.5rem, 3.4vw, 3rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 4vw, 4rem);
+  padding-block: clamp(1.25rem, 3vw, 3rem) clamp(1.5rem, 3.4vw, 3rem);
 }
 
-/* Fills a phone, then grows more slowly, to about three fifths of a desktop. The container cap
-   keeps it on one line at every width, enlarged text included. */
-.home-opening h1 {
+/* The name, what it is and where to start read as one block. */
+.home-offer {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width,
+   enlarged text included. */
+.home-offer h1 {
   margin-left: -0.05em;
-  font-size: min(18.6cqi, 3.75rem + 6.6cqi, 28svh);
+  font-size: min(18.6cqi, 5.5rem);
   line-height: 1;
   letter-spacing: -0.035em;
   white-space: nowrap;
-}
-
-/* What it is beside one example of it, folding when the terminal runs out of room. */
-.home-lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: 1.5rem clamp(2rem, 4vw, 4rem);
-  margin-top: clamp(0.75rem, 1.6vw, 1.5rem);
-}
-
-.home-offer {
-  display: grid;
-  flex: 1 1 20rem;
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-  gap: 1.25rem;
-}
-
-.home-terminal {
-  flex: 1.6 1 min(100%, 34rem);
-  min-width: 0;
 }
 
 .home-offer > p {
@@ -49,6 +39,43 @@ main:has(> .home-opening) {
   letter-spacing: -0.01em;
   text-wrap: pretty;
   color: var(--muted-foreground);
+}
+
+/* With room, the terminal stands beside that block and is exactly as tall. */
+@media (min-width: 60rem) {
+  /* 416px is what the name needs at 76px, its smallest size here. */
+  .home-opening {
+    grid-template-columns: minmax(416px, 5fr) minmax(0, 7fr);
+  }
+
+  .home-offer h1 {
+    font-size: min(18.6cqi, clamp(4.75rem, 6vw, 5.5rem));
+  }
+
+  .home-terminal,
+  .home-terminal .terminal-window {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-terminal .terminal-window {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .home-terminal .terminal-body {
+    align-content: center;
+  }
+
+  .home-terminal {
+    container-type: inline-size;
+  }
+
+  /* The comment shows only where it fits beside its command. */
+  @container (width < 41rem) {
+    .terminal-comment {
+      display: none;
+    }
+  }
 }
 
 .home-actions {

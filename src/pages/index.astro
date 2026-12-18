@@ -44,9 +44,8 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 
 <Layout title="Home">
 	<header id="home-page-header" class="home-opening motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
-		<h1 class="display">Nirmal's Shell<span class="text-primary" aria-hidden="true">.</span></h1>
-		<div class="home-lead">
 		<div class="home-offer">
+			<h1 class="display">Nirmal's Shell<span class="text-primary" aria-hidden="true">.</span></h1>
 			<p>
 				A living guide to aliases, functions, tips, and workflows, extracted directly from the{' '}
 				<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer" class="text-link" translate="no">Thundernirmal/zsh<span class="sr-only"> (opens in a new tab)</span></a>{' '}
@@ -58,7 +57,6 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 			</div>
 		</div>
 		<TerminalHero featuredTip={featuredTip} upkgExample={upkgExample} />
-		</div>
 	</header>
 
 	<section class="home-section" aria-labelledby="home-commands">

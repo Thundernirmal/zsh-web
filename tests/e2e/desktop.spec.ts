@@ -131,6 +131,31 @@ test('desktop home brand follows its intersection target across view transitions
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);
 });
 
+test('the home name and terminal stand side by side and start and end together', async ({ page }) => {
+	// The opening slides in; measure it at rest.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [1024, 1280, 1440, 1920]) {
+		await page.setViewportSize({ width, height: 900 });
+		const { offer, terminal, title, lines } = await page.locator('#home-page-header').evaluate((header) => {
+			const box = (selector: string) => header.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
+			return {
+				offer: box('.home-offer'), terminal: box('.terminal-window'),
+				title: parseFloat(getComputedStyle(header.querySelector('h1')!).fontSize),
+				// The typed command, comment included, stays on one line.
+				lines: new Set([...[...header.querySelectorAll('pre .text-foreground')].at(-1)!.getClientRects()].map((rect) => Math.round(rect.y))).size,
+			};
+		});
+		expect(terminal.x, `${width}px`).toBeGreaterThanOrEqual(offer.right);
+		expect(Math.abs(terminal.y - offer.y), `${width}px`).toBeLessThanOrEqual(1);
+		expect(Math.abs(terminal.bottom - offer.bottom), `${width}px`).toBeLessThanOrEqual(1);
+		expect(title, `${width}px`).toBeGreaterThanOrEqual(76);
+		expect(title, `${width}px`).toBeLessThanOrEqual(88);
+		expect(lines, `${width}px`).toBe(1);
+	}
+});
+
 test('desktop page sections use their wide-screen grid layouts', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/');

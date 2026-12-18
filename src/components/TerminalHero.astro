@@ -18,6 +18,6 @@ const [, upkgCommand = upkgExample, upkgComment] = upkgExample.match(/^(.*?)\s+(
 <figure class="home-terminal motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
     <figcaption class="sr-only">Terminal demonstration: the tips command prints a tip, and the next prompt holds an example command.</figcaption>
     <TerminalWindow title="nirmal@Tiger: ~">
-        <pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>tips</TerminalPrompt></span><span class="block"><span class="text-primary">tip:</span> <span class="text-muted-foreground">{featuredTip}</span></span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor>{upkgCommand}{upkgComment && <span class="hidden text-muted-foreground sm:inline">{`  ${upkgComment}`}</span>}</TerminalPrompt></span></code></pre>
+        <pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>tips</TerminalPrompt></span><span class="block"><span class="text-primary">tip:</span> <span class="text-muted-foreground">{featuredTip}</span></span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor>{upkgCommand}{upkgComment && <span class="terminal-comment hidden text-muted-foreground sm:inline">{`  ${upkgComment}`}</span>}</TerminalPrompt></span></code></pre>
     </TerminalWindow>
 </figure>
