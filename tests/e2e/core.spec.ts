@@ -845,9 +845,9 @@ test('command pages link their category and related commands', async ({ page }) 
 	await expect(page).toHaveURL(/\/commands\/tips\/$/);
 
 	await page.goto('/commands/zhelp/');
-	await page.getByRole('region', { name: 'More Meta Commands' }).getByRole('link', { name: 'View all 11 Meta commands' }).click();
+	await page.getByRole('region', { name: 'More Meta Commands' }).getByRole('link', { name: 'View all 12 Meta commands' }).click();
 	await expect(page).toHaveURL(/\/commands\/\?cat=meta$/);
-	await expect(page.locator('[data-command]')).toHaveCount(11);
+	await expect(page.locator('[data-command]')).toHaveCount(12);
 
 	await page.goto('/commands/upkg/');
 	await page.getByRole('link', { name: 'Browse all Package Updates commands' }).click();
