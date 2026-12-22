@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ListFilterIcon, RotateCcwIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useDelayedText } from '@/hooks/useDelayedText';
 import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { categoryLabels, categoryOrder, type Category } from '@/lib/categories';
@@ -52,7 +53,6 @@ const validFilters = new Set<Filter>(['all', 'alias', 'global_alias', 'function'
 const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', count: 0 };
 type State = typeof initialState;
 
-interface SearchCommandsProps {
 const categoryLabel = (category: string) => categoryLabels[category] ?? formatLabel(category);
 const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
   alias: ['Alias', 'Aliases'],
@@ -61,30 +61,23 @@ const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
   action: ['Subcommand', 'Subcommands'],
 };
 
+interface SearchCommandsProps {
   commands: ShellCommand[];
 }
 
 // Removal controls must be real buttons: a clickable span is invisible to
 // keyboard users and to assistive tech. Rendered as a badge-styled button with
-// a 44px touch target on mobile and an explicit removal name.
-function RemovableFilter({
-  onRemove,
-  removeLabel,
-  children,
-}: {
-  onRemove: () => void;
-  removeLabel: string;
-  children: ReactNode;
-}) {
+// a 44px target on touch devices and a name that gives the result of the button.
+function RemovableFilter({ onRemove, label }: { onRemove: () => void; label: string }) {
   return (
     <Badge
       render={<button type="button" />}
       variant="secondary"
       onClick={onRemove}
-      aria-label={removeLabel}
-      className="h-auto min-h-11 max-w-full shrink cursor-pointer gap-1 px-3 text-left wrap-anywhere whitespace-normal hover:bg-destructive/20 sm:min-h-5 sm:px-2"
+      aria-label={`${label}, remove filter`}
+      className="h-auto min-h-11 max-w-full shrink cursor-pointer gap-1 px-3 text-left wrap-anywhere whitespace-normal hover:bg-destructive/20 focus-visible:ring-ring focus-visible:outline-hidden sm:pointer-fine:min-h-5 sm:pointer-fine:px-2"
     >
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0">{label}</span>
       <XIcon className="size-3 shrink-0" aria-hidden="true" />
     </Badge>
   );
@@ -221,11 +214,15 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     label: `${item.key === 'all' ? 'All types' : item.label} (${item.count})`,
   }));
 
-  const clearSearch = () => {
-    update(initialState);
+  // The chip that the user activated goes away, so the search field gets the focus.
+  const removeFilter = (patch: Partial<State>) => {
+    update(patch);
     searchRef.current?.focus();
   };
+  const clearSearch = () => removeFilter(initialState);
 
+  const resultCount = `${filteredCommands.length} result${filteredCommands.length === 1 ? '' : 's'}`;
+  const spokenCount = useDelayedText(resultCount);
   const hasActiveFilters = query.trim().length > 0 || filter !== 'all' || category !== 'all';
 
   return (
@@ -233,7 +230,8 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in"
       aria-label="Command search and results"
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5" data-list-controls>
+        <p role="status" className="sr-only">{spokenCount}</p>
         <label htmlFor="command-search" className="sr-only">
           Search commands
         </label>
@@ -253,8 +251,8 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             spellCheck={false}
           />
           <InputGroupAddon align="inline-end" className="gap-2">
-            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true" data-list-results>
-              {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
+            <span className="text-sm tabular-nums" data-list-results>
+              {resultCount}
             </span>
             <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
               /
@@ -364,31 +362,10 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-            <span className="hidden font-medium text-foreground sm:inline">Active:</span>
-            {query.trim().length > 0 && (
-              <RemovableFilter
-                onRemove={() => update({ q: '' })}
-                removeLabel={`Remove query filter: ${query.trim()}`}
-              >
-                Query: “{query.trim()}”
-              </RemovableFilter>
-            )}
-            {filter !== 'all' && (
-              <RemovableFilter
-                onRemove={() => update({ type: 'all' })}
-                removeLabel={`Remove type filter: ${filters.find((f) => f.key === filter)?.label}`}
-              >
-                Type: {filters.find((f) => f.key === filter)?.label}
-              </RemovableFilter>
-            )}
-            {category !== 'all' && (
-              <RemovableFilter
-                onRemove={() => update({ cat: 'all' })}
-                removeLabel={`Remove category filter: ${categoryLabels[category] ?? formatLabel(category)}`}
-              >
-                Category: {categoryLabels[category] ?? formatLabel(category)}
-              </RemovableFilter>
-            )}
+            <span className="hidden font-medium text-foreground sm:inline">Active filters:</span>
+            {query.trim() && <RemovableFilter label={`Search: “${query.trim()}”`} onRemove={() => removeFilter({ q: '' })} />}
+            {filter !== 'all' && <RemovableFilter label={`Type: ${typeLabels[filter][1]}`} onRemove={() => removeFilter({ type: 'all' })} />}
+            {category !== 'all' && <RemovableFilter label={`Category: ${categoryLabel(category)}`} onRemove={() => removeFilter({ cat: 'all' })} />}
             <Button
               type="button"
               variant="ghost"

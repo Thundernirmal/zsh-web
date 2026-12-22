@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useDelayedText } from '@/hooks/useDelayedText';
 import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { matchesTerms, searchTerms } from '@/lib/command-search';
@@ -144,6 +145,8 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
     })),
   ];
 
+  const tipCount = `${filteredTips.length} tip${filteredTips.length === 1 ? '' : 's'}`;
+  const spokenCount = useDelayedText(tipCount);
   const categoryLabel = categoryLabels[filter] ?? formatLabel(filter);
 
   const clearSearch = () => {
@@ -155,6 +158,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
     <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]" data-list-controls>
         <div className="min-w-0">
+          <p role="status" className="sr-only">{spokenCount}</p>
           <label htmlFor="tips-search" className="sr-only">
             Search tips
           </label>
@@ -174,8 +178,8 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               spellCheck={false}
             />
             <InputGroupAddon align="inline-end" className="gap-2">
-              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true" data-list-results>
-                {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
+              <span className="text-sm tabular-nums" data-list-results>
+                {tipCount}
               </span>
               <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
                 /

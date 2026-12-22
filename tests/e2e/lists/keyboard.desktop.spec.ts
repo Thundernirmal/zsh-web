@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { categoryLabels } from '../../../src/lib/categories';
 import { waitForDeepLinkedCommand, waitForSearchIsland } from '../helpers';
 
 test('desktop j/k and arrow keys move through command accordions and tip cards', async ({ page }) => {
@@ -6,33 +7,29 @@ test('desktop j/k and arrow keys move through command accordions and tip cards',
 	const focusedIndex = (locator: ReturnType<typeof page.locator>) =>
 		locator.evaluateAll((elements) => elements.indexOf(document.activeElement as HTMLElement));
 
-	// Commands: j/k walk the accordion triggers. Before hydration j is a no-op,
-	// so only the first press is retried; later presses move focus and run once.
+	// The arrow key enters the list from the search field, then j/k walk the rows.
 	await page.goto('/commands/');
 	const triggers = page.locator('[data-command] button[data-slot="accordion-trigger"]');
-	await expect.poll(async () => {
-		await page.keyboard.press('j');
-		return focusedIndex(triggers);
-	}).toBe(0);
+	await waitForSearchIsland(page);
+	await page.keyboard.press('ArrowDown');
+	await expect.poll(() => focusedIndex(triggers)).toBe(0);
 	await page.keyboard.press('j');
 	await expect.poll(() => focusedIndex(triggers)).toBe(1);
 	await page.keyboard.press('k');
 	await expect.poll(() => focusedIndex(triggers)).toBe(0);
 
-	// Tips: j/k enter the rows (roving tabindex); arrows walk them once a row has focus.
+	// Tips: the same keys walk the rows (roving tabindex).
 	await page.goto('/tips/');
 	const tips = page.locator('[role="listitem"][tabindex]');
-	await expect.poll(async () => {
-		await page.keyboard.press('j');
-		return focusedIndex(tips);
-	}).toBe(0);
+	await waitForSearchIsland(page);
+	await page.keyboard.press('ArrowDown');
+	await expect.poll(() => focusedIndex(tips)).toBe(0);
 	await page.keyboard.press('ArrowDown');
 	await expect.poll(() => focusedIndex(tips)).toBe(1);
 	await page.keyboard.press('ArrowUp');
 	await expect.poll(() => focusedIndex(tips)).toBe(0);
 
-	// k from outside the list wraps to the last row.
-	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+	// k on the first row wraps to the last row.
 	const tipCount = await tips.count();
 	await page.keyboard.press('k');
 	await expect.poll(() => focusedIndex(tips)).toBe(tipCount - 1);
@@ -45,10 +42,9 @@ test('arrow keys scroll the page unless a list row has focus', async ({ page }) 
 
 	for (const route of ['/commands/', '/tips/']) {
 		await page.goto(route);
-		await expect.poll(async () => {
-			await page.keyboard.press('j');
-			return page.evaluate(() => document.activeElement?.closest('[data-command], [role="listitem"]') !== null);
-		}).toBe(true);
+		await waitForSearchIsland(page);
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[data-command], [role="listitem"]') !== null)).toBe(true);
 		await page.evaluate(() => {
 			(document.activeElement as HTMLElement | null)?.blur();
 			window.scrollTo(0, 0);
@@ -90,17 +86,17 @@ test('desktop command and tip explorers support keyboard and extended-result wor
 	await page.goto('/tips/');
 	await waitForSearchIsland(page);
 	await expect(page.getByRole('listitem')).toHaveCount(24);
-	await page.getByRole('button', { name: /Show 24 More Tips/ }).click();
+	await page.getByRole('button', { name: /Show 24 more tips/ }).click();
 	await expect(page.getByRole('listitem')).toHaveCount(48);
 	const tipSearch = page.getByRole('searchbox');
 	await tipSearch.fill('definitely-no-matching-tip');
-	await expect(page.getByRole('heading', { name: 'No Tips Found' })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear Search' }).click();
+	await expect(page.getByRole('heading', { name: 'No tip matches' })).toBeVisible();
+	await page.getByRole('button', { name: 'Clear the search' }).click();
 	await expect(tipSearch).toBeFocused();
 	await expect(page).not.toHaveURL(/q=/);
 
 	await page.locator('[data-slot="select-trigger"]').click();
-	await page.getByRole('option', { name: /^Navigation \(/ }).click();
+	await page.getByRole('option', { name: new RegExp(`^${categoryLabels.navigation} \\(`) }).click();
 	await expect(page).toHaveURL(/cat=navigation/);
-	await expect(page.getByRole('listitem').first()).toContainText('Navigation');
+	await expect(page.getByRole('listitem').first()).toContainText(categoryLabels.navigation);
 });
