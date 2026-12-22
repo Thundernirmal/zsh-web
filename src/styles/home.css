@@ -22,14 +22,13 @@ main:has(> .home-opening) {
   overflow-wrap: anywhere;
 }
 
-/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width,
-   enlarged text included. */
+/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width, enlarged
+   text included. With more space between the letters, it wraps. */
 .home-offer h1 {
   margin-left: -0.05em;
-  font-size: min(18.6cqi, 5.5rem);
+  font-size: min(18cqi, 5.5rem);
   line-height: 1;
   letter-spacing: -0.035em;
-  white-space: nowrap;
 }
 
 .home-offer > p {
@@ -49,7 +48,7 @@ main:has(> .home-opening) {
   }
 
   .home-offer h1 {
-    font-size: min(18.6cqi, clamp(4.75rem, 6vw, 5.5rem));
+    font-size: min(18.4cqi, clamp(4.75rem, 6vw, 5.5rem));
   }
 
   .home-terminal,
@@ -94,7 +93,7 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .home-link:hover {
@@ -198,7 +197,7 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .command-index dt a:hover {
@@ -341,7 +340,7 @@ main:has(> .home-opening) {
   grid-area: 1 / 2;
   width: 1.25rem;
   color: var(--muted-foreground);
-  transition: rotate var(--motion-hover) ease;
+  transition: rotate var(--motion-base) ease;
 }
 
 .effects[open] summary svg {
@@ -456,7 +455,7 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .guide-list a:hover {
