@@ -681,3 +681,30 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(status).toBeVisible();
   expect(await height()).toBeGreaterThan(1);
 });
+
+test('search puts full words and headings first, and accepts other names', async ({ page }) => {
+  await page.goto('/docs/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  const titles = page.locator('.docs-search-result strong');
+  const top = async (query: string) => {
+    await input.fill(query);
+    await expect(titles.first()).toBeVisible();
+    return (await titles.allInnerTexts()).slice(0, 3);
+  };
+  // Until the index has records for the headings of level 4, "General helpers" is the section of ff and fkill.
+  for (const [query, section] of [['ff', /^(ff and ft|General helpers)$/], ['fkill', /^(fkill and fbr|General helpers)$/], ['ztheme', /^Theme discovery and session switching$/]] as const) {
+    expect(await top(query), query).toContainEqual(expect.stringMatching(section));
+  }
+  // "ls" is a word there, and only a part of "credentials".
+  await input.fill('ls');
+  await expect(titles.first()).toHaveText('File operations and viewing');
+  await expect(page.locator('.docs-search-result').first().locator('mark').first()).toHaveText('ls');
+  // The notation of a key name makes no difference.
+  const plus = await top('ctrl+r');
+  expect(plus[0]).toBe('Keybindings');
+  expect(await top('ctrl-r')).toEqual(plus);
+  await expect(page.locator('.docs-search-result mark').first()).toHaveText('Ctrl+R');
+  expect((await top('keyring'))[0]).toBe('Credential manager: cgm');
+  expect(await top('clipboard')).toContain('Working across machines');
+});

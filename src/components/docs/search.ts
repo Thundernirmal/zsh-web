@@ -1,8 +1,8 @@
 import { navigate } from 'astro:transitions/client';
 import { preserveRouterState, restoredEntry } from './history';
+import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
-interface Entry { title: string; topic?: string; url: string; text: string; lower: [string, string] }
-let catalog: Promise<Entry[]> | undefined;
+let catalog: Promise<IndexedEntry[]> | undefined;
 let failed = false;
 let loaded = false;
 let catalogUrl = '';
@@ -10,26 +10,7 @@ let lastHistoryWrite = 0;
 /** Nothing typed yet: worth announcing, not worth a line of the page. */
 const IDLE_STATUS = 'Search the full Guide.';
 
-const normalize = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 const resetCatalog = () => { catalog = undefined; failed = false; loaded = false; };
-// Wrap matched terms in <mark>. normalize() maps characters one-to-one, so
-// match offsets in the normalized text apply to the displayed text.
-const highlight = (target: Element, text: string, terms: string[]) => {
-  const lower = normalize(text);
-  let index = 0;
-  for (;;) {
-    let start = -1;
-    let length = 0;
-    for (const term of terms) {
-      const at = lower.indexOf(term, index);
-      if (at >= 0 && (start < 0 || at < start)) { start = at; length = term.length; }
-    }
-    if (start < 0) break;
-    target.append(text.slice(index, start), Object.assign(document.createElement('mark'), { textContent: text.slice(start, start + length) }));
-    index = start + length;
-  }
-  target.append(text.slice(index));
-};
 document.addEventListener('astro:before-preparation', () => { if (!loaded) resetCatalog(); });
 function load(url: string) {
   if (catalog) return catalog;
@@ -37,7 +18,7 @@ function load(url: string) {
   const timeout = setTimeout(() => controller.abort(), 10_000);
   const request = fetch(url, { signal: controller.signal }).then(async (response) => {
     if (!response.ok) throw new Error('Search unavailable');
-    const entries = (await response.json() as Entry[]).map((entry) => ({ ...entry, lower: [normalize(`${entry.topic ?? ''} ${entry.title}`), normalize(entry.text)] as [string, string] }));
+    const entries = (await response.json() as Entry[]).map(indexEntry);
     if (catalog === request) loaded = true;
     return entries;
   }).catch((error: unknown) => { if (catalog === request) failed = true; throw error; }).finally(() => clearTimeout(timeout));
@@ -131,28 +112,25 @@ function initSearch() {
     try {
       const entries = await load(root.dataset.indexUrl!);
       if (current !== version || !root.isConnected) return;
-      const terms = query.split(/\s+/);
-      const matches = entries.filter((entry) => terms.every((term) => (entry.lower[0].includes(term) || entry.lower[1].includes(term))));
-      matches.sort((a, b) => Number(b.lower[0].includes(query)) - Number(a.lower[0].includes(query)));
+      const matches = rank(entries, query);
       updateStatus(matches.length ? `${matches.length} section${matches.length === 1 ? '' : 's'} found` : 'No section found. Enter a command name or different words.');
-      for (const entry of matches) {
+      for (const { entry, needles, start: match } of matches) {
         const item = template.content.cloneNode(true) as DocumentFragment;
         const link = item.querySelector<HTMLAnchorElement>('a')!;
         link.href = entry.url;
-        highlight(item.querySelector('strong')!, entry.title, terms);
+        highlight(item.querySelector('strong')!, entry.title, needles);
         if (entry.topic) {
           const topic = document.createElement('small');
-          highlight(topic, entry.topic, terms);
+          highlight(topic, entry.topic, needles);
           link.prepend(topic);
         }
-        const match = terms.map((term) => entry.lower[1].indexOf(term)).find((index) => index >= 0) ?? 0;
         const offset = Math.max(0, match - 55);
         const start = offset ? entry.text.lastIndexOf(' ', offset) + 1 : 0;
         const limit = start + 160;
         const boundary = entry.text.indexOf(' ', limit);
         const end = boundary < 0 ? entry.text.length : boundary;
         const excerpt = entry.text.slice(start, end);
-        highlight(item.querySelector('span')!, `${start ? '…' : ''}${excerpt}${end < entry.text.length ? '…' : ''}`, terms);
+        highlight(item.querySelector('span')!, `${start ? '…' : ''}${excerpt}${end < entry.text.length ? '…' : ''}`, needles);
         results.append(item);
       }
       panel.hidden = !matches.length;
