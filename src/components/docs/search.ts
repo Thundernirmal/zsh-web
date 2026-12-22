@@ -10,7 +10,7 @@ let lastHistoryWrite = 0;
 const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
 let restoreEntry = navigationType === 'reload' || navigationType === 'back_forward';
 /** Nothing typed yet: worth announcing, not worth a line of the page. */
-const IDLE_STATUS = 'Search across the whole guide.';
+const IDLE_STATUS = 'Search the full Guide.';
 
 const normalize = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 const resetCatalog = () => { catalog = undefined; failed = false; loaded = false; };
@@ -126,19 +126,19 @@ function initSearch() {
     const current = ++version;
     const query = normalize(input.value.trim());
     clear.hidden = !query;
-    if (failed && query) { error.hidden = false; updateStatus('Search unavailable'); return; }
+    if (failed && query) { error.hidden = false; updateStatus('Search is not available'); return; }
     error.hidden = true;
     results.replaceChildren();
     panel.hidden = true;
     if (!query) { updateStatus(IDLE_STATUS); return; }
-    if (!catalog) updateStatus('Searching…');
+    if (!catalog) updateStatus('Search in progress…');
     try {
       const entries = await load(root.dataset.indexUrl!);
       if (current !== version || !root.isConnected) return;
       const terms = query.split(/\s+/);
       const matches = entries.filter((entry) => terms.every((term) => (entry.lower[0].includes(term) || entry.lower[1].includes(term))));
       matches.sort((a, b) => Number(b.lower[0].includes(query)) - Number(a.lower[0].includes(query)));
-      updateStatus(matches.length ? `${matches.length} matching section${matches.length === 1 ? '' : 's'}` : 'No matches. Try a command name or a different phrase.');
+      updateStatus(matches.length ? `${matches.length} section${matches.length === 1 ? '' : 's'} found` : 'No section found. Enter a command name or different words.');
       for (const entry of matches) {
         const item = template.content.cloneNode(true) as DocumentFragment;
         const link = item.querySelector<HTMLAnchorElement>('a')!;
@@ -162,7 +162,7 @@ function initSearch() {
       panel.hidden = !matches.length;
     } catch {
       if (current !== version || !root.isConnected) return;
-      updateStatus('Search unavailable');
+      updateStatus('Search is not available');
       error.hidden = false;
     }
   };

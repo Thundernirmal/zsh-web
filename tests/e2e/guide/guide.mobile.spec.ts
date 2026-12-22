@@ -35,8 +35,8 @@ test('phones reach a guide topic soon after the page title', async ({ page }) =>
 	await expect(page).toHaveURL(/#/);
 	// With a query the status has something to say, so it shows.
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await page.getByRole('searchbox', { name: 'Search docs' }).fill('brew');
-	await expect(status).toHaveText(/matching section/);
+	await page.getByRole('searchbox', { name: 'Search the Guide' }).fill('brew');
+	await expect(status).toHaveText(/sections? found/);
 	await expect.poll(async () => (await status.boundingBox())?.height ?? 0).toBeGreaterThan(10);
 });
 
@@ -50,7 +50,7 @@ test('the guide menu, search and copy controls are at least 44px high on phones'
 test('touch tablets keep 44px guide targets', async ({ page }) => {
 	await page.setViewportSize({ width: 820, height: 1180 });
 	await page.goto('/docs/finders/');
-	for (const control of [page.locator('.code-copy').first(), page.getByRole('link', { name: 'Back to the shell guide', exact: true })]) {
+	for (const control of [page.locator('.code-copy').first(), page.getByRole('link', { name: 'Back to the Guide', exact: true })]) {
 		expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 	}
 });

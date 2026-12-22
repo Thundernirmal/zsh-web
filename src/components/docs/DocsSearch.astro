@@ -6,31 +6,30 @@ const version = createHash('sha256').update(JSON.stringify(index)).digest('hex')
 ---
 
 <section class="docs-search" aria-label="Guide search" data-docs-search data-index-url={`/docs-search.json?v=${version}`}>
-  <label><span class="sr-only">Search docs</span>
-  <span class="docs-search-field">
+  <label class="docs-search-field">
     <SearchIcon className="size-4" aria-hidden="true" />
-    <input id="docs-search-input" type="search" name="q" placeholder="Search the guide…" autocomplete="off" aria-describedby="docs-search-status" disabled />
+    <input id="docs-search-input" type="search" name="q" aria-label="Search the Guide" placeholder="Search the Guide…" autocomplete="off" aria-describedby="docs-search-status" disabled />
     <kbd class="keyboard-hint" aria-hidden="true">/</kbd>
-  </span></label>
+  </label>
   <div class="docs-search-feedback">
     {/* Sits inside the field while search loads, so becoming ready moves nothing. Idle, only screen readers hear it. */}
-    <p id="docs-search-status" class="docs-search-loading" role="status" data-search-status>Guide search is loading. Browse the topics below.</p>
+    <p id="docs-search-status" class="docs-search-loading" role="status" data-search-status>The Guide search is not ready yet. You can select a topic.</p>
     <button type="button" data-search-clear hidden>Clear search</button>
     <a href={Astro.url.pathname} data-astro-reload data-search-reload hidden>Reload search</a>
   </div>
   <div data-search-panel hidden><ul aria-label="Guide search results" data-search-results></ul></div>
-  <div data-search-error hidden><p role="alert">Couldn’t load guide search. Browse the topics or try again.</p><button type="button" data-search-retry>Retry search</button></div>
+  <div data-search-error hidden><p role="alert">The Guide search did not load. Try again, or select a topic.</p><button type="button" data-search-retry>Retry search</button></div>
   <template data-search-template><li><a href="/docs/" class="docs-search-result"><strong></strong><span></span></a></li></template>
 </section>
 
-<noscript><style is:inline>[data-docs-search] { display: none; }</style><p>Guide search requires JavaScript. Browse the guide topics.</p></noscript>
+<noscript><style is:inline>[data-docs-search] { display: none; }</style><p>The Guide search must have JavaScript. Select a topic.</p></noscript>
 <script is:inline data-astro-rerun>
   {
     const root = document.querySelector('[data-docs-search]');
     setTimeout(() => {
       if (root?.isConnected && !root.dataset.ready) {
         const status = root.querySelector('[data-search-status]');
-        status.textContent = 'Couldn’t initialize guide search. Reload or browse the topics.';
+        status.textContent = 'The Guide search did not start. Reload the search, or select a topic.';
         status.className = '';
         const reload = root.querySelector('[data-search-reload]');
         reload.href = location.href;
