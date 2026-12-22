@@ -1,5 +1,5 @@
 .markdown-doc a {
-  @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+  @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden;
 }
 
 /* Text stops at 68 characters. A table can use the full column. */
@@ -69,7 +69,7 @@
 
 @media (hover: none) {
   .markdown-doc .heading-anchor {
-    @apply opacity-60;
+    @apply -my-3 size-11 opacity-60;
   }
 }
 
@@ -94,7 +94,8 @@
 }
 
 .markdown-doc pre {
-  @apply max-w-full overflow-x-auto rounded-lg border bg-terminal-background p-4 text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+  @apply max-w-full overflow-x-auto rounded-lg border p-4 text-sm leading-6 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring;
+  --ground: var(--terminal-background);
 }
 
 .markdown-doc pre code {

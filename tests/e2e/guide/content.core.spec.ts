@@ -80,3 +80,54 @@ test('inline code does not break in the middle of an option', async ({ page }) =
     }
   }
 });
+
+test('focus rings are complete on sidebar links, outline links and code blocks', async ({ page }) => {
+  await page.goto('/docs/commands/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const ring = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--ring)';
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  if (phone) for (const summary of await page.locator('.docs-sidebar summary').all()) await summary.click();
+  const style = (selector: string) => page.locator(selector).filter({ visible: true }).first().evaluate((element: HTMLElement) => {
+    // Script focus counts as keyboard focus only after a key.
+    element.focus({ preventScroll: true });
+    const computed = getComputedStyle(element);
+    return { visible: element.matches(':focus-visible'), shadow: computed.boxShadow, outline: computed.outlineStyle };
+  });
+  await page.keyboard.press('Tab');
+  for (const selector of ['.docs-topic-nav a', phone ? '.docs-outline a' : '.docs-topic-sections a', '.code-copy']) {
+    const { visible, shadow, outline } = await style(selector);
+    expect(visible, selector).toBe(true);
+    // Inside the item, so that the edge of a scrolling or clipped box cannot cut it.
+    expect(shadow, selector).toContain('inset');
+    expect(shadow, selector).toContain(ring);
+    expect(outline, selector).toBe('solid');
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  const code = page.locator('.markdown-doc pre[tabindex="0"]').first();
+  await code.focus();
+  expect(await code.evaluate((element) => { const computed = getComputedStyle(element); return [computed.outlineWidth, computed.outlineOffset, computed.outlineColor]; })).toEqual(['3px', '-3px', ring]);
+});
+
+test('forced colors show an outline on each focused Guide control', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Forced-colors emulation is supported by Chromium.');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/docs/packages/?q=nix');
+  await expect(page.locator('.docs-search-result').first()).toBeVisible();
+  await page.keyboard.press('Tab');
+  for (const selector of ['.docs-topic-nav a', '.docs-sidebar summary', '.docs-search-result', '[data-search-clear]', '.markdown-doc p a', '.heading-anchor', '.markdown-doc table[tabindex]', '.code-copy', '.docs-snapshot a', '.docs-pagination a']) {
+    const control = page.locator(selector).filter({ visible: true }).first();
+    if (!await control.count()) continue;
+    // Only the focused control has an outline.
+    await expect(control, selector).toHaveCSS('outline-style', 'none');
+    await control.focus();
+    const outline = await control.evaluate((element) => { const computed = getComputedStyle(element); return [computed.outlineStyle, computed.outlineColor]; });
+    expect(outline[0], selector).not.toBe('none');
+    expect(outline[1], selector).not.toBe('rgba(0, 0, 0, 0)');
+  }
+});
