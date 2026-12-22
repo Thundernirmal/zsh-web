@@ -15,11 +15,13 @@
   }
 
   html {
-    @apply scroll-smooth bg-background font-sans;
+    @apply bg-background font-sans;
     scrollbar-gutter: stable;
     /* Inherited by every scroller (page, docs sidebar, code blocks, tables), so scrollbars use
        the theme's own surfaces instead of the browser's default grays in either flavour. */
     scrollbar-color: var(--ctp-surface2) transparent;
+    /* Scrolls are instant, so Back, reload and links from other pages show no movement. A click on
+       a link to a place on the same page sets "smooth" for that click only (Header.astro). */
     scroll-padding-top: calc(var(--site-header-height, 5rem) + 1rem);
     -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 24%, transparent);
   }
@@ -72,6 +74,12 @@
 
   .site-header {
     padding-block-start: env(safe-area-inset-top);
+  }
+
+  /* The sticky header is always in view. Without this, focus on one of its controls scrolls the
+     page, because scroll-padding-top puts the header outside the area that focus must reach. */
+  .site-header :is(a, button) {
+    scroll-margin-top: calc(-1 * (var(--site-header-height, 5rem) + 1rem));
   }
 
   .site-header:has([data-line]:not(:empty))::after {
