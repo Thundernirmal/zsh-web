@@ -11,7 +11,7 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await expect(pipeAlias.getByRole('cell').nth(1)).toHaveText('| grep');
   await expect(pipeAlias.getByRole('cell').nth(2)).toHaveText('git log G fix');
   await page.goto('/docs/#maintenance-and-verification');
-  await expect(page.getByRole('heading', { name: 'Maintenance and Verification', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Maintenance and checks', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Required checks', level: 3, exact: true })).toBeVisible();
   // Phones drop the breadcrumb: the topic menu already leads back, and the topic starts sooner.
   const back = page.getByRole('link', { name: 'Back to the Guide', exact: true });
@@ -20,7 +20,7 @@ test('maintenance instructions have their own accessible guide page', async ({ p
     await page.locator('[data-docs-menu] summary').click();
     await page.locator('[data-docs-menu]').getByRole('link', { name: 'Overview', exact: true }).click();
   } else await back.click();
-  await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
 });
 
 test('custom docs share site chrome and support mobile topic navigation', async ({ page }) => {
@@ -42,9 +42,9 @@ test('custom docs share site chrome and support mobile topic navigation', async 
     await summary.press('Enter');
     await expect(menu).toHaveAttribute('open');
   }
-  await page.getByRole('navigation', { name: 'Guide navigation', exact: true }).getByRole('link', { name: /Nix Profiles and Pickers/ }).click();
-  await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
-  await expect(menu.locator('a[aria-current="page"]')).toContainText('Nix Profiles and Pickers');
+  await page.getByRole('navigation', { name: 'Guide navigation', exact: true }).getByRole('link', { name: /Nix profiles/ }).click();
+  await expect(page.getByRole('heading', { name: 'Nix profiles', level: 1 })).toBeVisible();
+  await expect(menu.locator('a[aria-current="page"]')).toContainText('Nix profiles');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.goto('/docs/#nix-profile-manager-npkg');
   await expect(page).toHaveURL(/\/docs\/nix\/#nix-profile-manager-npkg$/);
@@ -129,8 +129,8 @@ test('guide navigation has its final responsive state with JavaScript disabled',
       }
       await expect(navigation).toBeVisible();
       await expect(navigation.locator('[data-topic-link]')).toHaveCount(guideTopics.length + 1);
-      await navigation.getByRole('link', { name: /Nix Profiles and Pickers/ }).click();
-      await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
+      await navigation.getByRole('link', { name: /Nix profiles/ }).click();
+      await expect(page.getByRole('heading', { name: 'Nix profiles', level: 1 })).toBeVisible();
     } finally { await context.close(); }
   }
 });
@@ -310,8 +310,8 @@ test('the guide overview links to its pinned source and opens its topics', async
   await page.goto('/docs/');
   await expect(page.getByRole('link', { name: 'Open GUIDE.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
   await expect(page.getByRole('link', { name: 'README.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/README\.md$/);
-  await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and Requirements/ }).click();
-  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and requirements/ }).click();
+  await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
 });
 
 test('command links in the guide are protected from machine translation', async ({ page }) => {

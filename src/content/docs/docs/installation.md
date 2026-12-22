@@ -1,6 +1,6 @@
 ---
-title: "Installation and Requirements"
-description: "Set up your shell and check the tools it needs."
+title: "Installation and requirements"
+description: "Install the configuration and the tools that it uses."
 ---
 
 ## Setup and scope

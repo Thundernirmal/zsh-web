@@ -68,7 +68,7 @@ test('homepage introduction gives the type and the platform in spaced sentences'
 	await page.goto('/');
 	const intro = page.locator('#home-page-header p');
 	await expect(intro).toHaveText(
-		'A Zsh configuration for GNU/Linux that you can install. Find its commands, tips and workflows here. The source is in the Thundernirmal/zsh (opens in a new tab) repository.',
+		'A Zsh configuration for GNU/Linux that you can install. Find its commands and tips here, and read the Guide. The source is in the Thundernirmal/zsh (opens in a new tab) repository.',
 	);
 	await expect(intro.getByRole('link', { name: 'Thundernirmal/zsh (opens in a new tab)' })).toHaveAttribute(
 		'href',

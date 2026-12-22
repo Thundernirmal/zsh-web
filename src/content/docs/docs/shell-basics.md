@@ -1,6 +1,6 @@
 ---
-title: "Shell Basics"
-description: "History, completion, aliases, and everyday shortcuts."
+title: "Shell basics"
+description: "The history, the completion and the aliases."
 ---
 
 ## Shell options and history

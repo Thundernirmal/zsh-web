@@ -1,6 +1,6 @@
 ---
-title: "Themes and Terminal Output"
-description: "Choose colors, glyphs, and finder layouts."
+title: "Themes and output"
+description: "Select colors, glyphs and picker layouts."
 ---
 
 ## Terminal output modes

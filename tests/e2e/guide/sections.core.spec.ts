@@ -116,12 +116,12 @@ test('the outline shows the section at the top of the page', async ({ page }) =>
   await expect(current).toHaveText('ports and myip');
 });
 
-test('each Guide page links to Get Started and Troubleshooting', async ({ page }) => {
+test('each Guide page links to Get started and Troubleshooting', async ({ page }) => {
   for (const route of ['/docs/', '/docs/nix/']) {
     await page.goto(route);
     if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[data-docs-menu] summary').click();
     const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
-    await expect(navigation.getByRole('link', { name: 'Get Started', exact: true })).toHaveAttribute('href', '/get-started/');
+    await expect(navigation.getByRole('link', { name: 'Get started', exact: true })).toHaveAttribute('href', '/get-started/');
     await expect(navigation.getByRole('link', { name: 'Troubleshooting', exact: true })).toHaveAttribute('href', '/troubleshooting/');
   }
   // On the overview, both links come before the text that names the README on GitHub.

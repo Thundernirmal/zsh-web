@@ -1,6 +1,6 @@
 ---
-title: "Nix Profiles and Pickers"
-description: "Manage profiles, select packages, and compare outputs."
+title: "Nix profiles"
+description: "Change profiles, select packages and compare outputs with npkg."
 ---
 
 ## Nix profile manager: npkg

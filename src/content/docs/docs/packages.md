@@ -1,6 +1,6 @@
 ---
-title: "Package Workflows"
-description: "Check, search, upgrade, and clean with upkg."
+title: "Packages"
+description: "Search, upgrade and clean packages with upkg."
 ---
 
 ## Package manager: upkg

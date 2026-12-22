@@ -1,6 +1,6 @@
 ---
 title: "Credentials"
-description: "Store and load shell credentials with cgm."
+description: "Store credentials, and load them into a shell with cgm."
 ---
 
 ## Credential manager: cgm

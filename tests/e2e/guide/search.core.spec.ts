@@ -13,7 +13,7 @@ test('inline docs search loads on demand, clears, and links to topic content', a
   await input.fill('fakeroot');
   await expect(page).toHaveURL(/\?q=fakeroot$/);
   const results = page.getByRole('list', { name: 'Guide search results', exact: true });
-  const installation = results.getByRole('link', { name: /^Installation and Requirements/ });
+  const installation = results.getByRole('link', { name: /^Installation and requirements/ });
   await expect(installation).toBeVisible();
   expect(indexRequests).toHaveLength(1);
   await input.press('Escape');
@@ -30,13 +30,13 @@ test('inline docs search loads on demand, clears, and links to topic content', a
   expect(indexRequests).toHaveLength(1);
   await installation.click();
   await expect(page).toHaveURL(/\/docs\/installation\//);
-  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
   await page.goBack();
   await expect(input).toHaveValue('fakeroot');
   await expect(installation).toBeVisible();
   expect(indexRequests).toHaveLength(1);
   await page.goForward();
-  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
   await expect(input).toHaveValue('');
 });
 
@@ -212,7 +212,7 @@ test('failed search stays failed while typing until Retry or topic navigation', 
   await expect(retry).toBeVisible();
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.fulfill({ json: [{ title: 'Recovered index', url: '/docs/nix/', text: 'fakeroot' }] }); });
   await page.getByRole('navigation', { name: 'Guide pagination' }).getByRole('link').last().click();
-  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
   await expect(input).toBeEnabled();
   await input.fill('fakeroot');
   await expect(page.getByRole('link', { name: /^Recovered index/ })).toBeVisible();
@@ -235,15 +235,15 @@ for (const arrival of ['deep link', 'native fragment']) {
       return box.top >= Math.max(0, header.bottom) && box.top < innerHeight;
     })).toBe(true);
     await page.getByRole('navigation', { name: 'Guide pagination' }).getByRole('link').last().click();
-    await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/docs\/\?keep=1#explore-the-guide$/);
-    await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
     await expect(page.locator('#explore-the-guide')).toBeAttached();
     await page.goForward();
-    await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
   });
 }
 
@@ -322,7 +322,7 @@ test('a late rejected index request cannot disable search on the next topic', as
   await input.fill('old query');
   await expect.poll(() => Boolean(abortOld)).toBe(true);
   await page.getByRole('navigation', { name: 'Guide pagination' }).getByRole('link').last().click();
-  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
   await expect(input).toBeEnabled();
   await abortOld!();
   await input.fill('fresh query');
@@ -384,7 +384,7 @@ test('a changed index version refreshes the cache after topic navigation', async
   });
   await page.goto('/docs/?q=oldterm');
   await page.getByRole('link', { name: /^Original index/ }).click();
-  await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nix profiles', level: 1 })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).fill('newterm');
   await expect(page.getByRole('link', { name: /^Updated index/ })).toBeVisible();
   expect(requests).toHaveLength(2);
@@ -429,7 +429,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   expect(new URL(page.url()).searchParams.get('q')).toBe('nix profiles');
   release();
   await back;
-  await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nix profiles', level: 1 })).toBeVisible();
   await expect(input).toHaveValue('nix profiles');
   await expect.poll(() => page.evaluate(() => history.state?.index)).toBe(state.index);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
@@ -538,7 +538,7 @@ test('guide search results open the matching section, labelled with its topic', 
   await expect(input).toBeEnabled();
   await input.fill('fakeroot');
   const result = page.getByRole('list', { name: 'Guide search results', exact: true }).getByRole('link').first();
-  await expect(result.locator('small')).toHaveText('Installation and Requirements');
+  await expect(result.locator('small')).toHaveText('Installation and requirements');
   const href = await result.getAttribute('href');
   expect(href).toMatch(/^\/docs\/installation\/#[a-z0-9-]+$/);
   const section = await result.locator('strong').innerText();

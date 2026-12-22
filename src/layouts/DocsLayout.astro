@@ -59,7 +59,7 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 4)
       </div>}
       <DocsSearch />
 
-      {overview && <p class="docs-start">Is this configuration new to you? Start with <a class="text-link" href="/get-started/">Get Started</a>. If you have a problem, go to <a class="text-link" href="/troubleshooting/">Troubleshooting</a>.</p>}
+      {overview && <p class="docs-start">Is this configuration new to you? Start with <a class="text-link" href="/get-started/">Get started</a>. If you have a problem, go to <a class="text-link" href="/troubleshooting/">Troubleshooting</a>.</p>}
       <article class="markdown-doc" aria-label={title}><slot /></article>
 
       {overview && <section class="docs-topics" aria-labelledby="explore-the-guide">

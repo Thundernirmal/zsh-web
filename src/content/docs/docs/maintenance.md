@@ -1,6 +1,6 @@
 ---
-title: "Maintenance and Verification"
-description: "Explore the modules and verify changes to the config."
+title: "Maintenance and checks"
+description: "Find the modules, and check your changes to the configuration."
 ---
 
 ## Module layout

@@ -1,6 +1,6 @@
 ---
-title: "Navigation and Finders"
-description: "Move between directories and make the most of fzf."
+title: "Navigation and pickers"
+description: "Go to a directory, and use the fzf pickers."
 ---
 
 ## Zoxide and fzf

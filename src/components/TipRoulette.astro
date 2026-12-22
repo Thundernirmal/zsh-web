@@ -207,7 +207,7 @@ const copyNoun = tip.copy ? 'command' : 'tip';
 			// A disabled button loses the focus, so this one stays enabled and ignores the press.
 			if (action.hasAttribute('aria-disabled')) return;
 			action.setAttribute('aria-disabled', 'true');
-			actionLabel.textContent = 'Loading…';
+			actionLabel.textContent = 'Wait…';
 
 			try {
 				const tips = await loadTips();

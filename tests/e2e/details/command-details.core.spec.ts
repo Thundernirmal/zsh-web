@@ -58,8 +58,8 @@ test('reference text reflows at 200% sizing and a 320px viewport', async ({ page
 test('command pages link to the guide sections that mention them', async ({ page }) => {
 	await page.goto('/commands/upkg/');
 	const mentions = page.getByRole('region', { name: 'In the Guide' });
-	await expect(mentions.getByRole('link', { name: 'Package Workflows', exact: true })).toHaveAttribute('href', '/docs/packages/');
-	const detection = mentions.getByRole('list', { name: 'Package Workflows sections' }).getByRole('link', { name: 'Detection', exact: true });
+	await expect(mentions.getByRole('link', { name: 'Packages', exact: true })).toHaveAttribute('href', '/docs/packages/');
+	const detection = mentions.getByRole('list', { name: 'Packages sections' }).getByRole('link', { name: 'Detection', exact: true });
 	await expect(detection).toHaveAttribute('href', '/docs/packages/#detection');
 	await detection.click();
 	await expect(page).toHaveURL(/\/docs\/packages\/#detection$/);

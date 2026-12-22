@@ -1,6 +1,6 @@
 ---
-title: "Gotchas and Safety"
-description: "Understand the boundaries before changing shell state."
+title: "Limits and safety"
+description: "Read these limits before a command changes your shell."
 ---
 
 ## Gotchas and safety boundaries

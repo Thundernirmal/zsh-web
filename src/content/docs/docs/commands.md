@@ -1,6 +1,6 @@
 ---
-title: "Command Discovery and Helpers"
-description: "Find commands and learn the helpers behind them."
+title: "Find and use commands"
+description: "Find a command, and read what each command does."
 ---
 
 ## Command discovery
