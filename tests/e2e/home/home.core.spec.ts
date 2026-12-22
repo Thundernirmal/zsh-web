@@ -9,11 +9,12 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 			body: JSON.stringify([
 				{
 					text: 'Run croot to enter the Git repository root',
-                    commandId: 'command-croot',
-                    commandName: 'croot',
 					category: 'navigation',
-					source: 'globals',
+					source: 'Globals',
 					availability: 'Always available',
+					name: 'croot',
+					href: '/commands/croot/',
+					copy: 'croot',
 				},
 			]),
 		});
@@ -26,7 +27,7 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	expect(requests).toEqual([]);
 	const category = page.locator('[data-tip-category]');
 	// The card opens on a real catalogue tip with its real badges, not placeholders.
-	await expect(page.locator('[data-tip-text]')).not.toHaveText(/Choose Show Random Tip/);
+	await expect(page.locator('[data-tip-text]')).not.toBeEmpty();
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', /\S/);
 	await expect(category.locator('[data-tip-category-label]')).not.toBeEmpty();
@@ -34,10 +35,10 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	const card = page.locator('[data-tip-roulette]');
 	const initialHeight = (await card.boundingBox())?.height;
 	const initialText = await page.locator('[data-tip-text]').textContent();
-	await page.getByRole('button', { name: 'Show Random Tip' }).click();
+	await page.getByRole('button', { name: 'Show random tip' }).click();
 	await expect.poll(() => requests.length).toBe(1);
 	await expect(page.locator('[data-tip-text]')).not.toHaveText(initialText ?? '');
-	await expect(page.locator('[data-tip-reference]')).toHaveCount(0);
+	await expect(page.locator('[data-tip-text]').getByRole('link')).toHaveText('croot');
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', 'navigation');
 	// Space for the longest tip and availability note is reserved, so the swap causes no layout shift.
@@ -60,7 +61,7 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 		};
 	});
 	expect(categoryLayout).toEqual({ display: 'flex', labelInsideBadge: true });
-	await expect(page.getByRole('button', { name: 'Show Random Tip' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Show random tip' })).toBeEnabled();
 });
 
 test('homepage introduction gives the type and the platform in spaced sentences', async ({ page }) => {
