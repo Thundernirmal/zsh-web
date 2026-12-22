@@ -692,9 +692,9 @@ test('search puts full words and headings first, and accepts other names', async
     await expect(titles.first()).toBeVisible();
     return (await titles.allInnerTexts()).slice(0, 3);
   };
-  // Until the index has records for the headings of level 4, "General helpers" is the section of ff and fkill.
-  for (const [query, section] of [['ff', /^(ff and ft|General helpers)$/], ['fkill', /^(fkill and fbr|General helpers)$/], ['ztheme', /^Theme discovery and session switching$/]] as const) {
-    expect(await top(query), query).toContainEqual(expect.stringMatching(section));
+  // The section that explains a command is the first result, also when it has a heading of level 4.
+  for (const [query, section] of [['ff', 'ff and ft'], ['fkill', 'fkill and fbr'], ['ztheme', 'Theme discovery and session switching']] as const) {
+    expect((await top(query))[0], query).toBe(section);
   }
   // "ls" is a word there, and only a part of "credentials".
   await input.fill('ls');
