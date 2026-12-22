@@ -171,3 +171,18 @@ test('command names on a command page are protected from machine translation', a
 	await expect(aliases.first()).toBeAttached();
 	expect(await aliases.evaluateAll((elements) => elements.every((element) => element.closest('[translate="no"]')))).toBe(true);
 });
+
+test('an argument keeps its color when it contains a space', async ({ page }) => {
+	const color = (text: string) => page.locator('main pre span:not(:has(span))', { hasText: text }).filter({ visible: true }).first()
+		.evaluate((element) => getComputedStyle(element).color);
+	await page.goto('/commands/npkg/');
+	const argument = await color('[args]');
+	expect(await color('[pkg ...]')).toBe(argument);
+	expect(argument).not.toBe(await page.locator('main pre').first().evaluate((element) => getComputedStyle(element).color));
+
+	// A long group wraps between its words. No option breaks after its hyphens.
+	await page.goto('/commands/zwork/');
+	expect(await color('[query')).toBe(argument);
+	const option = page.locator('main pre span:not(:has(span))', { hasText: '--pick' }).first();
+	expect(await option.evaluate((element) => element.getClientRects().length)).toBe(1);
+});
