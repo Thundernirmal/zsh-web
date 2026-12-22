@@ -18,6 +18,15 @@ export function commandHref(command: Pick<ShellCommand, 'id'>) {
 }
 
 /**
+ * The name that a user can type. An action has an ID such as `cgm-check`, which
+ * is not a command, so its label is the start of its usage: `cgm check`.
+ */
+export function commandLabel(command: Pick<ShellCommand, 'name' | 'type' | 'usage'>) {
+  if (command.type !== 'action') return command.name;
+  return command.usage?.match(/^[a-z][\w-]*(?: [a-z][\w-]*)*(?= |$)/)?.[0] ?? command.name;
+}
+
+/**
  * The source badge for a tip, or undefined when it would only repeat the
  * category label (e.g. "Git" beside "Git") or the command the tip links to.
  */
