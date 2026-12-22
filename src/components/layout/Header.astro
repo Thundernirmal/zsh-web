@@ -28,9 +28,7 @@ const links = [
 			class:list={['site-brand hidden sm:inline-flex', isHome && 'site-brand-scroll']}
 			data-scroll-brand={isHome ? '' : undefined}
 			data-visible={isHome ? 'false' : undefined}
-			aria-hidden={isHome ? 'true' : undefined}
-			tabindex={isHome ? -1 : undefined}
-			aria-label="Nirmal's Shell, home"
+			aria-label="~/shell, home page"
 			translate="no"
 		>
 			<span class="text-primary">~/</span>shell
@@ -81,6 +79,7 @@ const links = [
 	let brandObserver: IntersectionObserver | undefined;
 	let cleanUpHeaderHeight: (() => void) | undefined;
 
+	// The hidden brand has visibility: hidden, so it gets no focus and assistive technology ignores it.
 	const setupScrollBrand = () => {
 		brandObserver?.disconnect();
 
@@ -93,14 +92,6 @@ const links = [
 		const setBrandVisible = (visible: boolean) => {
 			brand.dataset.visible = String(visible);
 			navigation.dataset.brandVisible = String(visible);
-
-			if (visible) {
-				brand.removeAttribute('aria-hidden');
-				brand.removeAttribute('tabindex');
-			} else {
-				brand.setAttribute('aria-hidden', 'true');
-				brand.tabIndex = -1;
-			}
 		};
 
 		brandObserver = new IntersectionObserver(

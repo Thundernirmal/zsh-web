@@ -35,17 +35,6 @@ function applyTheme(theme: Theme, doc: Document = document): void {
   }
 }
 
-// On phones the view-transition snapshot covers the large viewport, including the strip
-// under the collapsible URL bar, so innerHeight alone can leave a corner that snaps over.
-function snapshotSize(): { width: number; height: number } {
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100lvh;visibility:hidden;pointer-events:none';
-  document.body.append(probe);
-  const { width, height } = probe.getBoundingClientRect();
-  probe.remove();
-  return { width: Math.max(width, innerWidth), height: Math.max(height, innerHeight) };
-}
-
 let activeTransition: ViewTransition | undefined;
 let requestedTheme: Theme | undefined;
 
@@ -85,10 +74,8 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   }
 
   const rect = (origin ?? document.querySelector('[data-theme-toggle]'))?.getBoundingClientRect();
-  const { width, height } = snapshotSize();
-  const x = rect ? rect.left + rect.width / 2 : width / 2;
+  const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
   const y = rect ? rect.top + rect.height / 2 : 0;
-  const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
   // Named page regions would otherwise cross-fade on their own instead of joining the reveal.
   root.classList.add('theme-switching');
   activeTransition?.skipTransition();
@@ -97,9 +84,11 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   transition.ready.then(() => {
     if (activeTransition !== transition) return;
     root.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      // 142% of the reference radius is the diagonal of the snapshot, so the circle covers all of it,
+      // also the area under the URL bar of a phone.
+      { clipPath: [`circle(0% at ${x}px ${y}px)`, `circle(142% at ${x}px ${y}px)`] },
       {
-        duration: Math.min(650, Math.max(350, 220 + radius * 0.2)),
+        duration: Math.min(650, 220 + Math.hypot(innerWidth, innerHeight) * 0.2),
         // Ease-out sine: moving from the first frame and slowing evenly.
         easing: 'cubic-bezier(0.61, 1, 0.88, 1)',
         pseudoElement: '::view-transition-new(root)',
@@ -113,12 +102,7 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   });
 }
 
-let initialized = false;
-
 export function initTheme(): void {
-  if (initialized) return;
-  initialized = true;
-
   applyTheme(currentTheme());
 
   // ClientRouter copies the incoming page's <html> attributes, which carry no theme.

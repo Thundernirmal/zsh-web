@@ -30,12 +30,8 @@ function readUnderline(): Geometry | undefined {
 
 let previous: Geometry | undefined;
 let transitionReady: Promise<unknown> | undefined;
-let initialized = false;
 
 export function initNavUnderline(): void {
-	if (initialized) return;
-	initialized = true;
-
 	// Read mid-slide too: a rapid second navigation starts from wherever the line is drawn now.
 	document.addEventListener('astro:before-swap', (event) => {
 		previous = readUnderline();

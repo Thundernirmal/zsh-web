@@ -27,19 +27,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-terminal-background: var(--terminal-background);
   --color-terminal-toolbar: var(--terminal-toolbar);
   --color-category-navigation: var(--category-navigation);
@@ -283,21 +270,8 @@
   --border: var(--rule);
   --input: var(--rule-strong);
   --ring: var(--tone-mauve);
-  --chart-1: var(--tone-blue);
-  --chart-2: var(--tone-peach);
-  --chart-3: var(--tone-green);
-  --chart-4: var(--tone-pink);
-  --chart-5: var(--tone-mauve);
   /* nirmalkatariya.com is built from square edges and hairline rules. */
   --radius: 0rem;
-  --sidebar: var(--ctp-mantle);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--tone-mauve);
-  --sidebar-primary-foreground: var(--on-accent);
-  --sidebar-accent: var(--surface-muted);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--rule);
-  --sidebar-ring: var(--tone-mauve);
 
   /* Named domain accents */
   --category-navigation: var(--tone-blue);
