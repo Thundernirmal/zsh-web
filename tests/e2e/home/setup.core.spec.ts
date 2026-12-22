@@ -16,10 +16,10 @@ test('setup and troubleshooting are reachable from the homepage', async ({ page 
 test('homepage actions and guide content follow the site motion preference', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.goto('/');
-	const homeAction = page.locator('main').getByRole('link', { name: 'Get Started', exact: true });
+	const homeAction = page.locator('main').getByRole('link', { name: 'Get started', exact: true });
 	await expect(homeAction).toHaveAttribute('href', '/get-started/');
-	await expect(page.locator('main').getByRole('link', { name: 'Browse Commands', exact: true })).toHaveCount(0);
-	expect(await homeAction.locator('..').evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
+	await expect(page.locator('main').getByRole('link', { name: 'Browse commands', exact: true })).toHaveCount(0);
+	expect(await page.locator('#home-page-header').evaluate((element) => getComputedStyle(element).animationName)).not.toBe('none');
 
 	await page.goto('/get-started/');
 	const guideContent = page.locator('main > .steps');

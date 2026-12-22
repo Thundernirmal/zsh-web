@@ -63,11 +63,11 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	await expect(page.getByRole('button', { name: 'Show Random Tip' })).toBeEnabled();
 });
 
-test('homepage introduction reads as one spaced sentence', async ({ page }) => {
+test('homepage introduction gives the type and the platform in spaced sentences', async ({ page }) => {
 	await page.goto('/');
 	const intro = page.locator('#home-page-header p');
 	await expect(intro).toHaveText(
-		'A living guide to aliases, functions, tips, and workflows, extracted directly from the Thundernirmal/zsh (opens in a new tab) repository.',
+		'A Zsh configuration for GNU/Linux that you can install. Find its commands, tips and workflows here. The source is in the Thundernirmal/zsh (opens in a new tab) repository.',
 	);
 	await expect(intro.getByRole('link', { name: 'Thundernirmal/zsh (opens in a new tab)' })).toHaveAttribute(
 		'href',
@@ -79,7 +79,7 @@ test('the committed shell guide is reachable from the homepage', async ({ page }
 	// The entrance animation makes Playwright scroll again, and smooth scrolling then moves the link during the click.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
-	const docsAction = page.locator('main').getByRole('link', { name: 'Read Docs', exact: true });
+	const docsAction = page.locator('main').getByRole('link', { name: 'Read the Guide', exact: true });
 	await expect(docsAction).toHaveAttribute('href', '/docs/');
 	await docsAction.click();
 	await expectRoute(page, '/docs/');
@@ -98,7 +98,7 @@ test('home search opens the command reference with the query applied', async ({ 
 
 test('what commands change stays folded until it is opened from the keyboard', async ({ page }) => {
 	await page.goto('/');
-	const section = page.getByRole('region', { name: 'What they change' });
+	const section = page.getByRole('region', { name: 'What the commands change' });
 	const names = section.locator('.effect-names').first();
 	await expect(section.getByText(/^\d+ of \d+ commands only read/)).toBeVisible();
 	await expect(names).toBeHidden();
