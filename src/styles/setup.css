@@ -18,3 +18,9 @@
     column-gap: 2.5rem;
   }
 }
+
+/* The script in the page head sets the theme before the first paint. Without it, the copy buttons, the
+   random tip button and the shortcut hint have no effect, so they are not visible. */
+:root:not([data-theme]) :is([data-copy-button], [data-tip-action], .keyboard-hint) {
+  display: none !important;
+}
