@@ -16,7 +16,6 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup } from '@/components/ui/item';
 import { Kbd } from '@/components/ui/kbd';
 import {
   Select,
@@ -255,39 +254,28 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
         </Empty>
       ) : (
         <>
-          <ItemGroup ref={listRef} className="gap-0 border-y" data-list-results>
+          <div ref={listRef} role="list" className="border-y" data-list-results>
             {visibleTips.map((tip) => {
               const sourceLabel = tipSourceLabel(tip, categoryLabels[tip.category] ?? formatLabel(tip.category));
               return (
-              <Item
-                key={`${tip.category}:${tip.text}`}
-                role="listitem"
-                tabIndex={-1}
-                // One grid for the whole row, so the copy button can follow the tip on wide screens and join the badges on phones.
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-3 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <ItemContent className="contents">
-                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-[1.0625rem] sm:leading-7">
-                    <TipText tip={tip} query={query} />
-                  </ItemDescription>
-                  {tip.availability && (
-                    <p className="col-span-2 text-pretty leading-6 text-muted-foreground sm:col-span-3 sm:row-start-2">{highlightText(tip.availability, query)}</p>
-                  )}
-                </ItemContent>
-                <ItemActions className="min-h-7 min-w-0 self-center sm:self-start flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
+              <div key={`${tip.category}:${tip.text}`} role="listitem" tabIndex={-1} className="tip-row">
+                <p className="tip-row-text">
+                  <TipText tip={tip} query={query} />
+                </p>
+                {tip.availability && <p className="tip-row-note">{highlightText(tip.availability, query)}</p>}
+                <div className="tip-row-meta">
                   <CategoryBadge category={tip.category} />
                   {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
-                </ItemActions>
+                </div>
                 {hydrated && tip.example && tip.exampleCopyable && (
-                  // The 44px phone target overlaps the row's own padding instead of making the row taller.
-                  <span className="-my-2 flex sm:col-start-2 sm:row-start-1 sm:my-0">
+                  <span className="tip-row-copy">
                     <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
                   </span>
                 )}
-              </Item>
+              </div>
               );
             })}
-          </ItemGroup>
+          </div>
           {visibleTips.length < filteredTips.length && (
             <div className="flex justify-center pt-4">
               <Button

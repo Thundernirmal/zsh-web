@@ -8,7 +8,7 @@ test('tip copy buttons sit beside the tip they copy', async ({ page }) => {
 	const tip = page.getByRole('listitem').filter({ hasText: 'Run croot to go to the root' });
 	const copy = tip.getByRole('button', { name: 'Copy command: croot' });
 	await expect(copy).toBeVisible();
-	const [text, button] = await Promise.all([tip.locator('[data-slot="item-description"]').boundingBox(), copy.boundingBox()]);
+	const [text, button] = await Promise.all([tip.locator('.tip-row-text').boundingBox(), copy.boundingBox()]);
 	const gap = (button?.x ?? 0) - ((text?.x ?? 0) + (text?.width ?? 0));
 	expect(gap).toBeGreaterThanOrEqual(0);
 	expect(gap).toBeLessThanOrEqual(16);

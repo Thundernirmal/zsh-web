@@ -277,7 +277,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 value={item.key}
                 disabled={item.count === 0 && filter !== item.key}
                 aria-label={`${item.label}, ${item.count} ${item.count === 1 ? 'result' : 'results'}`}
-                className="h-9 w-auto items-center justify-center gap-1.5 px-3.5"
+                className="h-11 w-auto items-center justify-center gap-1.5 px-3.5 aria-pressed:border-primary aria-pressed:shadow-[inset_0_-2px_0_var(--primary)] pointer-fine:h-9"
                 data-command-filter={item.key}
               >
                 <span data-filter-label>{item.label}</span>
@@ -326,7 +326,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               items={categorySelectItems}
             >
               <SelectTrigger
-                className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9 text-xs sm:text-sm"
+                className="w-full data-[size=default]:h-11 sm:pointer-fine:data-[size=default]:h-9 text-xs sm:text-sm"
                 aria-label="Filter commands by category"
               >
                 <CategoryIcon category={category} className="text-muted-foreground size-3.5" />
@@ -389,7 +389,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               variant="ghost"
               size="xs"
               onClick={clearSearch}
-              className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground sm:h-6 sm:px-2"
+              className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground sm:pointer-fine:h-6 sm:pointer-fine:px-2"
             >
               Reset all
             </Button>
@@ -424,7 +424,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 <Button
                   type="button"
                   variant="link"
-                  className="h-auto min-h-11 p-0 text-sm sm:min-h-0"
+                  className="h-auto min-h-11 p-0 text-sm sm:pointer-fine:min-h-0"
                   onClick={() => {
                     update({ q: suggestion });
                     searchRef.current?.focus();
@@ -483,7 +483,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 {/* Detail bodies mount on expand: keeps the static HTML and DOM
                     budget flat regardless of catalogue size. */}
                 {expanded.includes(commandId(command)) && (
-                  <AccordionContent className="grid gap-4 pb-8 lg:max-w-5xl lg:pl-[15.5rem]">
+                  <AccordionContent className="grid gap-4 pt-2 pb-8 lg:max-w-5xl lg:pl-[15.5rem]">
                     <CommandDetails command={command} query={query} />
                   </AccordionContent>
                 )}
