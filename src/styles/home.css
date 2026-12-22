@@ -100,12 +100,15 @@ main:has(> .home-opening) {
   text-decoration-color: currentColor;
 }
 
+/* An outline, because forced colors remove a ring that is a shadow. */
 .home-link:focus-visible,
 .command-index a:focus-visible,
 .guide-list a:focus-visible,
+.effects :is(summary, a):focus-visible,
+.home-search:has(input:focus-visible),
 .home-search button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .home-section {
@@ -134,11 +137,6 @@ main:has(> .home-opening) {
   align-items: center;
   width: min(100%, 27rem);
   border: 1px solid var(--input);
-}
-
-.home-search:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 1px var(--ring);
 }
 
 .home-search svg {
@@ -327,11 +325,6 @@ main:has(> .home-opening) {
 
 .effects summary::-webkit-details-marker {
   display: none;
-}
-
-.effects summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
 }
 
 .effects summary:hover .effect-claim {
