@@ -109,6 +109,8 @@ export function initTheme(): void {
   // ClientRouter copies the incoming page's <html> attributes, which carry no theme.
   document.addEventListener('astro:before-swap', (event) => {
     pageTransition = event.viewTransition;
+    // A skipped transition rejects this promise, and the browser then reports an error.
+    pageTransition.ready?.catch(() => {});
     applyTheme(requestedTheme ?? currentTheme(), event.newDocument);
   });
 
