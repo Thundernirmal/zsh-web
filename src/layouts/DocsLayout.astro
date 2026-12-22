@@ -22,7 +22,7 @@ if (position < 0) throw new Error(`Unknown guide topic: ${slug}. Register it in 
 const previous = guidePages[position - 1];
 const next = guidePages[position + 1];
 const destinationTitles = new Map(guidePages.map((page) => [guideUrl(page.slug), page.title]));
-const outline = overview ? [] : headings.filter((heading) => heading.depth <= 3);
+const outline = overview ? [] : headings.filter((heading) => heading.depth <= 4);
 ---
 
 <Layout title={title} description={description}>
@@ -46,9 +46,9 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 3)
         <DocsTopicNav slug={slug} />
       </details>
       {outline.length > 0 && <details class="docs-outline">
-        <summary>On This Page<ChevronDownIcon className="docs-menu-chevron size-4" aria-hidden="true" /></summary>
-        <nav aria-label="On This Page">
-          {outline.map((heading) => <a href={`#${heading.slug}`} class:list={{ 'docs-outline-nested': heading.depth > 2 }}>{heading.text}</a>)}
+        <summary>On this page<ChevronDownIcon className="docs-menu-chevron size-4" aria-hidden="true" /></summary>
+        <nav aria-label="On this page">
+          {outline.map((heading) => <a href={`#${heading.slug}`} data-depth={heading.depth}>{heading.text}</a>)}
         </nav>
       </details>}
     </aside>

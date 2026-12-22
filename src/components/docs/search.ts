@@ -1,5 +1,5 @@
 import { navigate } from 'astro:transitions/client';
-import { preserveRouterState } from './history';
+import { preserveRouterState, restoredEntry } from './history';
 
 interface Entry { title: string; topic?: string; url: string; text: string; lower: [string, string] }
 let catalog: Promise<Entry[]> | undefined;
@@ -7,8 +7,6 @@ let failed = false;
 let loaded = false;
 let catalogUrl = '';
 let lastHistoryWrite = 0;
-const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-let restoreEntry = navigationType === 'reload' || navigationType === 'back_forward';
 /** Nothing typed yet: worth announcing, not worth a line of the page. */
 const IDLE_STATUS = 'Search the full Guide.';
 
@@ -32,10 +30,7 @@ const highlight = (target: Element, text: string, terms: string[]) => {
   }
   target.append(text.slice(index));
 };
-document.addEventListener('astro:before-preparation', (event) => {
-  restoreEntry = event.navigationType === 'traverse';
-  if (!loaded) resetCatalog();
-});
+document.addEventListener('astro:before-preparation', () => { if (!loaded) resetCatalog(); });
 function load(url: string) {
   if (catalog) return catalog;
   const controller = new AbortController();
@@ -117,7 +112,8 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  document.addEventListener('astro:before-preparation', () => clearTimeout(urlTimer), { signal: listeners.signal });
+  let leaving = false;
+  document.addEventListener('astro:before-preparation', () => { leaving = true; clearTimeout(urlTimer); }, { signal: listeners.signal });
   document.addEventListener('astro:before-swap', () => {
     clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
   }, { once: true, signal: listeners.signal });
@@ -181,13 +177,21 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Astro decides between an in-place hash jump and a page swap by comparing
   // with its last navigated URL, which never sees the query written by
-  // replaceState. Route same-page results here so the origin entry always
-  // keeps its query and the section entry always starts with a clear search.
-  results.addEventListener('click', (event) => {
+  // replaceState. Route same-page results and, during a search, section links
+  // here so the origin entry always keeps its query and the section entry
+  // always starts with a clear search.
+  root.closest('[data-docs-layout]')?.addEventListener('click', (click) => {
+    const event = click as MouseEvent;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = new URL(link.href);
     if (target.pathname !== location.pathname) return;
+    if (!results.contains(link)) {
+      if (!target.hash || !input.value.trim()) return;
+      target.searchParams.delete('q');
+      // On a phone, Back and Forward show the page with a closed list. Close it now to agree with that position.
+      link.closest('details')?.removeAttribute('open');
+    }
     event.preventDefault();
     syncUrl(true);
     // Collapse the results before navigating so an in-place jump scrolls to
@@ -206,14 +210,16 @@ function initSearch() {
     if (event.key === 'ArrowDown' && !panel.hidden) { event.preventDefault(); results.querySelector('a')?.focus(); }
   });
   input.value = new URL(location.href).searchParams.get('q') ?? '';
-  if (restoreEntry) {
+  if (restoredEntry) {
     try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
   }
   const pathname = location.pathname;
   window.addEventListener('popstate', () => {
     if (pathname !== location.pathname || !history.state?.docsQueryId) return;
     try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
-    void search();
+    // In the same page, the router put back the position before the results opened or closed. Put it back again.
+    const { scrollY: top } = history.state;
+    void search().then(() => { if (!leaving) scrollTo({ top, behavior: 'instant' }); });
   }, { signal: listeners.signal });
   remember();
   syncUrl();

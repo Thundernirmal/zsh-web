@@ -31,7 +31,11 @@ details[open] > summary > .docs-menu-chevron { transform: rotate(180deg); }
 .docs-outline nav { display: grid; gap: 0.25rem; padding: 0.5rem 0; }
 .docs-outline a { color: var(--muted-foreground); font-size: 0.875rem; padding: 0.375rem; text-decoration: none; }
 .docs-outline a:hover { color: var(--primary); background: var(--card); }
-.docs-outline .docs-outline-nested { padding-left: 1.25rem; }
+/* The section at the top of the page. The bar is an image, so forced colors keep it. */
+.docs-sidebar a[aria-current='location'] { color: var(--foreground); background: linear-gradient(var(--primary), var(--primary)) left / 2px 100% no-repeat; }
+.docs-sidebar a[data-depth='3'] { padding-left: 1.25rem; }
+.docs-sidebar a[data-depth='4'] { padding-left: 2rem; }
+.docs-start { max-width: 68ch; line-height: 1.75; }
 .docs-search { position: relative; display: grid; gap: 0.5rem; }
 .docs-search label { display: grid; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
 .docs-search-field { display: flex; align-items: center; gap: 0.625rem; padding: 0 0.75rem; border: 1px solid var(--input); background: var(--background); color: var(--muted-foreground); }
@@ -109,6 +113,10 @@ details[open] > summary > .docs-menu-chevron { transform: rotate(180deg); }
 }
 
 /* Desktop lists the current page's sections under its active topic. */
-.docs-topic-sections { display: grid; gap: 0.125rem; margin: 0.375rem 0 0.75rem 0.75rem; padding-left: 0.625rem; border-left: 1px solid var(--border); }
-.docs-topic-nav .docs-topic-sections a { display: block; min-height: 0; padding: 0.3125rem 0.5rem; border: 0; font-size: 0.875rem; font-weight: 400; line-height: 1.3rem; }
-.docs-topic-nav .docs-topic-sections .docs-outline-nested { padding-left: 1.25rem; }
+.docs-topic-sections { display: grid; margin: 0.375rem 0 0.75rem 0.75rem; border-left: 1px solid var(--border); }
+.docs-topic-sections a { align-items: center; padding-block: 0.375rem; font-size: 0.875rem; line-height: 1.3rem; }
+/* A mouse needs less space than a finger, at each width. */
+@media (pointer: fine) {
+  .docs-topic-nav a, .docs-outline a { min-height: 0; }
+  .docs-topic-nav > a { padding-block: 0.5rem; }
+}
