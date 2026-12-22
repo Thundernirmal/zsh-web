@@ -28,6 +28,8 @@ test('full command reference works with JavaScript disabled', async ({ browser }
 	const page = await context.newPage();
 	await page.goto('/commands/');
 	await page.locator('[data-command="upkg"] a[href="/commands/upkg/"]').click();
+	// A copy button has no effect without JavaScript.
+	for (const control of await page.locator('[data-copy-control]').all()) await expect(control).toBeHidden();
 	await expect(page).toHaveURL(/\/commands\/upkg\/$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'upkg' })).toBeVisible();
 	await expect(page.getByText('upkg [command] [args] [flags]', { exact: true })).toBeVisible();

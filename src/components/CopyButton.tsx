@@ -49,7 +49,7 @@ export function CopyButton({
   const IconComponent = copied ? CheckIcon : icon === 'link' ? LinkIcon : CopyIcon;
 
   return (
-    <span className="inline-flex max-w-full shrink-0 flex-col items-end gap-1">
+    <span data-copy-control className="inline-flex max-w-full shrink-0 flex-col items-end gap-1">
     <Button
       type="button"
       variant={variant}
