@@ -18,6 +18,13 @@ test('the phone underline slides horizontally inside a locked header through tap
 	// the line's height within it.
 	await page.goto('/commands/');
 	for (let count = 0; count < 4; count += 1) await swipe(page, 400);
+	// A tap while the page still moves only stops the movement (a browser rule), so wait for its end.
+	await page.evaluate(async () => {
+		for (let still = 0, last = -1; still < 20; last = window.scrollY) {
+			await new Promise(requestAnimationFrame);
+			still = window.scrollY === last ? still + 1 : 0;
+		}
+	});
 	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
 	frames = await recordUnderlineFrames(page, () => link('Tips').tap());
 	await expectRoute(page, '/tips/');
