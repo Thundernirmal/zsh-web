@@ -96,6 +96,15 @@ test('a name does not keep the hover color after a touch', async ({ page }) => {
 	expect(await color('fbr')).toBe(await color('ff'));
 });
 
+test('a long list of matched data does not make the page wider at 200%', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto('/commands/?q=port&type=action');
+	await waitForSearchIsland(page);
+	await expect(page.getByText(/^Match: .+, /).first()).toBeVisible();
+	await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('the chevron and the Details link do not overlap with text at 200%', async ({ page }) => {
 	for (const width of [320, 390]) {
 		await page.setViewportSize({ width, height: 800 });

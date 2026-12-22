@@ -447,7 +447,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                       <span className="command-row-meta">
                         {command.category && <CategoryBadge category={command.category} />}
                         <Badge variant="plain">{typeLabels[command.type][0]}</Badge>
-                        {detailsMatches.length > 0 && <Badge variant="outline">Match: {detailsMatches.join(', ')}</Badge>}
+                        {detailsMatches.length > 0 && <Badge variant="outline" className="h-auto max-w-full shrink justify-start whitespace-normal">Match: {detailsMatches.join(', ')}</Badge>}
                       </span>
                       {command.description && (
                         <span className="command-row-text">{highlightText(command.description, query)}</span>
