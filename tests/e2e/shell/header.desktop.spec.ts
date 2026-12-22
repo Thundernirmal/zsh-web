@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectRoute } from '../helpers';
 
 /** The computed colour of Tailwind's text-primary (Catppuccin mauve in the active theme). */
 const primaryColor = (page: Page) => page.evaluate(() => {
@@ -21,7 +22,7 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	await expect(docsLink).toBeVisible();
 	await expect(docsLink).not.toHaveAttribute('aria-current', 'page');
 	await docsLink.click();
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+	await expectRoute(page, '/docs/');
 	await page.goto('/docs/finders/');
 	await expect(page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('aria-current', 'page');
 	await page.goto('/commands/');
@@ -44,14 +45,12 @@ test('desktop home brand follows its intersection target across view transitions
 	await expect(brand).toBeVisible();
 
 	await page.getByRole('link', { name: 'Commands', exact: true }).click();
-	await expect(page).toHaveURL(/\/commands\/?$/);
-	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
+	await expectRoute(page, '/commands/');
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);
 	await expect(page.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeVisible();
 
 	await page.getByRole('link', { name: "Nirmal's Shell, home", exact: true }).click();
-	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByRole('heading', { name: "Nirmal's Shell", level: 1 })).toBeVisible();
+	await expectRoute(page, '/');
 	brand = page.locator('[data-scroll-brand]');
 	await expect(brand).toHaveAttribute('data-visible', 'false');
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);

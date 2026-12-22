@@ -9,7 +9,7 @@ test('Nix picker syntax remains a subcommand with its matching example', async (
   await expect(row).toHaveCount(1);
   await expect(row.locator('dt, th').filter({ visible: true })).toHaveText('find [--] [query ...]');
   await expect(row.getByText('npkg find nvim', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'npkg details', exact: true }).click();
+  await page.locator('[data-command="npkg"] a[href="/commands/npkg/"]').click();
   await expect(page.getByRole('heading', { name: 'npkg', level: 1 })).toBeVisible();
   await expect(page.locator('[data-feature-row], tbody tr').filter({ hasText: 'find [--] [query ...]' }).filter({ visible: true }).getByText('npkg find nvim', { exact: true })).toBeVisible();
 });
@@ -27,7 +27,7 @@ test('full command reference works with JavaScript disabled', async ({ browser }
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
 	await page.goto('/commands/');
-	await page.getByRole('link', { name: 'upkg details', exact: true }).click();
+	await page.locator('[data-command="upkg"] a[href="/commands/upkg/"]').click();
 	await expect(page).toHaveURL(/\/commands\/upkg\/$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'upkg' })).toBeVisible();
 	await expect(page.getByText('upkg [command] [args] [flags]', { exact: true })).toBeVisible();
@@ -162,4 +162,12 @@ test('a command page groups its name, description and requirements before the re
 	const [title, description] = [await header.locator('h1').boundingBox(), await header.locator('p').first().boundingBox()];
 	expect(description?.x).toBeCloseTo(title?.x ?? 0, 0);
 	expect((description?.y ?? Infinity) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeLessThanOrEqual(16);
+});
+
+test('command names on a command page are protected from machine translation', async ({ page }) => {
+	await page.goto('/commands/upkg/');
+	await expect(page.getByRole('heading', { name: 'upkg', level: 1 })).toHaveAttribute('translate', 'no');
+	const aliases = page.getByText(/^check, list$/);
+	await expect(aliases.first()).toBeAttached();
+	expect(await aliases.evaluateAll((elements) => elements.every((element) => element.closest('[translate="no"]')))).toBe(true);
 });

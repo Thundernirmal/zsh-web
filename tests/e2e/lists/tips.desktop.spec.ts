@@ -23,3 +23,14 @@ test('tips search follows the page introduction without a stats row', async ({ p
 	expect((search?.y ?? Infinity) - ((intro?.y ?? 0) + (intro?.height ?? 0))).toBeLessThan(48);
 	await expect(page.getByText('tip records')).toHaveCount(0);
 });
+
+test('the tip search and the category filter share one row', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/tips/');
+	const searchBox = await page.getByRole('searchbox').boundingBox();
+	const categoryBox = await page.locator('[data-slot="select-trigger"]').boundingBox();
+	expect(searchBox).not.toBeNull();
+	expect(categoryBox).not.toBeNull();
+	expect(Math.abs((searchBox?.y ?? 0) - (categoryBox?.y ?? 0))).toBeLessThanOrEqual(2);
+	expect(searchBox?.width ?? 0).toBeGreaterThan(categoryBox?.width ?? 0);
+});

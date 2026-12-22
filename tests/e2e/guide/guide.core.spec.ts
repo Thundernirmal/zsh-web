@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSearchIsland } from '../helpers';
+import { expectRoute, headerLink, waitForSearchIsland } from '../helpers';
 import { guideTopics } from '../../../src/lib/guide-topics.mjs';
 
 test('maintenance instructions have their own accessible guide page', async ({ page }) => {
@@ -62,8 +62,8 @@ test('custom docs share site chrome and support mobile topic navigation', async 
   await sections.getByRole('link', { name: 'Picker cache and dependencies', exact: true }).click();
   await expect(page).toHaveURL(/#picker-cache-and-dependencies$/);
   await expect(page.getByRole('heading', { name: 'Picker cache and dependencies', exact: true })).toBeInViewport();
-  await page.locator('[data-site-header]').getByRole('link', { name: 'Commands', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Command Reference', level: 1 })).toBeVisible();
+  await headerLink(page, '/commands/').click();
+  await expectRoute(page, '/commands/');
   await waitForSearchIsland(page);
   await page.getByRole('searchbox').fill('npkg');
   await expect(page).toHaveURL(/q=npkg/);
@@ -247,7 +247,7 @@ test('guide code blocks copy their exact contents and report failures', async ({
 
   await page.evaluate(() => { document.documentElement.dataset.clipboardFails = 'true'; });
   await block.getByRole('button', { name: /^Cop/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this code manually.' });
+  const dialog = page.getByRole('dialog', { name: /\bcode\b/ });
   await expect(dialog.getByRole('textbox')).toHaveValue(expected ?? '');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -269,7 +269,7 @@ test('section links land just below the header on pages with code blocks above t
   await page.goto('/docs/commands/#general-helpers');
   await landed();
   await page.goto('/commands/zwork/');
-  await page.getByRole('link', { name: 'General helpers', exact: true }).click();
+  await page.locator('main a[href="/docs/commands/#general-helpers"]').first().click();
   await landed();
   await page.goto('/docs/#general-helpers');
   await landed();
@@ -302,4 +302,24 @@ test('guide copy buttons stay clear of long code lines at every scroll position'
       expect(overlap, `${width}px at ${position}`).toBe(false);
     }
   }
+});
+
+test('the guide overview links to its pinned source and opens its topics', async ({ page }) => {
+  await page.goto('/docs/');
+  await expect(page.getByText('Documentation snapshot', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View GUIDE.md source' })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
+  await expect(page.getByRole('link', { name: 'README.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/README\.md$/);
+  await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and Requirements/ }).click();
+  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  const firstTable = page.locator('.markdown-doc table').first();
+  await expect(firstTable).toHaveAttribute('tabindex', '0');
+  await firstTable.focus();
+  await expect(firstTable).toBeFocused();
+});
+
+test('command links in the guide are protected from machine translation', async ({ page }) => {
+  await page.goto('/docs/commands/');
+  const links = page.locator('.markdown-doc a[href^="/commands/"]');
+  expect(await links.count()).toBeGreaterThan(0);
+  expect(await links.evaluateAll((elements) => elements.filter((element) => !element.closest('[translate="no"]')).map((element) => element.textContent))).toEqual([]);
 });

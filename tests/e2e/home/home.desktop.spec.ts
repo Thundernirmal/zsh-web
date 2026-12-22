@@ -62,3 +62,15 @@ test('the home search is on the first screen of a laptop', async ({ page }) => {
 	const search = await page.getByRole('searchbox', { name: 'Search commands' }).boundingBox();
 	expect((search?.y ?? Infinity) + (search?.height ?? 0)).toBeLessThan(700);
 });
+
+test('the home command index and its card share the wide-screen row', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/');
+	// Both boxes in one read: a font that loads between two reads would move the second.
+	const { index, card } = await page.locator('[data-command-index]').evaluate((element) => ({
+		index: element.querySelector('dl')!.getBoundingClientRect().toJSON() as DOMRect,
+		card: element.querySelector('[data-command-card]')!.getBoundingClientRect().toJSON() as DOMRect,
+	}));
+	expect(Math.abs(index.y - card.y)).toBeLessThanOrEqual(4);
+	expect(card.x).toBeGreaterThanOrEqual(index.x + index.width);
+});

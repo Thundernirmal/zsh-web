@@ -39,3 +39,10 @@ test('mobile search and filter controls are readable and do not scroll horizonta
 	await expect(type).toContainText('Functions');
 	await expect(page.locator('[data-command]').first()).toContainText('Function');
 });
+
+test('phones reach the command results soon after the page title', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/commands/?q=upkg');
+	await expect(page.locator('[data-command]')).toHaveCount(2);
+	expect((await page.locator('[data-command]').first().boundingBox())?.y ?? Infinity).toBeLessThan(400);
+});

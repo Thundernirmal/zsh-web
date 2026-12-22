@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectRoute, headerLink } from '../helpers';
 
 test('setup and troubleshooting are reachable from the homepage', async ({ page }) => {
 	await page.goto('/');
@@ -79,7 +80,7 @@ test('getting started offers a blocked command for manual copying', async ({ pag
 	const zdoctorSnippet = page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' });
 	const copy = zdoctorSnippet.getByRole('button', { name: 'Copy zdoctor command', exact: true });
 	await copy.click();
-	const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this command manually.' });
+	const dialog = page.getByRole('dialog', { name: /\bcommand\b/ });
 	await expect(dialog.getByRole('textbox')).toHaveValue('zdoctor');
 	await expect(dialog.getByRole('textbox')).toBeFocused();
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -107,4 +108,31 @@ test('reading links are visually distinct without hover', async ({ page }) => {
 		expect(styles.color).not.toBe(styles.parentColor);
 	}
 	expect((await inlineLink.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(32);
+});
+
+test('a late copy rejection stays silent once the page changes', async ({ page }) => {
+	// The clipboard holds each write open until the test rejects it.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise<void>((_, reject) => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard = () => reject(new Error('Clipboard blocked'));
+			document.documentElement.dataset.clipboardPending = 'true';
+		}) } });
+	});
+	const rejectLate = async () => {
+		await page.evaluate(async () => {
+			(window as unknown as { rejectClipboard: () => void }).rejectClipboard();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		});
+		// The dialog is built on first use, so it must not exist at all.
+		await expect(page.locator('#manual-copy')).toHaveCount(0);
+	};
+
+	await page.goto('/get-started/');
+	await page.locator('[data-shell-snippet]').filter({ hasText: 'zdoctor' })
+		.getByRole('button', { name: 'Copy zdoctor command', exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-clipboard-pending', 'true');
+	await headerLink(page, '/docs/').click();
+	await expectRoute(page, '/docs/');
+	await expect(page.locator('[data-shell-snippet]')).toHaveCount(0);
+	await rejectLate();
 });

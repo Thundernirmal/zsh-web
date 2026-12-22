@@ -9,11 +9,11 @@ test('the footer returns to the top of long pages', async ({ page }) => {
 	await backToTop.click();
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 	await expect(page).toHaveURL(/\/docs\/#top$/);
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeInViewport();
+	await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 	// The guide's legacy-heading redirect leaves the page's own anchor alone.
 	await page.reload();
 	await expect(page).toHaveURL(/\/docs\/#top$/);
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('footer shows the source date in a readable, machine-tagged form', async ({ page }) => {

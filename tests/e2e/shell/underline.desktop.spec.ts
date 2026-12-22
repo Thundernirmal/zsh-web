@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames } from '../helpers';
+import { expectRoute } from '../helpers';
+import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames } from './helpers';
 
 test('the header underline marks only the current section and slides to the next one', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -40,9 +41,8 @@ test('the header underline marks only the current section and slides to the next
 	// It slides horizontally inside the header, as on the blog and the portfolio, with no
 	// view-transition snapshot of its own.
 	const frames = await recordUnderlineFrames(page, () => commands.click());
-	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
+	await expectRoute(page, '/commands/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Commands'));
-	await expect(page.getByRole('heading', { name: 'Command Reference' })).toBeVisible();
 	await expect(header.getByRole('link', { name: 'Commands', exact: true }).locator('.site-nav-underline')).toHaveCount(1);
 	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
 });
@@ -80,7 +80,7 @@ test('the underline keeps spanning the visible content across resizes and rapid 
 		await header.getByRole('link', { name: 'Tips', exact: true }).click();
 	}, { swaps: 2 });
 	expect(frames.swaps).toBe(2);
-	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	await expectRoute(page, '/tips/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });
 	await expect(line).toHaveCount(1);
 	expect(await line.evaluate((element) => element.getAnimations().length)).toBe(0);

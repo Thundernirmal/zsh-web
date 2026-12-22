@@ -35,29 +35,6 @@ test('site routes fit and center the content shell at desktop viewports', async 
 	}
 });
 
-test('desktop page sections use their wide-screen grid layouts', async ({ page }) => {
-	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto('/');
-	// Both boxes in one read: a font that loads between two reads would move the second.
-	const { index, card } = await page.locator('[data-command-index]').evaluate((element) => ({
-		index: element.querySelector('dl')!.getBoundingClientRect().toJSON() as DOMRect,
-		card: element.querySelector('[data-command-card]')!.getBoundingClientRect().toJSON() as DOMRect,
-	}));
-	expect(Math.abs(index.y - card.y)).toBeLessThanOrEqual(4);
-	expect(card.x).toBeGreaterThanOrEqual(index.x + index.width);
-
-	await page.goto('/commands/');
-	await expect(page.getByRole('link', { name: 'upkg details', exact: true })).toHaveAttribute('href', '/commands/upkg/');
-
-	await page.goto('/tips/');
-	const searchBox = await page.getByRole('searchbox').boundingBox();
-	const categoryBox = await page.locator('[data-slot="select-trigger"]').boundingBox();
-	expect(searchBox).not.toBeNull();
-	expect(categoryBox).not.toBeNull();
-	expect(Math.abs((searchBox?.y ?? 0) - (categoryBox?.y ?? 0))).toBeLessThanOrEqual(2);
-	expect(searchBox?.width ?? 0).toBeGreaterThan(categoryBox?.width ?? 0);
-});
-
 test('enlarged text never makes a page scroll sideways at laptop width', async ({ page }) => {
 	await page.setViewportSize({ width: 1024, height: 768 });
 	for (const route of siteRoutes) {

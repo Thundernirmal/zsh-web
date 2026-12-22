@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames, swipe } from '../helpers';
+import { expectRoute, swipe } from '../helpers';
+import { expectedUnderline, expectHorizontalSlide, recordUnderlineFrames } from './helpers';
 
 test('the phone underline slides horizontally inside a locked header through taps, deep scroll, Back, Forward and rapid navigation', async ({ page }) => {
 	await page.goto('/commands/');
@@ -10,7 +11,7 @@ test('the phone underline slides horizontally inside a locked header through tap
 
 	// A plain tap at the top of the page.
 	let frames = await recordUnderlineFrames(page, () => link('Docs').tap());
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+	await expectRoute(page, '/docs/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Docs'));
 
 	// Deep in a long page, swiped down to, an immediate tap: the header has not moved, and neither has
@@ -19,16 +20,16 @@ test('the phone underline slides horizontally inside a locked header through tap
 	for (let count = 0; count < 4; count += 1) await swipe(page, 400);
 	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
 	frames = await recordUnderlineFrames(page, () => link('Tips').tap());
-	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	await expectRoute(page, '/tips/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'));
 
 	// Back restores the deep scroll position of the reference, and Forward returns: the header stays
 	// locked at the top through both transitions and the line slides back and forth inside it.
 	frames = await recordUnderlineFrames(page, () => page.goBack());
-	await expect(page.getByRole('heading', { name: 'Command Reference', level: 1 })).toBeAttached();
+	await expectRoute(page, '/commands/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Commands'));
 	frames = await recordUnderlineFrames(page, () => page.goForward());
-	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	await expectRoute(page, '/tips/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'));
 
 	// Two taps in quick succession settle on the last one, with one line in every frame.
@@ -39,7 +40,7 @@ test('the phone underline slides horizontally inside a locked header through tap
 		await link('Tips').tap();
 	}, { swaps: 2 });
 	expect(frames.swaps).toBe(2);
-	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
+	await expectRoute(page, '/tips/');
 	expectHorizontalSlide(frames, await expectedUnderline(page, 'Tips'), { monotonic: false });
 	await expect(header.locator('.site-nav-underline')).toHaveCount(1);
 });

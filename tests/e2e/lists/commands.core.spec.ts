@@ -3,6 +3,7 @@ import { waitForSearchIsland } from '../helpers';
 
 test('command search, filters, expanded state, and history remain URL synchronized', async ({ page }) => {
 	await page.goto('/commands/');
+	await expect(page.getByRole('heading', { name: 'Command Reference', level: 1 })).toBeVisible();
 	await waitForSearchIsland(page);
 	await page.getByRole('searchbox').fill('upkg');
 	await expect(page).toHaveURL(/q=upkg/);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectRoute, headerLink } from '../helpers';
 
 test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
   const indexRequests: string[] = [];
@@ -171,13 +172,13 @@ test('forced colors retain an actual search focus outline', async ({ page, brows
 
 test('immediate reload and history traversal restore the complete pending query', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Docs', exact: true }).first().click();
+  await headerLink(page, '/docs/').click();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
   await input.pressSequentially('fakeroot', { delay: 15 });
   await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/');
-  await expect(page.getByRole('heading', { name: "Nirmal's Shell", level: 1 })).toBeVisible();
+  await expectRoute(page, '/');
   await page.goForward();
   await expect(input).toHaveValue('fakeroot');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
@@ -500,7 +501,7 @@ test('docs command shortcuts accept either case and select the existing query', 
   await expect(input).toBeEnabled();
   for (const key of ['Control+k', 'Control+Shift+K', 'Meta+k', 'Meta+Shift+K']) {
     await input.fill('seed query');
-    await page.getByRole('link', { name: 'Commands', exact: true }).first().focus();
+    await headerLink(page, '/commands/').focus();
     await page.keyboard.press(key);
     await expect(input).toBeFocused();
     expect(await input.evaluate((element) => [(element as HTMLInputElement).selectionStart, (element as HTMLInputElement).selectionEnd])).toEqual([0, 'seed query'.length]);

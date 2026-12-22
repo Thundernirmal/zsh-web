@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSearchIsland } from '../helpers';
+import { expectRoute, waitForSearchIsland } from '../helpers';
 
 test('tip roulette loads its catalogue on demand and honors reduced motion', async ({ page }) => {
 	const requests: string[] = [];
@@ -80,22 +80,7 @@ test('the committed shell guide is reachable from the homepage', async ({ page }
 	const docsAction = page.locator('main').getByRole('link', { name: 'Read Docs', exact: true });
 	await expect(docsAction).toHaveAttribute('href', '/docs/');
 	await docsAction.click();
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
-	await expect(page.getByText('Documentation snapshot', { exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'View GUIDE.md source' })).toHaveAttribute(
-		'href',
-		/\/blob\/[0-9a-f]{40}\/GUIDE\.md$/,
-	);
-	await expect(page.getByRole('link', { name: 'README.md', exact: true })).toHaveAttribute(
-		'href',
-		/\/blob\/[0-9a-f]{40}\/README\.md$/,
-	);
-	await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and Requirements/ }).click();
-	await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
-	const firstTable = page.locator('.markdown-doc table').first();
-	await expect(firstTable).toHaveAttribute('tabindex', '0');
-	await firstTable.focus();
-	await expect(firstTable).toBeFocused();
+	await expectRoute(page, '/docs/');
 });
 
 test('home search opens the command reference with the query applied', async ({ page }) => {

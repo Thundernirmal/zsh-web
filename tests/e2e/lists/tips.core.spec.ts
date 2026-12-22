@@ -37,6 +37,7 @@ test('tip search matches separate words in any order, like command search', asyn
 
 test('showing more tips moves focus to the first newly revealed tip', async ({ page }) => {
 	await page.goto('/tips/');
+	await expect(page.getByRole('heading', { name: 'Shell Tips', level: 1 })).toBeVisible();
 	const tips = page.getByRole('listitem');
 	await expect(tips).toHaveCount(24);
 	await waitForSearchIsland(page);
@@ -84,4 +85,11 @@ test('tip copy buttons are omitted without JavaScript', async ({ browser, baseUR
 		await expect(page.locator('main code').first()).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Copy command/ })).toHaveCount(0);
 	} finally { await context.close(); }
+});
+
+test('command links in tips are protected from machine translation', async ({ page }) => {
+	await page.goto('/tips/');
+	const links = page.locator('[role="listitem"] a[href^="/commands/"]');
+	await expect(links.first()).toBeVisible();
+	expect(await links.evaluateAll((elements) => elements.filter((element) => !element.closest('[translate="no"]')).map((element) => element.textContent))).toEqual([]);
 });

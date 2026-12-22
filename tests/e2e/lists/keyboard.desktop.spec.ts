@@ -62,14 +62,14 @@ test('arrow keys scroll the page unless a list row has focus', async ({ page }) 
 	// Inside expanded details, arrows scroll and j moves to the next row, not the first.
 	await page.goto(`/commands/?command=${encodeURIComponent('function:upkg')}`);
 	const upkg = await waitForDeepLinkedCommand(page, 'upkg');
-	const copyExample = upkg.getByRole('button', { name: /^Copy example/ }).first();
-	await expect(copyExample).toBeVisible();
+	const copyButton = upkg.locator('[data-slot="accordion-content"]').getByRole('button', { name: /^Copy/ }).first();
+	await expect(copyButton).toBeVisible();
 	const upkgIndex = await triggers.evaluateAll((elements) =>
 		elements.findIndex((element) => element.closest('[data-command]')?.getAttribute('data-command') === 'upkg'));
-	await copyExample.focus();
+	await copyButton.focus();
 	const before = await page.evaluate(() => window.scrollY);
 	await page.keyboard.press('ArrowDown');
-	await expect(copyExample).toBeFocused();
+	await expect(copyButton).toBeFocused();
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
 	await page.keyboard.press('j');
 	await expect.poll(focusedIndex).toBe(upkgIndex + 1);

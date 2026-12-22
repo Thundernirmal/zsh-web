@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectRoute } from '../helpers';
 
 for (const [scheme, theme, hex, rgb] of [
 	['light', 'latte', '#eff1f5', 'rgb(239, 241, 245)'],
@@ -46,7 +47,7 @@ test('the header toggle switches, persists, and carries the theme across navigat
 	await expect(html).not.toHaveClass(/theme-switching/);
 	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('mocha');
 	await page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Shell Guide', level: 1 })).toBeVisible();
+	await expectRoute(page, '/docs/');
 	await expect(html).toHaveAttribute('data-theme', 'mocha');
 	const swappedToggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme', exact: true });
 	await expect(swappedToggle).toHaveAttribute('aria-pressed', 'true');

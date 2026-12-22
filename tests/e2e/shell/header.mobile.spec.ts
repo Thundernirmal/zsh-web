@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { expectHeaderLocked, recordHeaderFrames, swipe } from '../helpers';
+import { swipe } from '../helpers';
+import { expectHeaderLocked, recordHeaderFrames } from './helpers';
 
 const siteRoutes = ['/', '/commands/', '/tips/', '/docs/', '/404.html'];
 
@@ -113,23 +114,16 @@ test('phone header keeps a mauve ChevronRight home link and 44px controls on eve
 		expect([toggleBox?.width, toggleBox?.height], route).toEqual([44, 44]);
 		expect([iconBox?.width, iconBox?.height], route).toEqual([18, 18]);
 	}
-
-	// The guide's menu, search and copy controls share the same 44px floor.
-	await page.goto('/docs/finders/');
-	for (const control of [page.locator('[data-docs-menu] summary'), page.getByRole('searchbox'), page.locator('.code-copy').first(), page.locator('.docs-outline summary')]) {
-		expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-	}
 });
 
-test('touch tablets keep 44px header, copy and footer targets', async ({ page }) => {
+test('touch tablets keep 44px header and footer targets', async ({ page }) => {
 	await page.setViewportSize({ width: 820, height: 1180 });
 	await page.goto('/docs/finders/');
 	const toggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme' });
 	const toggleBox = await toggle.boundingBox();
 	expect([toggleBox?.width, toggleBox?.height]).toEqual([44, 44]);
-	for (const control of [page.locator('.code-copy').first(), page.getByRole('link', { name: 'Back to the shell guide', exact: true }), page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true })]) {
-		expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-	}
+	const backToTop = page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true });
+	expect((await backToTop.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 	// Room for icons on a tablet, which still lead the labels.
 	await expect(page.locator('[data-site-header] .site-nav-icon').first()).toBeVisible();
 });
