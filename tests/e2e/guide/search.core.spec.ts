@@ -7,7 +7,7 @@ test('inline docs search loads on demand, clears, and links to topic content', a
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   expect(indexRequests).toHaveLength(0);
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await page.keyboard.press('/');
   await expect(input).toBeFocused();
   await input.fill('fakeroot');
@@ -22,7 +22,7 @@ test('inline docs search loads on demand, clears, and links to topic content', a
   await expect(results).not.toBeVisible();
   expect(new URL(page.url()).searchParams.has('q')).toBe(false);
   await input.fill('not-a-real-guide-topic');
-  await expect(page.getByRole('status')).toContainText('No matches');
+  await expect(page.getByRole('status')).toContainText('No section found');
   await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   await expect(input).toBeFocused();
   await input.fill('fakeroot');
@@ -49,9 +49,9 @@ test('docs search reports a load failure and retries without losing the query', 
   });
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.fill('fakeroot');
-  await expect(page.getByRole('alert')).toContainText('Couldn’t load guide search');
+  await expect(page.getByRole('alert')).toContainText('The Guide search did not load');
   await expect(input).toHaveValue('fakeroot');
   const retry = page.getByRole('button', { name: 'Retry search', exact: true });
   await retry.focus();
@@ -72,7 +72,7 @@ test('guide search restores URL queries on reload and clears without dropping ot
   await page.goto('/docs/nix/?q=%20%20&keep=1#picker-cache-and-dependencies');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   expect(requests).toHaveLength(0);
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.fill('Nix profiles');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await page.reload();
@@ -100,11 +100,11 @@ test('sustained typing keeps search responsive and history writes bounded', asyn
   });
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   const initialWrites = Number(await page.locator('html').getAttribute('data-history-writes'));
   const started = Date.now();
   await input.pressSequentially('x'.repeat(140), { delay: 15 });
-  await expect(page.getByRole('status')).toContainText('No matches');
+  await expect(page.getByRole('status')).toContainText('No section found');
   await input.fill('fakeroot');
   await expect(page.getByRole('list', { name: 'Guide search results' }).getByRole('link', { name: /^Installation/ })).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('fakeroot');
@@ -119,6 +119,9 @@ test('a rejected history write does not block search and is retried', async ({ p
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  // On touch, focus scrolls the page, and the router then stores the position. The mock must not reject that write.
+  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).focus();
+  await expect.poll(() => page.evaluate(() => history.state.scrollY === scrollY)).toBe(true);
   await page.evaluate(() => {
     const original = history.replaceState.bind(history);
     let reject = true;
@@ -127,7 +130,7 @@ test('a rejected history write does not block search and is retried', async ({ p
       return original(...args);
     };
   });
-  await page.getByRole('searchbox', { name: 'Search docs', exact: true }).fill('fakeroot');
+  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).fill('fakeroot');
   expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.docsQueryId}`))).toBe('fakeroot');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('fakeroot');
@@ -141,13 +144,13 @@ test('cached result counts do not repeatedly mutate the search live region', asy
   await expect(results.first()).toBeVisible();
   const count = await results.count();
   expect(count).toBeGreaterThan(0);
-  await expect(status).toHaveText(`${count} matching section${count === 1 ? '' : 's'}`);
+  await expect(status).toHaveText(`${count} section${count === 1 ? '' : 's'} found`);
   await status.evaluate((element) => {
     let mutations = 0;
     new MutationObserver((records) => { element.dataset.mutations = String(mutations += records.length); }).observe(element, { childList: true, characterData: true, subtree: true });
     element.dataset.mutations = '0';
   });
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially(' '.repeat(20), { delay: 30 });
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(await input.inputValue());
   await expect(status).toHaveAttribute('data-mutations', '0');
@@ -165,7 +168,7 @@ test('forced colors retain an actual search focus outline', async ({ page, brows
   test.skip(browserName !== 'chromium', 'Forced-colors emulation is supported by Chromium.');
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/docs/');
-  await page.getByRole('searchbox', { name: 'Search docs', exact: true }).focus();
+  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).focus();
   const outline = await page.locator('.docs-search-field').evaluate((element) => ({ width: getComputedStyle(element).outlineWidth, style: getComputedStyle(element).outlineStyle }));
   expect(outline).toEqual({ width: '2px', style: 'solid' });
 });
@@ -174,7 +177,7 @@ test('immediate reload and history traversal restore the complete pending query'
   await page.goto('/');
   await headerLink(page, '/docs/').click();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially('fakeroot', { delay: 15 });
   await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/');
@@ -197,7 +200,7 @@ test('failed search stays failed while typing until Retry or topic navigation', 
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially('fakeroot', { delay: 50 });
   const retry = page.getByRole('button', { name: 'Retry search' });
   await expect(retry).toBeVisible();
@@ -254,7 +257,7 @@ test('displayed typographic quotes and straight quotes find the same guide passa
   });
   await page.goto('/docs/finders/');
   const displayed = await page.locator('[data-quote-fixture]').innerText();
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill(displayed);
   const result = page.getByRole('list', { name: 'Guide search results' }).getByRole('link', { name: /^Quote fixture/ });
@@ -279,12 +282,12 @@ test('missing navigation timing honors a fresh URL query', async ({ page }) => {
     performance.getEntriesByType = (type) => type === 'navigation' ? [] : getEntries(type);
   });
   await page.goto('/docs/?q=nix');
-  await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).toHaveValue('nix');
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toHaveValue('nix');
 });
 
 test('separate document loads of one route retain independent query snapshots', async ({ page }) => {
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await input.fill('alpha');
   const first = await page.evaluate(() => history.state.docsQueryId);
@@ -314,7 +317,7 @@ test('a late rejected index request cannot disable search on the next topic', as
     } else await route.fulfill({ json: [{ title: 'Recovered index', url: '/docs/nix/', text: 'fresh query' }] });
   });
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill('old query');
   await expect.poll(() => Boolean(abortOld)).toBe(true);
@@ -333,14 +336,14 @@ test('a missing docs chunk offers a native page reload with an honest failure st
   await page.route('**/_astro/docs*.js', (route) => route.abort());
   await page.goto('/docs/?keep=1');
   await page.clock.fastForward(10_001);
-  await expect(page.getByRole('status')).toContainText('Couldn’t initialize guide search');
+  await expect(page.getByRole('status')).toContainText('The Guide search did not start');
   const reload = page.getByRole('link', { name: 'Reload search' });
   await expect(reload).toBeVisible();
   await expect(reload).toHaveAttribute('href', /\/docs\/\?keep=1$/);
   await page.unroute('**/_astro/docs*.js');
   await reload.click();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill('nix');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
@@ -349,7 +352,7 @@ test('a missing docs chunk offers a native page reload with an honest failure st
 test('legacy redirects retain query state', async ({ page }) => {
   await page.goto('/docs/?q=nix&keep=1#aliases');
   await expect(page).toHaveURL(/\/docs\/shell-basics\/\?q=nix&keep=1#aliases$/);
-  await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).toHaveValue('nix');
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toHaveValue('nix');
 });
 
 test('legacy anchors offer an actionable destination without JavaScript', async ({ browser, baseURL }) => {
@@ -382,7 +385,7 @@ test('a changed index version refreshes the cache after topic navigation', async
   await page.goto('/docs/?q=oldterm');
   await page.getByRole('link', { name: /^Original index/ }).click();
   await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search docs', exact: true }).fill('newterm');
+  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).fill('newterm');
   await expect(page.getByRole('link', { name: /^Updated index/ })).toBeVisible();
   expect(requests).toHaveLength(2);
 });
@@ -395,7 +398,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   await page.evaluate(() => { location.hash = 'picker-cache-and-dependencies'; });
   await expect.poll(() => page.evaluate(() => history.state?.index)).toEqual(expect.any(Number));
   await expect(page.locator('#picker-cache-and-dependencies')).toBeInViewport();
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.fill('nix profiles');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await input.evaluate((element) => (element as HTMLInputElement).blur());
@@ -444,7 +447,7 @@ test('query snapshots work on an insecure HTTP origin', async ({ page, request, 
   await page.goto(`${origin}/docs/`);
   expect(await page.evaluate(() => isSecureContext)).toBe(false);
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially('fakeroot', { delay: 15 });
   const identity = await page.evaluate(() => history.state.docsQueryId);
   expect(identity).toEqual(expect.any(String));
@@ -458,7 +461,7 @@ for (const anchor of ['aliases', 'contents']) {
     await page.clock.install();
     await page.goto('/docs/?keep=1');
     await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-    const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+    const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
     await input.fill('nix');
     await input.fill('nix profiles');
     expect(new URL(page.url()).searchParams.get('q')).toBe('nix');
@@ -479,7 +482,7 @@ test('a stalled index times out and exposes working retry without losing the que
     if (attempts > 1) await route.fulfill({ json: [{ title: 'Timeout recovery', url: '/docs/nix/', text: 'retained query' }] });
   });
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill('retained query');
   await expect.poll(() => attempts).toBe(1);
@@ -487,7 +490,7 @@ test('a stalled index times out and exposes working retry without losing the que
   const retry = page.getByRole('button', { name: 'Retry search' });
   await expect(retry).toBeVisible();
   await page.clock.fastForward(501);
-  await expect(page.getByRole('status')).toHaveText('Search unavailable');
+  await expect(page.getByRole('status')).toHaveText('Search is not available');
   await expect(input).toHaveValue('retained query');
   await retry.click();
   await expect(input).toBeFocused();
@@ -497,7 +500,7 @@ test('a stalled index times out and exposes working retry without losing the que
 
 test('docs command shortcuts accept either case and select the existing query', async ({ page }) => {
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   for (const key of ['Control+k', 'Control+Shift+K', 'Meta+k', 'Meta+Shift+K']) {
     await input.fill('seed query');
@@ -518,20 +521,20 @@ test('partial search initialization keeps the native reload recovery available',
   });
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).not.toHaveAttribute('data-ready', 'true');
-  await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).toBeDisabled();
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toBeDisabled();
   await page.clock.fastForward(10_001);
-  await expect(page.getByRole('status')).toContainText('Couldn’t initialize guide search');
+  await expect(page.getByRole('status')).toContainText('The Guide search did not start');
   const reload = page.getByRole('link', { name: 'Reload search' });
   await expect(reload).toBeVisible();
   await page.unroute('**/docs/');
   await reload.click();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).toBeEnabled();
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toBeEnabled();
 });
 
 test('guide search results open the matching section, labelled with its topic', async ({ page }) => {
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill('fakeroot');
   const result = page.getByRole('list', { name: 'Guide search results', exact: true }).getByRole('link').first();
@@ -539,7 +542,7 @@ test('guide search results open the matching section, labelled with its topic', 
   const href = await result.getAttribute('href');
   expect(href).toMatch(/^\/docs\/installation\/#[a-z0-9-]+$/);
   const section = await result.locator('strong').innerText();
-  await expect(page.getByRole('status').first()).toHaveText(/^\d+ matching sections?$/);
+  await expect(page.getByRole('status').first()).toHaveText(/^\d+ sections? found$/);
   await result.click();
   await expect(page).toHaveURL(new RegExp(`${href!.replace(/[/#]/g, '\\$&')}$`));
   await expect(page.getByRole('heading', { name: section, exact: true })).toBeInViewport();
@@ -551,7 +554,7 @@ test('guide search highlights matches and supports keyboard result navigation', 
     { title: 'Second', topic: 'Fixture', url: '/docs/finders/', text: 'Another workflow.' },
   ] }));
   await page.goto('/docs/');
-  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(input).toBeEnabled();
   await input.fill('workflow');
   const links = page.getByRole('list', { name: 'Guide search results', exact: true }).getByRole('link');
@@ -594,7 +597,7 @@ test('search readiness does not shift guide content', async ({ page }) => {
   const before = await top();
   release();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('[data-search-status]')).toHaveText('Search across the whole guide.');
+  await expect(page.locator('[data-search-status]')).toHaveText('Search the full Guide.');
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(0.5);
 });
 
@@ -602,7 +605,7 @@ for (const arrival of ['typed', 'URL']) {
   test(`same-page section results keep search and history in sync when the query was ${arrival}`, async ({ page }) => {
     await page.goto(arrival === 'URL' ? '/docs/finders/?q=zoxide' : '/docs/finders/');
     await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-    const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+    const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
     const results = page.getByRole('list', { name: 'Guide search results', exact: true });
     if (arrival === 'typed') {
       await input.fill('zoxide');
@@ -653,7 +656,7 @@ test('search status stays visible until the controller is ready or has failed', 
   await page.route('**/_astro/docs*.js', async (route) => { await held; await route.continue(); });
   // Module scripts hold back DOMContentLoaded and load, so only wait for the response.
   await page.goto('/docs/finders/', { waitUntil: 'commit' });
-  await expect(status).toHaveText('Guide search is loading. Browse the topics below.');
+  await expect(status).toHaveText('The Guide search is not ready yet. You can select a topic.');
   await expect(page.locator('[data-docs-search]')).not.toHaveAttribute('data-ready', 'true');
   expect(await height()).toBeGreaterThan(1);
   const loadingTop = await contentTop();
@@ -661,7 +664,7 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   // The loading message sat inside the field, so the content stays where it was, and the idle
   // message is for screen readers only.
-  await expect(status).toHaveText('Search across the whole guide.');
+  await expect(status).toHaveText('Search the full Guide.');
   await expect(status).toHaveAttribute('role', 'status');
   expect(await height()).toBeLessThanOrEqual(1);
   expect(await contentTop()).toBe(loadingTop);
@@ -674,7 +677,88 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(status).toBeVisible();
   expect(await height()).toBeGreaterThan(1);
   await page.clock.fastForward(10_001);
-  await expect(status).toHaveText('Couldn’t initialize guide search. Reload or browse the topics.');
+  await expect(status).toHaveText('The Guide search did not start. Reload the search, or select a topic.');
   await expect(status).toBeVisible();
   expect(await height()).toBeGreaterThan(1);
+});
+
+test('search puts full words and headings first, and accepts other names', async ({ page }) => {
+  await page.goto('/docs/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  const titles = page.locator('.docs-search-result strong');
+  const top = async (query: string) => {
+    await input.fill(query);
+    await expect(titles.first()).toBeVisible();
+    return (await titles.allInnerTexts()).slice(0, 3);
+  };
+  // The section that explains a command is the first result, also when it has a heading of level 4.
+  for (const [query, section] of [['ff', 'ff and ft'], ['fkill', 'fkill and fbr'], ['ztheme', 'Theme discovery and session switching']] as const) {
+    expect((await top(query))[0], query).toBe(section);
+  }
+  // "ls" is a word there, and only a part of "credentials".
+  await input.fill('ls');
+  await expect(titles.first()).toHaveText('File operations and viewing');
+  await expect(page.locator('.docs-search-result').first().locator('mark').first()).toHaveText('ls');
+  // The notation of a key name makes no difference.
+  const plus = await top('ctrl+r');
+  expect(plus[0]).toBe('Keybindings');
+  expect(await top('ctrl-r')).toEqual(plus);
+  await expect(page.locator('.docs-search-result mark').first()).toHaveText('Ctrl+R');
+  expect((await top('keyring'))[0]).toBe('Credential manager: cgm');
+  expect(await top('clipboard')).toContain('Working across machines');
+});
+
+test('Escape goes back to the text from which a shortcut opened the search', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/commands/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  for (const [key, query] of [['/', ''], ['/', 'ff'], ['Control+k', 'nix']]) {
+    const link = page.locator('.markdown-doc a.heading-anchor[href="#ff-and-ft"]');
+    await link.focus();
+    await page.evaluate(() => scrollTo({ top: 2500, behavior: 'instant' }));
+    await expect.poll(y).toBe(2500);
+    await page.keyboard.press(key);
+    await expect(input).toBeInViewport();
+    if (query) {
+      await input.fill(query);
+      await expect(page.locator('.docs-search-result').first()).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveValue('');
+    await expect(page.locator('[data-search-panel]')).toBeHidden();
+    // The status row must not move the text again when its message changes.
+    await expect(page.locator('[data-search-status]')).toHaveText('Search the full Guide.');
+    await expect.poll(y).toBe(2500);
+    await expect(link).toBeFocused();
+  }
+});
+
+test('the search field has one control that clears it, and results are rows', async ({ page }) => {
+  await page.goto('/docs/?q=nix');
+  const result = page.locator('.docs-search-result').first();
+  await expect(result).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear search', exact: true })).toBeVisible();
+  expect(await result.evaluate((element) => { const style = getComputedStyle(element); return [style.borderLeftWidth, style.borderRightWidth, style.borderBottomWidth]; })).toEqual(['0px', '0px', '1px']);
+  // Scripts cannot read the style of the native control of Chromium and WebKit, so look for the rule.
+  const rules = await page.evaluate(() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => rule instanceof CSSStyleRule && rule.selectorText.includes('search-cancel-button')).map((rule) => (rule as CSSStyleRule).style.display));
+  expect(rules).toContain('none');
+});
+
+test('results stay in view above the keyboard of a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 330 });
+  await page.goto('/docs/packages/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  await input.click();
+  const header = (await page.locator('[data-site-header]').boundingBox())!;
+  await expect.poll(async () => (await page.locator('.docs-search-field').boundingBox())!.y - header.height).toBeLessThanOrEqual(24);
+  expect((await page.locator('.docs-search-field').boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
+  await input.fill('brew');
+  const result = page.locator('.docs-search-result').first();
+  await expect(result).toBeVisible();
+  expect((await result.locator('strong').boundingBox())!.y + (await result.locator('strong').boundingBox())!.height).toBeLessThan(330);
 });

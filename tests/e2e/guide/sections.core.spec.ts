@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Distance from the header to a heading. The scroll padding allows for a taller header, hence the range. */
+const gap = (page: Page, id: string) => page.locator(`[id="${id}"]`).evaluate((heading) =>
+  Math.round(heading.getBoundingClientRect().top - document.querySelector('[data-site-header]')!.getBoundingClientRect().bottom));
+const landsBelowHeader = async (page: Page, id: string) => {
+  await expect.poll(() => gap(page, id)).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => gap(page, id)).toBeLessThan(48);
+};
+const settle = (page: Page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  for (let frame = 0; frame < 5; frame += 1) await new Promise(requestAnimationFrame);
+});
+/** The section list of this viewport: the open sidebar on a desktop, the disclosure on a phone. */
+const outline = (page: Page) => page.locator((page.viewportSize()?.width ?? 0) < 1024 ? '.docs-outline' : '.docs-topic-sections');
+
+for (const arrival of ['typed', 'URL']) {
+  test(`a section link during a search opens the section and clears the search (query from ${arrival})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+    await page.goto(arrival === 'URL' ? '/docs/themes/?q=git&keep=1' : '/docs/themes/?keep=1');
+    await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+    const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+    const results = page.getByRole('list', { name: 'Guide search results', exact: true });
+    if (arrival === 'typed') await input.fill('git');
+    await expect(results).toBeVisible();
+    if (mobile) await page.locator('.docs-outline summary').click();
+    await outline(page).getByRole('link', { name: 'Custom palette contract', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/docs\/themes\/\?keep=1#custom-palette-contract$/);
+    await expect(input).toHaveValue('');
+    await expect(results).toBeHidden();
+    await landsBelowHeader(page, 'custom-palette-contract');
+    // The search stays in its own history entry. The router stores a position when the scroll ends.
+    await expect.poll(() => page.evaluate(() => Math.abs(history.state.scrollY - scrollY))).toBeLessThan(1);
+    const traverse = async (step: () => Promise<unknown>) => {
+      const loaded = page.evaluate(() => new Promise<void>((resolve) => { document.addEventListener('astro:page-load', () => resolve(), { once: true }); }));
+      await step();
+      await loaded;
+      await settle(page);
+    };
+    await traverse(() => page.goBack());
+    await expect(input).toHaveValue('git');
+    await expect(results).toBeVisible();
+    await traverse(() => page.goForward());
+    await expect(input).toHaveValue('');
+    await landsBelowHeader(page, 'custom-palette-contract');
+  });
+}
+
+for (const [route, id] of [['/docs/commands/#general-helpers', 'general-helpers'], ['/docs/#contents', 'explore-the-guide']]) {
+  test(`a section link stays below the header when fonts load late (${id})`, async ({ page }) => {
+    await page.route('**/*.woff2', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+    for (let load = 0; load < 3; load += 1) {
+      // A new document each time: a second visit to the same URL would only jump in the page.
+      await page.goto('/404.html');
+      await page.goto(route);
+      await settle(page);
+      await landsBelowHeader(page, id);
+    }
+  });
+}
+
+test('late fonts do not move a page that the reader scrolled, or that a reload restored', async ({ page, isMobile, browserName }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*.woff2', async (route) => { await held; await route.continue(); });
+  await page.goto('/docs/commands/#general-helpers', { waitUntil: 'commit' });
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  // Mobile WebKit has no wheel: send the event of a finger and the scroll that it causes.
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  let previous = NaN;
+  await expect.poll(async () => { const now = await y(); const still = now === previous; previous = now; return still; }, { intervals: [150] }).toBe(true);
+  if (isMobile) await page.evaluate(() => { dispatchEvent(new Event('touchmove')); scrollBy({ top: 900, behavior: 'instant' }); });
+  else { await page.mouse.move(700, 400); await page.mouse.wheel(0, 900); }
+  await expect.poll(async () => Math.abs(await gap(page, 'general-helpers'))).toBeGreaterThan(300);
+  release();
+  await page.waitForLoadState('load');
+  await settle(page);
+  expect(Math.abs(await gap(page, 'general-helpers'))).toBeGreaterThan(300);
+
+  // A reload puts back the position of the reader. Firefox and WebKit go to the section of the URL themselves.
+  if (browserName !== 'chromium') return;
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => Math.round(history.state?.scrollY ?? 0))).toBe(300);
+  await page.reload();
+  await settle(page);
+  await expect.poll(y).toBeLessThan(400);
+});
+
+test('the outline shows the section at the top of the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/commands/');
+  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('.docs-outline summary').click();
+  // The headings of level 4 are also in the outline.
+  for (const name of ['extract', 'ff and ft', 'fanprofile', 'dusage, bigfiles, and path', 'ports and myip', 'fkill and fbr']) {
+    await expect(outline(page).getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  const current = outline(page).locator('[aria-current="location"]');
+  await expect(current).toHaveCount(0);
+  for (const [id, name] of [['zhelp', 'zhelp'], ['ff-and-ft', 'ff and ft'], ['zdoctor', 'zdoctor']]) {
+    await page.locator(`#${id}`).evaluate((heading) => heading.scrollIntoView({ behavior: 'instant' }));
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveText(name);
+  }
+  // Between two headings, the current section is the one that the reader is in.
+  await page.evaluate(() => scrollBy({ top: 150, behavior: 'instant' }));
+  await expect(current).toHaveText('zdoctor');
+  // A short last section cannot reach the top, but its link still marks it.
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(current).toHaveText('fkill and fbr');
+  await outline(page).getByRole('link', { name: 'ports and myip', exact: true }).click();
+  await expect(current).toHaveText('ports and myip');
+});
+
+test('each Guide page links to Get Started and Troubleshooting', async ({ page }) => {
+  for (const route of ['/docs/', '/docs/nix/']) {
+    await page.goto(route);
+    if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[data-docs-menu] summary').click();
+    const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
+    await expect(navigation.getByRole('link', { name: 'Get Started', exact: true })).toHaveAttribute('href', '/get-started/');
+    await expect(navigation.getByRole('link', { name: 'Troubleshooting', exact: true })).toHaveAttribute('href', '/troubleshooting/');
+  }
+  // On the overview, both links come before the text that names the README on GitHub.
+  await page.goto('/docs/');
+  const links = await page.locator('.docs-reading a').evaluateAll((elements) => elements.map((element) => element.getAttribute('href')));
+  expect(links.indexOf('/get-started/')).toBeGreaterThanOrEqual(0);
+  expect(links.indexOf('/troubleshooting/')).toBeLessThan(links.findIndex((href) => href?.endsWith('README.md')));
+});

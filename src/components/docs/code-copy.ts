@@ -6,6 +6,7 @@
 import { copyText } from '@/lib/copy';
 
 const label = 'Copy code';
+const copied = 'Copied to clipboard';
 const enhance = () => {
   for (const pre of document.querySelectorAll<HTMLPreElement>('.markdown-doc pre:not([data-copy-ready])')) {
     pre.dataset.copyReady = '';
@@ -38,8 +39,8 @@ const enhance = () => {
       const isCurrent = () => current === request;
       if (!(await copyText((pre.textContent ?? '').replace(/\n$/, ''), 'code', button, isCurrent)) || !isCurrent()) return;
       button.textContent = 'Copied';
-      button.setAttribute('aria-label', 'Copied to clipboard');
-      status.textContent = 'Copied to clipboard';
+      button.setAttribute('aria-label', copied);
+      status.textContent = copied;
       timer = setTimeout(reset, 1600);
     });
     pre.replaceWith(wrapper);

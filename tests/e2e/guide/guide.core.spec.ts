@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectRoute, headerLink, waitForSearchIsland } from '../helpers';
 import { guideTopics } from '../../../src/lib/guide-topics.mjs';
+import snapshot from '../../../src/data/source.json' with { type: 'json' };
 
 test('maintenance instructions have their own accessible guide page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -12,12 +13,8 @@ test('maintenance instructions have their own accessible guide page', async ({ p
   await page.goto('/docs/#maintenance-and-verification');
   await expect(page.getByRole('heading', { name: 'Maintenance and Verification', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Required checks', level: 3, exact: true })).toBeVisible();
-  const table = page.locator('.markdown-doc table').first();
-  await expect(table).toHaveAttribute('tabindex', '0');
-  await table.focus();
-  await expect(table).toBeFocused();
   // Phones drop the breadcrumb: the topic menu already leads back, and the topic starts sooner.
-  const back = page.getByRole('link', { name: 'Back to the shell guide', exact: true });
+  const back = page.getByRole('link', { name: 'Back to the Guide', exact: true });
   if ((page.viewportSize()?.width ?? 0) < 640) {
     await expect(back).toBeHidden();
     await page.locator('[data-docs-menu] summary').click();
@@ -57,8 +54,8 @@ test('custom docs share site chrome and support mobile topic navigation', async 
   if (desktop) await expect(page.locator('.docs-outline')).toBeHidden();
   else await page.locator('.docs-outline summary').click();
   const sections = desktop
-    ? page.getByRole('navigation', { name: 'Guide navigation', exact: true }).getByRole('list', { name: 'On This Page', exact: true })
-    : page.getByRole('navigation', { name: 'On This Page', exact: true });
+    ? page.getByRole('navigation', { name: 'Guide navigation', exact: true }).getByRole('group', { name: 'On this page', exact: true })
+    : page.getByRole('navigation', { name: 'On this page', exact: true });
   await sections.getByRole('link', { name: 'Picker cache and dependencies', exact: true }).click();
   await expect(page).toHaveURL(/#picker-cache-and-dependencies$/);
   await expect(page.getByRole('heading', { name: 'Picker cache and dependencies', exact: true })).toBeInViewport();
@@ -77,7 +74,7 @@ test('guide sidebar keeps every keyboard-focused topic visible in a short viewpo
   const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
   await expect(navigation.locator('[data-topic-link]')).toHaveCount(guideTopics.length + 1);
   // The active topic's sections are listed in place, so Tab visits them in DOM order too.
-  await expect(navigation.getByRole('list', { name: 'On This Page', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('group', { name: 'On this page', exact: true })).toBeVisible();
   const links = navigation.getByRole('link');
   for (const fontSize of ['100%', '200%']) {
     await page.locator('html').evaluate((element, value) => { element.style.fontSize = value; }, fontSize);
@@ -107,7 +104,7 @@ test('custom docs topic layouts reflow from 320px to 1440px', async ({ page }) =
     await page.goto(`/docs/${topic.slug}/`);
     for (const width of [320, 390, 667, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const layout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, content: document.querySelector('.markdown-doc')?.getBoundingClientRect().width ?? 0 }));
+      const layout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, content: document.querySelector('.markdown-doc > :is(p, ul, ol)')?.getBoundingClientRect().width ?? 0 }));
       expect(layout.document, `${topic.slug} at ${width}px`).toBeLessThanOrEqual(layout.viewport);
       expect(layout.content).toBeGreaterThan(0);
       expect(layout.content).toBeLessThanOrEqual(800);
@@ -121,8 +118,8 @@ test('guide navigation has its final responsive state with JavaScript disabled',
     try {
       const page = await context.newPage();
       await page.goto(new URL('/docs/', baseURL).href);
-      await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).not.toBeVisible();
-      await expect(page.getByText('Guide search requires JavaScript. Browse the guide topics.', { exact: true })).toBeVisible();
+      await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).not.toBeVisible();
+      await expect(page.getByText('The Guide search must have JavaScript. Select a topic.', { exact: true })).toBeVisible();
       const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
       if (width < 1024) {
         await expect(navigation).not.toBeVisible();
@@ -142,26 +139,31 @@ test('narrow guide tables preserve copy-sensitive identifiers and scroll by keyb
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/docs/shell-basics/');
   await page.evaluate(() => document.fonts.ready);
-  const table = page.locator('.markdown-doc table').filter({ hasText: 'INTERACTIVE_COMMENTS' });
+  // One line of text, in a table that becomes a list and in a table that scrolls.
+  for (const identifier of ['INTERACTIVE_COMMENTS', 'git log G fix']) {
+    const code = page.locator('.markdown-doc td code').getByText(identifier, { exact: true });
+    expect(await code.evaluate((element) => { const range = document.createRange(); range.selectNodeContents(element); return range.getClientRects().length; })).toBe(1);
+  }
+  const table = page.locator('.markdown-doc table').filter({ hasText: 'git log G fix' });
   await expect(table).toHaveAttribute('tabindex', '0');
-  const code = table.locator('code').filter({ hasText: /^INTERACTIVE_COMMENTS$/ });
-  const dimensions = await code.evaluate((element) => ({ height: element.getBoundingClientRect().height, line: parseFloat(getComputedStyle(element).lineHeight) }));
-  expect(dimensions.height).toBeLessThan(dimensions.line * 1.5);
   expect(await table.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   await table.focus();
   await table.press('ArrowRight');
   await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
 
-test('snapshot commit links have a descriptive name and a visible link affordance', async ({ page }) => {
+test('the Guide names its shell release and links to its source', async ({ page }) => {
   await page.goto('/docs/');
-  const source = page.getByRole('complementary', { name: 'Documentation source' });
+  const source = page.getByRole('complementary', { name: 'Guide source' });
+  const release = source.getByRole('link', { name: `Shell release ${snapshot.release}`, exact: true });
+  await expect(release).toBeVisible();
+  await expect(release).toHaveAttribute('href', `${snapshot.repository}/releases/tag/${snapshot.release}`);
   const commit = source.getByRole('link', { name: /^Source commit [a-f0-9]{8}$/ });
   await expect(commit).toHaveAttribute('href', /\/tree\/[a-f0-9]{40}$/);
   expect(await commit.evaluate((link) => getComputedStyle(link).textDecorationLine)).toContain('underline');
   await commit.focus();
   await expect(commit).toBeFocused();
-  await expect(source.getByRole('link', { name: 'View GUIDE.md source' })).toBeVisible();
+  await expect(source.getByRole('link', { name: 'Open GUIDE.md', exact: true })).toBeVisible();
 });
 
 test('guide prose links command mentions to their static references', async ({ page }) => {
@@ -306,15 +308,10 @@ test('guide copy buttons stay clear of long code lines at every scroll position'
 
 test('the guide overview links to its pinned source and opens its topics', async ({ page }) => {
   await page.goto('/docs/');
-  await expect(page.getByText('Documentation snapshot', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View GUIDE.md source' })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
+  await expect(page.getByRole('link', { name: 'Open GUIDE.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
   await expect(page.getByRole('link', { name: 'README.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/README\.md$/);
   await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and Requirements/ }).click();
   await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
-  const firstTable = page.locator('.markdown-doc table').first();
-  await expect(firstTable).toHaveAttribute('tabindex', '0');
-  await firstTable.focus();
-  await expect(firstTable).toBeFocused();
 });
 
 test('command links in the guide are protected from machine translation', async ({ page }) => {

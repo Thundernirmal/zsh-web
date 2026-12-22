@@ -1,48 +1,26 @@
 import { navigate } from 'astro:transitions/client';
-import { preserveRouterState } from './history';
+import { preserveRouterState, restoredEntry } from './history';
+import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
-interface Entry { title: string; topic?: string; url: string; text: string; lower: [string, string] }
-let catalog: Promise<Entry[]> | undefined;
+let catalog: Promise<IndexedEntry[]> | undefined;
 let failed = false;
 let loaded = false;
 let catalogUrl = '';
 let lastHistoryWrite = 0;
-const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-let restoreEntry = navigationType === 'reload' || navigationType === 'back_forward';
+/** Where a shortcut found the reader, so that Escape can go back there. */
+let origin: { top: number; focus: Element | null } | undefined;
 /** Nothing typed yet: worth announcing, not worth a line of the page. */
-const IDLE_STATUS = 'Search across the whole guide.';
+const IDLE_STATUS = 'Search the full Guide.';
 
-const normalize = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 const resetCatalog = () => { catalog = undefined; failed = false; loaded = false; };
-// Wrap matched terms in <mark>. normalize() maps characters one-to-one, so
-// match offsets in the normalized text apply to the displayed text.
-const highlight = (target: Element, text: string, terms: string[]) => {
-  const lower = normalize(text);
-  let index = 0;
-  for (;;) {
-    let start = -1;
-    let length = 0;
-    for (const term of terms) {
-      const at = lower.indexOf(term, index);
-      if (at >= 0 && (start < 0 || at < start)) { start = at; length = term.length; }
-    }
-    if (start < 0) break;
-    target.append(text.slice(index, start), Object.assign(document.createElement('mark'), { textContent: text.slice(start, start + length) }));
-    index = start + length;
-  }
-  target.append(text.slice(index));
-};
-document.addEventListener('astro:before-preparation', (event) => {
-  restoreEntry = event.navigationType === 'traverse';
-  if (!loaded) resetCatalog();
-});
+document.addEventListener('astro:before-preparation', () => { if (!loaded) resetCatalog(); });
 function load(url: string) {
   if (catalog) return catalog;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   const request = fetch(url, { signal: controller.signal }).then(async (response) => {
     if (!response.ok) throw new Error('Search unavailable');
-    const entries = (await response.json() as Entry[]).map((entry) => ({ ...entry, lower: [normalize(`${entry.topic ?? ''} ${entry.title}`), normalize(entry.text)] as [string, string] }));
+    const entries = (await response.json() as Entry[]).map(indexEntry);
     if (catalog === request) loaded = true;
     return entries;
   }).catch((error: unknown) => { if (catalog === request) failed = true; throw error; }).finally(() => clearTimeout(timeout));
@@ -107,6 +85,7 @@ function initSearch() {
     }, 500);
   };
   document.addEventListener('click', (event) => {
+    origin = undefined;
     if (event.target instanceof Element && event.target.closest('a[href]')) syncUrl(true);
   }, { capture: true, signal: listeners.signal });
   document.addEventListener('docs:legacy-navigation', (event) => {
@@ -117,7 +96,8 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  document.addEventListener('astro:before-preparation', () => clearTimeout(urlTimer), { signal: listeners.signal });
+  let leaving = false;
+  document.addEventListener('astro:before-preparation', () => { leaving = true; clearTimeout(urlTimer); }, { signal: listeners.signal });
   document.addEventListener('astro:before-swap', () => {
     clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
   }, { once: true, signal: listeners.signal });
@@ -126,47 +106,50 @@ function initSearch() {
     const current = ++version;
     const query = normalize(input.value.trim());
     clear.hidden = !query;
-    if (failed && query) { error.hidden = false; updateStatus('Search unavailable'); return; }
+    if (failed && query) { error.hidden = false; updateStatus('Search is not available'); return; }
     error.hidden = true;
     results.replaceChildren();
     panel.hidden = true;
-    if (!query) { updateStatus(IDLE_STATUS); return; }
-    if (!catalog) updateStatus('Searching…');
+    // The row closes together with the results. A later change would move the text again.
+    if (!query) { status.className = 'sr-only'; updateStatus(IDLE_STATUS); return; }
+    if (!catalog) updateStatus('Search in progress…');
     try {
       const entries = await load(root.dataset.indexUrl!);
       if (current !== version || !root.isConnected) return;
-      const terms = query.split(/\s+/);
-      const matches = entries.filter((entry) => terms.every((term) => (entry.lower[0].includes(term) || entry.lower[1].includes(term))));
-      matches.sort((a, b) => Number(b.lower[0].includes(query)) - Number(a.lower[0].includes(query)));
-      updateStatus(matches.length ? `${matches.length} matching section${matches.length === 1 ? '' : 's'}` : 'No matches. Try a command name or a different phrase.');
-      for (const entry of matches) {
+      const matches = rank(entries, query);
+      updateStatus(matches.length ? `${matches.length} section${matches.length === 1 ? '' : 's'} found` : 'No section found. Enter a command name or different words.');
+      for (const { entry, needles, start: match } of matches) {
         const item = template.content.cloneNode(true) as DocumentFragment;
         const link = item.querySelector<HTMLAnchorElement>('a')!;
         link.href = entry.url;
-        highlight(item.querySelector('strong')!, entry.title, terms);
+        highlight(item.querySelector('strong')!, entry.title, needles);
         if (entry.topic) {
           const topic = document.createElement('small');
-          highlight(topic, entry.topic, terms);
+          highlight(topic, entry.topic, needles);
           link.prepend(topic);
         }
-        const match = terms.map((term) => entry.lower[1].indexOf(term)).find((index) => index >= 0) ?? 0;
         const offset = Math.max(0, match - 55);
         const start = offset ? entry.text.lastIndexOf(' ', offset) + 1 : 0;
         const limit = start + 160;
         const boundary = entry.text.indexOf(' ', limit);
         const end = boundary < 0 ? entry.text.length : boundary;
         const excerpt = entry.text.slice(start, end);
-        highlight(item.querySelector('span')!, `${start ? '…' : ''}${excerpt}${end < entry.text.length ? '…' : ''}`, terms);
+        highlight(item.querySelector('span')!, `${start ? '…' : ''}${excerpt}${end < entry.text.length ? '…' : ''}`, needles);
         results.append(item);
       }
       panel.hidden = !matches.length;
     } catch {
       if (current !== version || !root.isConnected) return;
-      updateStatus('Search unavailable');
+      updateStatus('Search is not available');
       error.hidden = false;
     }
   };
   input.addEventListener('input', () => { remember(); void search(); syncUrl(); });
+  // The keyboard of a phone hides the lower half of the screen. Put the field below the header, so that
+  // results stay in view.
+  input.addEventListener('focus', () => {
+    if (matchMedia('(pointer: coarse), (max-height: 30rem)').matches) root.scrollIntoView({ behavior: 'instant' });
+  });
   const reset = () => { input.value = ''; remember(); void search(); syncUrl(true); input.focus(); };
   clear.addEventListener('click', reset);
   retry.addEventListener('click', () => { resetCatalog(); input.focus(); void search(); });
@@ -181,13 +164,21 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Astro decides between an in-place hash jump and a page swap by comparing
   // with its last navigated URL, which never sees the query written by
-  // replaceState. Route same-page results here so the origin entry always
-  // keeps its query and the section entry always starts with a clear search.
-  results.addEventListener('click', (event) => {
+  // replaceState. Route same-page results and, during a search, section links
+  // here so the origin entry always keeps its query and the section entry
+  // always starts with a clear search.
+  root.closest('[data-docs-layout]')?.addEventListener('click', (click) => {
+    const event = click as MouseEvent;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = new URL(link.href);
     if (target.pathname !== location.pathname) return;
+    if (!results.contains(link)) {
+      if (!target.hash || !input.value.trim()) return;
+      target.searchParams.delete('q');
+      // On a phone, Back and Forward show the page with a closed list. Close it now to agree with that position.
+      link.closest('details')?.removeAttribute('open');
+    }
     event.preventDefault();
     syncUrl(true);
     // Collapse the results before navigating so an in-place jump scrolls to
@@ -201,19 +192,31 @@ function initSearch() {
     });
   }, { signal: listeners.signal });
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') reset();
+    if (event.key === 'Escape') {
+      const from = origin;
+      origin = undefined;
+      reset();
+      // The shortcut moved the page to the field: go back to the text and to the control that had focus.
+      if (from) {
+        input.blur();
+        if (from.focus instanceof HTMLElement) from.focus.focus({ preventScroll: true });
+        scrollTo({ top: from.top, behavior: 'instant' });
+      }
+    }
     if (event.key === 'Enter') syncUrl(true);
     if (event.key === 'ArrowDown' && !panel.hidden) { event.preventDefault(); results.querySelector('a')?.focus(); }
   });
   input.value = new URL(location.href).searchParams.get('q') ?? '';
-  if (restoreEntry) {
+  if (restoredEntry) {
     try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
   }
   const pathname = location.pathname;
   window.addEventListener('popstate', () => {
     if (pathname !== location.pathname || !history.state?.docsQueryId) return;
     try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
-    void search();
+    // In the same page, the router put back the position before the results opened or closed. Put it back again.
+    const { scrollY: top } = history.state;
+    void search().then(() => { if (!leaving) scrollTo({ top, behavior: 'instant' }); });
   }, { signal: listeners.signal });
   remember();
   syncUrl();
@@ -229,7 +232,11 @@ document.addEventListener('keydown', (event) => {
   const typing = event.target instanceof HTMLElement && (event.target.matches('input, textarea, select') || event.target.isContentEditable);
   const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
   if (input && !input.disabled && (commandK || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey))) {
-    event.preventDefault(); input.focus();
+    event.preventDefault();
+    // A field that is in view already does not move the page, so there is nothing to go back to.
+    const { top, bottom } = input.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) origin = { top: scrollY, focus: document.activeElement };
+    input.focus();
     if (commandK) input.select();
   }
 });
