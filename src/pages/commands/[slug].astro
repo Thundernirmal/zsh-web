@@ -39,7 +39,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
     {command.category && (
       <a
         href={categoryHref}
-        class="inline-flex min-h-11 w-fit items-center outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6"
+        class="inline-flex min-h-11 w-fit items-center hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden sm:pointer-fine:min-h-6"
         aria-label={`Browse all ${categoryLabel} commands`}
       >
         <CategoryBadge category={command.category} />
@@ -63,7 +63,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
       <ul class="grid gap-3 text-sm leading-6" data-guide-mentions>
         {mentions.map((mention) => (
           <li class="grid gap-1">
-            <a class="text-link w-fit font-semibold" href={mention.href}>{mention.topic}</a>
+            <a class="text-link inline-flex min-h-11 w-fit items-center font-semibold sm:pointer-fine:min-h-6" href={mention.href}>{mention.topic}</a>
             {mention.sections.length > 0 && (
               <ul class="flex flex-wrap gap-x-4 border-l pl-3" aria-label={`${mention.topic} sections`}>
                 {mention.sections.map((section) => (
@@ -85,7 +85,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
           <li class="min-w-0">
             <a
               href={commandHref(item)}
-              class="grid min-h-11 gap-0.5 border-b py-2.5 leading-6 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+              class="grid min-h-11 gap-0.5 border-b py-2.5 leading-6 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               <span class="font-mono font-medium" translate="no">{item.name}</span>
               {item.description && <span class="hidden text-pretty text-muted-foreground lg:block">{item.description}</span>}
@@ -94,7 +94,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
         ))}
       </ul>
       {sameCategory.length > related.length && (
-        <a class="text-link w-fit text-sm" href={categoryHref}>View all {sameCategory.length + 1} {categoryLabel} commands</a>
+        <a class="text-link inline-flex min-h-11 w-fit items-center text-sm sm:pointer-fine:min-h-6" href={categoryHref}>View all {sameCategory.length + 1} {categoryLabel} commands</a>
       )}
     </section>
   )}
