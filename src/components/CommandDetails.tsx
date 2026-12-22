@@ -257,7 +257,7 @@ export function CommandMetadata({ command, query = "" }: { command: ShellCommand
   const hasBadges = command.interactive || command.terminalAdaptive || command.requires?.length;
   const rows = [
     ['Availability', command.availability],
-    ['Dependencies', command.dependencies],
+    ['Tools', command.dependencies],
     ['Optional tools', command.optional?.join(', ')],
   ].filter(([, value]) => value) as string[][];
   if (!hasBadges && rows.length === 0) return null;
