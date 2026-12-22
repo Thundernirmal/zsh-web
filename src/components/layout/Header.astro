@@ -3,7 +3,7 @@ const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/';
 // Lucide's BookOpen, Terminal and Lightbulb, each flattened to one path to keep the header's DOM small.
 const links = [
-	{ href: '/docs/', label: 'Docs', active: currentPath.startsWith('/docs'), icon: 'M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' },
+	{ href: '/docs/', label: 'Guide', active: currentPath.startsWith('/docs'), icon: 'M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' },
 	{ href: '/commands/', label: 'Commands', active: currentPath.startsWith('/commands'), icon: 'M12 19h8M4 17l6-6-6-6' },
 	{ href: '/tips/', label: 'Tips', active: currentPath.startsWith('/tips'), icon: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4' },
 ];

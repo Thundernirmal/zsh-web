@@ -6,7 +6,7 @@ test('the header underline marks only the current section and slides to the next
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/docs/');
 	const header = page.locator('[data-site-header]');
-	const docs = header.getByRole('link', { name: 'Docs', exact: true });
+	const docs = header.getByRole('link', { name: 'Guide', exact: true });
 	const commands = header.getByRole('link', { name: 'Commands', exact: true });
 	const color = (link: typeof docs) => link.evaluate((element) => getComputedStyle(element).color);
 	const accent = await page.evaluate(() => {
@@ -23,7 +23,7 @@ test('the header underline marks only the current section and slides to the next
 	const line = await docs.locator('.site-nav-underline').boundingBox();
 	expect(line?.height).toBe(2);
 	const nav = await header.locator('nav').boundingBox();
-	const docsLine = await expectedUnderline(page, 'Docs');
+	const docsLine = await expectedUnderline(page, 'Guide');
 	expect(docsLine.iconShown).toBe(true);
 	expect(Math.abs((line?.x ?? 0) - (nav?.x ?? 0) - docsLine.left)).toBeLessThan(0.5);
 	expect(Math.abs((line?.width ?? 0) - docsLine.width)).toBeLessThan(0.5);
@@ -63,7 +63,7 @@ test('the underline keeps spanning the visible content across resizes and rapid 
 	for (const [width, fontSize] of [[1024, '100%'], [700, '100%'], [1280, '200%'], [1280, '100%'], [390, '100%']] as const) {
 		await page.setViewportSize({ width, height: 700 });
 		await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
-		const expected = await expectedUnderline(page, 'Docs');
+		const expected = await expectedUnderline(page, 'Guide');
 		const actual = await geometry();
 		expect(Math.abs(actual.left - expected.left), `${width}px at ${fontSize}`).toBeLessThan(0.5);
 		expect(Math.abs(actual.width - expected.width), `${width}px at ${fontSize}`).toBeLessThan(0.5);

@@ -25,7 +25,7 @@ function manualCopy(text: string, noun: string, opener: HTMLElement): void {
     document.body.append(dialog);
   }
   const field = dialog.querySelector('textarea')!;
-  dialog.querySelector('p')!.textContent = `Clipboard unavailable. Copy this ${noun} manually.`;
+  dialog.querySelector('p')!.textContent = `The clipboard is not available. Copy this ${noun} manually.`;
   field.value = text;
   field.rows = Math.min(8, text.split('\n').length);
   // Return to the copy control even where a click doesn't focus buttons (Safari).

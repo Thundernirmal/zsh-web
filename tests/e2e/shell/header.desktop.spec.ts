@@ -14,11 +14,11 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	await page.goto('/commands/');
 
 	const header = page.locator('[data-site-header]');
-	await expect(page.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: "~/shell, home page", exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
 	await expect(page.locator('header nav a[aria-label="Home"]')).toBeHidden();
 	await expect(page.getByRole('link', { name: 'Commands', exact: true })).toHaveAttribute('aria-current', 'page');
-	const docsLink = page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true });
+	const docsLink = page.locator('[data-site-header]').getByRole('link', { name: 'Guide', exact: true });
 	await expect(docsLink).toBeVisible();
 	await expect(docsLink).not.toHaveAttribute('aria-current');
 	await docsLink.click();
@@ -47,9 +47,9 @@ test('desktop home brand follows its intersection target across view transitions
 	await page.getByRole('link', { name: 'Commands', exact: true }).click();
 	await expectRoute(page, '/commands/');
 	await expect(page.locator('[data-site-header]')).toHaveCount(1);
-	await expect(page.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: "~/shell, home page", exact: true })).toBeVisible();
 
-	await page.getByRole('link', { name: "Nirmal's Shell, home", exact: true }).click();
+	await page.getByRole('link', { name: "~/shell, home page", exact: true }).click();
 	await expectRoute(page, '/');
 	brand = page.locator('[data-scroll-brand]');
 	await expect(brand).toHaveAttribute('data-visible', 'false');
@@ -63,7 +63,7 @@ test('desktop header follows the shared wordmark and navigation icon spec', asyn
 	const mauve = await primaryColor(page);
 
 	// "~/shell" in 13px JetBrains Mono with a mauve "~/", named for what it does.
-	const brand = header.getByRole('link', { name: "Nirmal's Shell, home", exact: true });
+	const brand = header.getByRole('link', { name: "~/shell, home page", exact: true });
 	await expect(brand).toHaveText('~/shell');
 	await expect(brand).toHaveAttribute('href', '/');
 	expect(await brand.evaluate((element) => ({ font: getComputedStyle(element).fontFamily, size: getComputedStyle(element).fontSize })))
@@ -71,7 +71,7 @@ test('desktop header follows the shared wordmark and navigation icon spec', asyn
 	expect(await brand.locator('span').first().evaluate((element) => [element.textContent, getComputedStyle(element).color])).toEqual(['~/', mauve]);
 
 	// Lucide outlines lead each section: 15px, stroke 2 in the link's own colour, 6px before an uppercase 12px label.
-	const icons = { Docs: 'M12 5v16', Commands: 'M12 19h8', Tips: 'M9 18h6' };
+	const icons = { Guide: 'M12 5v16', Commands: 'M12 19h8', Tips: 'M9 18h6' };
 	for (const [label, fragment] of Object.entries(icons)) {
 		const link = header.getByRole('link', { name: label, exact: true });
 		const icon = link.locator('svg.site-nav-icon');
@@ -109,7 +109,7 @@ test('desktop header follows the shared wordmark and navigation icon spec', asyn
 test('desktop header keeps readable labels at intermediate widths and drops icons when crowded', async ({ page }) => {
 	await page.goto('/docs/finders/');
 	const header = page.locator('[data-site-header]');
-	const labels = ['Docs', 'Commands', 'Tips', 'GitHub'];
+	const labels = ['Guide', 'Commands', 'Tips', 'GitHub'];
 	const row = () => page.evaluate(() => {
 		const nav = document.querySelector('[data-site-header] nav')!;
 		const items = [...nav.querySelectorAll<HTMLElement>('.site-brand, .site-nav-link:not(.site-nav-home), .theme-toggle')];

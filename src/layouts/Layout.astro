@@ -12,7 +12,7 @@ interface Props {
 	description?: string;
 }
 
-const defaultDescription = "A living guide to aliases, functions, tips, and workflows from Nirmal Katariya's shell environment.";
+const defaultDescription = "A reference for the aliases, functions and tips of Nirmal Katariya's Zsh configuration for GNU/Linux.";
 const { title, description = defaultDescription } = Astro.props;
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/';

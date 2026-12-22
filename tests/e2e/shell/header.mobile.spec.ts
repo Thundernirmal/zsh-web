@@ -13,7 +13,7 @@ test('mobile navigation has stable touch targets and stays fully in view at ever
 		const header = page.locator('[data-site-header]');
 		heights.push(await header.evaluate((element) => element.getBoundingClientRect().height));
 
-		for (const label of ['Home', 'Docs', 'Commands', 'Tips']) {
+		for (const label of ['Home', 'Guide', 'Commands', 'Tips']) {
 			const link = page.locator('[data-site-header]').getByRole('link', { name: label, exact: true });
 			const box = await link.boundingBox();
 			expect(box?.height ?? 0, `${label} should be touch friendly on ${route}`).toBeGreaterThanOrEqual(44);
@@ -106,7 +106,7 @@ test('phone header keeps a mauve ChevronRight home link and 44px controls on eve
 		expect(mark, route).toEqual({ path: 'm9 18 6-6-6-6', size: [18, 18], mauve: true });
 
 		// The wordmark and section icons give way to the labels on phones.
-		await expect(header.getByRole('link', { name: "Nirmal's Shell, home", exact: true })).toBeHidden();
+		await expect(header.getByRole('link', { name: "~/shell, home page", exact: true })).toBeHidden();
 		for (const icon of await header.locator('.site-nav-icon').all()) await expect(icon).toBeHidden();
 
 		const toggle = header.getByRole('button', { name: 'Dark theme' });

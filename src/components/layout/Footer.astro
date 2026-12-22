@@ -20,11 +20,11 @@ const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', tim
 				Built by <a class="footer-link" href="https://nirmalkatariya.com">Nirmal Katariya</a>
 				<span class="inline-flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-2">
 					<span class="hidden sm:inline" aria-hidden="true">·</span>
-					<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Source Config<ArrowUpRightIcon className="footer-external" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
+					<a class="footer-link" href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer">Shell repository<ArrowUpRightIcon className="footer-external" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
 					<span class="hidden sm:inline" aria-hidden="true">·</span>
 					<a class="footer-link" href="/get-started/">Get Started</a>
 					<span class="hidden sm:inline" aria-hidden="true">·</span>
-					<a class="footer-link" href="/docs/">Docs</a>
+					<a class="footer-link" href="/docs/">Guide</a>
 					<span class="hidden sm:inline" aria-hidden="true">·</span>
 					<a class="footer-link" href="/troubleshooting/">Troubleshooting</a>
 				</span>
@@ -35,9 +35,9 @@ const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', tim
 				<ArrowUpIcon className="footer-top-arrow" aria-hidden="true" />
 			</a>
 		</div>
-		<p class="flex flex-wrap gap-x-2 sm:justify-between">
-			<span>Generated from shell commit <a class="footer-link font-mono text-[0.8125rem]" href={`${source.repository}/tree/${source.commit}`}>{source.commit.slice(0, 8)}</a></span>
-			<span class="footer-updated sm:mr-auto">Source updated <time datetime={sourceDay}>{sourceDateLabel}</time></span>
+		<p class="flex flex-wrap items-center gap-x-2 sm:justify-between">
+			<span>Shell release <a class="footer-link font-mono text-[0.8125rem]" href={`${source.repository}/releases/tag/${source.release}`}>{source.release}</a></span>
+			<span class="footer-updated sm:mr-auto">Updated <time datetime={sourceDay}>{sourceDateLabel}</time></span>
 			{/* Like nirmalkatariya.com's footer, name the Catppuccin flavour in view. */}
 			<span>In Catppuccin <span class="footer-theme-name"></span></span>
 		</p>

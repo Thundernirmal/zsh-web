@@ -8,7 +8,7 @@ test('a blocked clipboard opens a dialog that names the problem and can be close
 	});
 	await page.goto('/get-started/');
 	await page.locator('[data-shell-snippet][data-copy-ready="true"]').first().getByRole('button').click();
-	const dialog = page.getByRole('dialog', { name: /^Clipboard unavailable\. Copy this \S+ manually\.$/ });
+	const dialog = page.getByRole('dialog', { name: /^The clipboard is not available\. Copy this \S+ manually\.$/ });
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByRole('textbox')).toBeFocused();
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click();

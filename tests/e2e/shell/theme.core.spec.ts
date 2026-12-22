@@ -46,7 +46,7 @@ test('the header toggle switches, persists, and carries the theme across navigat
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 	await expect(html).not.toHaveClass(/theme-switching/);
 	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('mocha');
-	await page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true }).click();
+	await page.locator('[data-site-header]').getByRole('link', { name: 'Guide', exact: true }).click();
 	await expectRoute(page, '/docs/');
 	await expect(html).toHaveAttribute('data-theme', 'mocha');
 	const swappedToggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme', exact: true });
