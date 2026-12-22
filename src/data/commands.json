@@ -1,6 +1,6 @@
 [
   {
-    "id": "command-item-280c94",
+    "id": "command-dash",
     "name": "-",
     "command": "cd -",
     "usage": "-",
@@ -15,7 +15,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-a3d4a7",
+    "id": "command-dot-dot",
     "name": "..",
     "command": "cd ..",
     "usage": "..",
@@ -30,7 +30,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-0ac31c",
+    "id": "command-dot-dot-dot",
     "name": "...",
     "command": "cd ../..",
     "usage": "...",
@@ -45,7 +45,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-28256a",
+    "id": "command-dot-dot-dot-dot",
     "name": "....",
     "command": "cd ../../..",
     "usage": "....",
@@ -62,7 +62,7 @@
   {
     "id": "command-bcat",
     "name": "bcat",
-    "command": "_zsh_bcat",
+    "command": "bat --style=numbers --paging=never",
     "usage": "bcat <file>",
     "description": "Show a file with syntax colors",
     "type": "alias",
@@ -244,6 +244,14 @@
     "examples": [
       "extract archive.tar.gz"
     ],
+    "notes": [
+      "Flag: -k, --keep, --keep-input         Keep the compressed input file",
+      "Flag: -C, --destination, --dest <dir>  Extract into this existing directory",
+      "Flag: -h, --help                       Show this help text",
+      "Flag: --                               End the options. Then a name can start with -",
+      "Input files: extract keeps archives (for example .tar.gz, .zip, .rar, .7z) and .zst files. extract removes other .gz, .bz2, .xz, .lzma, and .Z files after a success. To keep these files, use --keep. --destination also keeps them.",
+      "Supported types: tar, zip, rar, 7z, gzip, bzip2, xz, zstd, lzma, lzip, compress"
+    ],
     "optional": [
       "unzip",
       "unrar",
@@ -313,6 +321,18 @@
     "examples": [
       "ff config ."
     ],
+    "notes": [
+      "Flag: --hidden     Include hidden entries (default)",
+      "Flag: --no-hidden  Do not include hidden entries",
+      "Flag: --no-ignore  Include .git directories. With fd, also include ignored entries",
+      "Flag: --follow     Follow symlinks (default)",
+      "Flag: --no-follow  Do not follow symlinks",
+      "Flag: --pick       Select a match in a picker and open it in $VISUAL or $EDITOR",
+      "Flag: -h, --help   Show this help text",
+      "Flag: --           End the options. Then a pattern can start with -",
+      "The search ignores letter case.",
+      "The exit status is 1 if there is no match."
+    ],
     "optional": [
       "fd",
       "fdfind"
@@ -334,6 +354,12 @@
     "examples": [
       "fkill 15"
     ],
+    "notes": [
+      "Flag: -a, --all   Show the processes of all users, not only your processes",
+      "Flag: -h, --help  Show this help text",
+      "Signal: Use a number or a name, for example 9, -9, KILL, or SIGKILL. The default is SIGTERM (15), which asks a process to stop. SIGKILL (9) stops a process immediately. Use it only if SIGTERM fails.",
+      "fkill asks for a confirmation before it sends SIGKILL. It also asks if you select more than one process."
+    ],
     "requires": [
       "fzf"
     ],
@@ -354,6 +380,19 @@
     "examples": [
       "ft TODO ."
     ],
+    "notes": [
+      "Flag: --hidden             Include hidden files",
+      "Flag: --no-ignore          Include files that ignore files exclude",
+      "Flag: --follow             Follow symlinks",
+      "Flag: -F, --fixed-strings  Use the pattern as literal text, not as an expression",
+      "Flag: -i, --ignore-case    Ignore letter case",
+      "Flag: -w, --word-regexp    Find whole words only",
+      "Flag: --pick               Select a match in a picker and open the file at that line in $VISUAL or $EDITOR",
+      "Flag: -h, --help           Show this help text",
+      "Flag: --                   End the options. Then a pattern can start with -",
+      "If rg is not installed, ft uses grep.",
+      "If ft cannot search a path, --pick shows a warning and the available matches. grep always includes hidden and ignored files."
+    ],
     "optional": [
       "rg"
     ],
@@ -369,7 +408,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when grep is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool grep must also be installed.",
     "dependencies": "grep",
     "examples": [
       "git log --oneline G fix"
@@ -490,7 +529,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when head is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool head must also be installed.",
     "dependencies": "head",
     "examples": [
       "git log --oneline H"
@@ -524,7 +563,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when less is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool less must also be installed.",
     "dependencies": "less",
     "examples": [
       "git diff L"
@@ -638,6 +677,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.",
     "examples": [
       "optional-command NE"
     ],
@@ -717,6 +757,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.",
     "examples": [
       "noisy-command NUL"
     ],
@@ -748,7 +789,7 @@
     "type": "function",
     "category": "files",
     "source": "lib/functions-files.zsh",
-    "availability": "Available when bat or cat is installed",
+    "availability": "Available when bat, batcat or sed is installed",
     "dependencies": "bat, batcat, or sed",
     "examples": [
       "peek README.md"
@@ -787,7 +828,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when tail is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool tail must also be installed.",
     "dependencies": "tail",
     "examples": [
       "git log --oneline T"
@@ -854,7 +895,6 @@
       "Flag: --dry-run           Show the updates or preview the cleanup. Change nothing",
       "Flag: --parallel          Check or search all managers at the same time",
       "Flag: -h, --help          Show this help text",
-      "Manager: apt, dnf, pacman, paru, brew, flatpak, nix, npm",
       "search shows the results of all managers in one table",
       "plan and upgrade --dry-run show the updates but install no packages",
       "Checks, searches, and previews can use the network and write caches",
@@ -862,7 +902,8 @@
       "The summary time includes the time that a manager waits for your answer",
       "upkg uses sudo only if you give --sudo",
       "For paru, --sudo only gives permission. paru runs sudo itself",
-      "brew and npm upgrades always run without sudo"
+      "brew and npm upgrades always run without sudo",
+      "Supported manager IDs: apt, dnf, pacman, paru, brew, flatpak, nix, npm"
     ],
     "terminalAdaptive": true,
     "canonical": "upkg",
@@ -894,7 +935,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when wc is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool wc must also be installed.",
     "dependencies": "wc",
     "examples": [
       "git log --oneline W"
@@ -948,6 +989,13 @@
     "examples": [
       "zdoctor"
     ],
+    "notes": [
+      "Flag: --network   Also connect to the myip and weather endpoints with curl",
+      "Flag: --secrets   Also ping Secret Service through D-Bus. This does not read a value",
+      "Flag: -h, --help  Show this help text",
+      "zdoctor examines these items: The install location, the modules, and completion; The required tools, the optional tools, and the glyphs; The integrations: fzf, zoxide, cgm, npkg, and global aliases",
+      "zdoctor changes nothing."
+    ],
     "optional": [
       "secret-tool",
       "gdbus",
@@ -974,10 +1022,10 @@
     "examples": [
       "zhelp package"
     ],
-    "features": [
-      "--all       Include the commands that are not available on this machine",
-      "--plain     Print plain text and do not open the picker",
-      "-h, --help  Show this help text"
+    "notes": [
+      "Flag: --all       Include the commands that are not available on this machine",
+      "Flag: --plain     Print plain text and do not open the picker",
+      "Flag: -h, --help  Show this help text"
     ],
     "canonical": "zhelp",
     "mutation": "read"
@@ -1010,6 +1058,16 @@
     "source": "lib/functions-system.zsh",
     "examples": [
       "zmachine show"
+    ],
+    "features": [
+      "show          Show the system, versions, themes, and tools (default)",
+      "snapshot      Print the same data as key=value lines. Save them in a file",
+      "compare FILE  Compare a saved snapshot with this shell"
+    ],
+    "notes": [
+      "Flag: -h, --help    Show this help text",
+      "Use a snapshot from the other machine.",
+      "In the result of compare, - shows the saved value and + shows the current value. Exit status: 0 = no difference, 1 = differences, 2 = invalid input."
     ],
     "canonical": "zmachine",
     "mutation": "read"
@@ -1049,6 +1107,19 @@
     "dependencies": "fzf 0.68.0+ for --pick",
     "examples": [
       "zwork run shell git status"
+    ],
+    "features": [
+      "list                          Show the workspaces and their paths (default)",
+      "--pick [query ...]            Select a workspace in a picker and go to it",
+      "go NAME                       Go to a workspace",
+      "path NAME                     Print the path of a workspace",
+      "run NAME COMMAND [ARG...]     Run a command in a workspace and stay here",
+      "save NAME                     Save the current directory as a workspace",
+      "check                         Find workspaces with a missing directory",
+      "-h, --help                    Show this help text"
+    ],
+    "notes": [
+      "Files in ~/.config/zsh: workspaces.conf: The shared names; workspaces.local.conf: The names for this machine. These have priority"
     ],
     "canonical": "zwork",
     "mutation": "mixed"

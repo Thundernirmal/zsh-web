@@ -452,7 +452,7 @@
     "text": "Run peek <file> to see its first 200 lines",
     "category": "viewing",
     "source": "core",
-    "availability": "Available when bat or cat is installed",
+    "availability": "Available when bat, batcat or sed is installed",
     "commandId": "command-peek",
     "commandName": "peek",
     "example": "peek <file>"
@@ -739,14 +739,14 @@
     "text": "Use G, L, or W to pipe output to grep, less, or wc -l",
     "category": "pipe",
     "source": "globals",
-    "availability": "Available when the G global alias is defined"
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh."
   },
   {
     "id": "tip-3ff26344",
     "text": "Use NE to hide standard error, or NUL to hide all output",
     "category": "pipe",
     "source": "globals",
-    "availability": "Available when the G global alias is defined",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.",
     "commandId": "command-ne",
     "commandName": "NE",
     "example": "NE"
@@ -763,7 +763,7 @@
     "text": "Use quotes, for example 'H', to type a global alias as text",
     "category": "globbing",
     "source": "core",
-    "availability": "Available when the G global alias is defined"
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh."
   },
   {
     "id": "tip-ad9b3de6",
