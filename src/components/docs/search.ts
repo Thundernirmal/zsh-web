@@ -7,6 +7,8 @@ let failed = false;
 let loaded = false;
 let catalogUrl = '';
 let lastHistoryWrite = 0;
+/** Where a shortcut found the reader, so that Escape can go back there. */
+let origin: { top: number; focus: Element | null } | undefined;
 /** Nothing typed yet: worth announcing, not worth a line of the page. */
 const IDLE_STATUS = 'Search the full Guide.';
 
@@ -83,6 +85,7 @@ function initSearch() {
     }, 500);
   };
   document.addEventListener('click', (event) => {
+    origin = undefined;
     if (event.target instanceof Element && event.target.closest('a[href]')) syncUrl(true);
   }, { capture: true, signal: listeners.signal });
   document.addEventListener('docs:legacy-navigation', (event) => {
@@ -107,7 +110,8 @@ function initSearch() {
     error.hidden = true;
     results.replaceChildren();
     panel.hidden = true;
-    if (!query) { updateStatus(IDLE_STATUS); return; }
+    // The row closes together with the results. A later change would move the text again.
+    if (!query) { status.className = 'sr-only'; updateStatus(IDLE_STATUS); return; }
     if (!catalog) updateStatus('Search in progress…');
     try {
       const entries = await load(root.dataset.indexUrl!);
@@ -141,6 +145,11 @@ function initSearch() {
     }
   };
   input.addEventListener('input', () => { remember(); void search(); syncUrl(); });
+  // The keyboard of a phone hides the lower half of the screen. Put the field below the header, so that
+  // results stay in view.
+  input.addEventListener('focus', () => {
+    if (matchMedia('(pointer: coarse), (max-height: 30rem)').matches) root.scrollIntoView({ behavior: 'instant' });
+  });
   const reset = () => { input.value = ''; remember(); void search(); syncUrl(true); input.focus(); };
   clear.addEventListener('click', reset);
   retry.addEventListener('click', () => { resetCatalog(); input.focus(); void search(); });
@@ -183,7 +192,17 @@ function initSearch() {
     });
   }, { signal: listeners.signal });
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') reset();
+    if (event.key === 'Escape') {
+      const from = origin;
+      origin = undefined;
+      reset();
+      // The shortcut moved the page to the field: go back to the text and to the control that had focus.
+      if (from) {
+        input.blur();
+        if (from.focus instanceof HTMLElement) from.focus.focus({ preventScroll: true });
+        scrollTo({ top: from.top, behavior: 'instant' });
+      }
+    }
     if (event.key === 'Enter') syncUrl(true);
     if (event.key === 'ArrowDown' && !panel.hidden) { event.preventDefault(); results.querySelector('a')?.focus(); }
   });
@@ -213,7 +232,11 @@ document.addEventListener('keydown', (event) => {
   const typing = event.target instanceof HTMLElement && (event.target.matches('input, textarea, select') || event.target.isContentEditable);
   const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
   if (input && !input.disabled && (commandK || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey))) {
-    event.preventDefault(); input.focus();
+    event.preventDefault();
+    // A field that is in view already does not move the page, so there is nothing to go back to.
+    const { top, bottom } = input.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) origin = { top: scrollY, focus: document.activeElement };
+    input.focus();
     if (commandK) input.select();
   }
 });

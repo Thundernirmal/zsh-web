@@ -708,3 +708,57 @@ test('search puts full words and headings first, and accepts other names', async
   expect((await top('keyring'))[0]).toBe('Credential manager: cgm');
   expect(await top('clipboard')).toContain('Working across machines');
 });
+
+test('Escape goes back to the text from which a shortcut opened the search', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/commands/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  for (const [key, query] of [['/', ''], ['/', 'ff'], ['Control+k', 'nix']]) {
+    const link = page.locator('.markdown-doc a.heading-anchor[href="#ff-and-ft"]');
+    await link.focus();
+    await page.evaluate(() => scrollTo({ top: 2500, behavior: 'instant' }));
+    await expect.poll(y).toBe(2500);
+    await page.keyboard.press(key);
+    await expect(input).toBeInViewport();
+    if (query) {
+      await input.fill(query);
+      await expect(page.locator('.docs-search-result').first()).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveValue('');
+    await expect(page.locator('[data-search-panel]')).toBeHidden();
+    // The status row must not move the text again when its message changes.
+    await expect(page.locator('[data-search-status]')).toHaveText('Search the full Guide.');
+    await expect.poll(y).toBe(2500);
+    await expect(link).toBeFocused();
+  }
+});
+
+test('the search field has one control that clears it, and results are rows', async ({ page }) => {
+  await page.goto('/docs/?q=nix');
+  const result = page.locator('.docs-search-result').first();
+  await expect(result).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear search', exact: true })).toBeVisible();
+  expect(await result.evaluate((element) => { const style = getComputedStyle(element); return [style.borderLeftWidth, style.borderRightWidth, style.borderBottomWidth]; })).toEqual(['0px', '0px', '1px']);
+  // Scripts cannot read the style of the native control of Chromium and WebKit, so look for the rule.
+  const rules = await page.evaluate(() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => rule instanceof CSSStyleRule && rule.selectorText.includes('search-cancel-button')).map((rule) => (rule as CSSStyleRule).style.display));
+  expect(rules).toContain('none');
+});
+
+test('results stay in view above the keyboard of a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 330 });
+  await page.goto('/docs/packages/');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(input).toBeEnabled();
+  await input.click();
+  const header = (await page.locator('[data-site-header]').boundingBox())!;
+  await expect.poll(async () => (await page.locator('.docs-search-field').boundingBox())!.y - header.height).toBeLessThanOrEqual(24);
+  expect((await page.locator('.docs-search-field').boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
+  await input.fill('brew');
+  const result = page.locator('.docs-search-result').first();
+  await expect(result).toBeVisible();
+  expect((await result.locator('strong').boundingBox())!.y + (await result.locator('strong').boundingBox())!.height).toBeLessThan(330);
+});
