@@ -6,6 +6,7 @@ import ShellSnippet from '@/components/ShellSnippet.astro';
 import TerminalHero from '@/components/TerminalHero.astro';
 import TipRoulette from '@/components/TipRoulette.astro';
 import { buttonVariants } from '@/components/ui/button';
+import source from '@/data/source.json';
 import { categoryLabels, categoryOrder, categoryTokens } from '@/lib/categories';
 import { splitExample } from '@/lib/command-search';
 import { guideTopics, guideUrl } from '@/lib/guide-topics.mjs';
@@ -136,8 +137,8 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 		<h2 id="home-install" class="section-title">Install</h2>
 		<p class="display">Make it yours.</p>
 		<div class="home-install-steps">
-			<p>Clone it into an empty <code translate="no">~/.config/zsh</code>, then source <code translate="no">init.zsh</code> from your own <code translate="no">~/.zshrc</code>. It is built for GNU/Linux.</p>
-			<ShellSnippet code={'git clone https://github.com/Thundernirmal/zsh.git "$HOME/.config/zsh"'} copyLabel="Copy clone command" />
+			<p>Clone release {source.release} into an empty <code translate="no">~/.config/zsh</code>. Then source <code translate="no">init.zsh</code> from your own <code translate="no">~/.zshrc</code>. The configuration operates only on GNU/Linux.</p>
+			<ShellSnippet code={`git clone --branch ${source.release} ${source.repository}.git "$HOME/.config/zsh"`} copyLabel="Copy clone command" />
 			<div class="home-actions">
 				<a href="/get-started/" class="home-link">Finish the setup</a>
 				<a href="/troubleshooting/" class="home-link">Fix a problem</a>
