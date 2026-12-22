@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ListFilterIcon, RotateCcwIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -130,6 +130,15 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     });
     return () => cancelAnimationFrame(frame);
   }, [arrival]);
+
+  // When a row opens, the open row above it closes. Keep the row that the user selected where it is.
+  const selected = useRef<{ row: Element; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const anchor = selected.current;
+    if (!anchor) return;
+    selected.current = null;
+    window.scrollBy({ top: anchor.row.getBoundingClientRect().top - anchor.top, behavior: 'instant' });
+  }, [openId]);
 
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
@@ -431,7 +440,11 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
       ) : (
         <Accordion
           value={expanded}
-          onValueChange={(values) => update({ command: values[0] ?? '' })}
+          onValueChange={(values, { event }) => {
+            const row = event.target instanceof Element && event.target.closest('[data-command]');
+            selected.current = row ? { row, top: row.getBoundingClientRect().top } : null;
+            update({ command: values[0] ?? '' });
+          }}
           hiddenUntilFound
           className="@container border-y"
           data-list-results
