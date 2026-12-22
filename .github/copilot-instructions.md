@@ -28,6 +28,7 @@
 
 ## UI conventions
 
+- Write all text that a user can read in ASD-STE100. Refer to `docs/style/ste100.md`.
 - Reuse the checked-in shadcn components and semantic tokens in `src/styles/tokens.css`; `global.css` owns the shared base styles and imports one file for each page area, for example `prose.css` for Markdown.
 - Preserve URL parameters: commands use `q`, `type`, and `command`; tips use `q` and `cat`.
 - Do not nest page landmarks inside the layout's `<main>`.

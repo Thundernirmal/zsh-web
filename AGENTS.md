@@ -24,6 +24,10 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 - Regressions to avoid: the phone header growing past two compact rows or scrolling out of view; the underline leaving the header or jumping across Back, Forward, resize or rapid navigation; anchors or focus hidden under the sticky header; horizontal scroll at 320px; touch devices advertising the `/` shortcut; eager docs search payload; hydration-directive changes bundled with other work; exceeded payload or DOM budgets.
 - Tests: `npm run verify` (includes `npm run budget`) and `npm run test:e2e`. The folder in `tests/e2e/` shows the area: `shell/` (header, underline, footer, theme, motion), `lists/` (commands and tips), `details/` (a command and its copy controls), `guide/` (topics and search), `home/` (home, 404 and setup pages), `data/` (extracted data) and `shared/`. The suffix of a file selects its projects: `.core` (all four), `.desktop`, `.mobile`, `.a11y`, `.build` or `.performance`; a file without a suffix runs nowhere. Put a test that visits pages of more than one area in `shared/`, and do not check page text there; use `expectRoute` and `headerLink` from `tests/e2e/helpers.ts`.
 
+## Writing standard
+
+Write all text that a user can read in ASD-STE100 Simplified Technical English. This includes page text, labels, accessible names, status text, documents, commit messages and pull requests. `docs/style/ste100.md` gives the rules and the names of items. It is a copy of the file in the shell repository: change only its last section, "Rules for the site". When a shell release changes the other sections, copy them again.
+
 ## Toolchain versions move as one unit
 
 Node/npm versions live in four places: `.nvmrc`, `.node-version`, `package.json#engines`, and the requirements line in `README.md`. Bump all four in the same commit. CI installs Node from `.nvmrc`, and `.npmrc` sets `engine-strict=true`, so an out-of-sync engines field breaks installs for everyone downstream of you.
