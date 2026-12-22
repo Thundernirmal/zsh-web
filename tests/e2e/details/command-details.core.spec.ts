@@ -84,19 +84,19 @@ test('dependency badges name executables exactly as typed', async ({ page }) => 
 
 test('command pages link their category and related commands', async ({ page }) => {
 	await page.goto('/commands/zhelp/');
-	const related = page.getByRole('region', { name: 'More Meta Commands' });
+	const related = page.getByRole('region', { name: 'More Meta commands' });
 	await expect(related.getByRole('listitem')).toHaveCount(8);
 	await expect(related.getByRole('link', { name: /^zhelp\b/ })).toHaveCount(0);
 	await related.getByRole('link', { name: /^tips\b/ }).click();
 	await expect(page).toHaveURL(/\/commands\/tips\/$/);
 
 	await page.goto('/commands/zhelp/');
-	await page.getByRole('region', { name: 'More Meta Commands' }).getByRole('link', { name: 'View all 12 Meta commands' }).click();
+	await page.getByRole('region', { name: 'More Meta commands' }).getByRole('link', { name: 'View all 12 Meta commands' }).click();
 	await expect(page).toHaveURL(/\/commands\/\?cat=meta$/);
 	await expect(page.locator('[data-command]')).toHaveCount(12);
 
 	await page.goto('/commands/upkg/');
-	await page.getByRole('link', { name: 'Browse all Packages commands' }).click();
+	await page.getByRole('link', { name: 'Packages: show all commands' }).click();
 	await expect(page).toHaveURL(/\/commands\/\?cat=packages$/);
 	await expect(page.locator('[data-command]')).toHaveCount(4);
 });
@@ -121,7 +121,7 @@ test('command pages show the featured example once, the type badge, and copy bes
 	// The featured example is not repeated in the example list below it.
 	await expect(page.locator('main pre').filter({ hasText: /^bcat README\.md$/ })).toHaveCount(1);
 	await expect(page.locator('[data-command-badges]').getByText('Alias', { exact: true })).toBeVisible();
-	await expect(page.locator('[data-command-badges]').getByRole('link', { name: 'Browse all Files commands' })).toBeVisible();
+	await expect(page.locator('[data-command-badges]').getByRole('link', { name: 'Files: show all commands' })).toBeVisible();
 	// Usage's copy button shares a row with the usage code, not with its heading.
 	const usageCode = page.locator('main pre').filter({ hasText: /^bcat <file>$/ });
 	const usageCopy = page.getByRole('button', { name: 'Copy usage', exact: true });
