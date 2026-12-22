@@ -31,7 +31,7 @@ import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { matchesTerms, searchTerms } from '@/lib/command-search';
 import { commandHref, formatLabel, tipSourceLabel, type ShellTip } from '@/lib/shell-docs';
 
-const PAGE_SIZE = 24;
+export const PAGE_SIZE = 24;
 const initialState = { q: '', cat: 'all', count: PAGE_SIZE };
 
 // Copying needs JavaScript, so copy buttons render only after hydration: the
@@ -137,7 +137,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
   }, [matches]);
 
   const selectItems = [
-    { value: 'all', label: `All Categories (${counts.all})` },
+    { value: 'all', label: `All categories (${counts.all})` },
     ...availableCategories.map((category) => ({
       value: category,
       label: `${categoryLabels[category] ?? formatLabel(category)} (${counts[category] ?? 0})`,
@@ -153,7 +153,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
 
   return (
     <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]" data-list-controls>
         <div className="min-w-0">
           <label htmlFor="tips-search" className="sr-only">
             Search tips
@@ -202,7 +202,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             </SelectTrigger>
             <SelectContent align="end">
               <SelectGroup>
-                <SelectLabel>Tip Categories</SelectLabel>
+                <SelectLabel>Tip categories</SelectLabel>
                 {selectItems.map((item) => (
                   <SelectItem
                     key={item.value}
@@ -226,12 +226,12 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               <SearchXIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>
-              <h2>No Tips Found</h2>
+              <h2>No tip matches</h2>
             </EmptyTitle>
             <EmptyDescription>
               {matches.length > 0
-                ? <>No tip in the category “{categoryLabel}” matches “{query}”. {matches.length} {matches.length === 1 ? 'tip' : 'tips'} in other categories {matches.length === 1 ? 'matches' : 'match'}.</>
-                : <>No tip matches “{query}”. Clear the search to see all tips.</>}
+                ? <>No tip in the category “{categoryLabel}” matches “{query.trim()}”. {matches.length} {matches.length === 1 ? 'tip' : 'tips'} in other categories {matches.length === 1 ? 'matches' : 'match'}.</>
+                : <>There is no result for “{query.trim()}”. Clear the search to see all tips.</>}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -248,7 +248,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             )}
             <Button type="button" variant="outline" onClick={clearSearch}>
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-              Clear Search
+              Clear the search
             </Button>
           </EmptyContent>
         </Empty>
@@ -277,7 +277,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             })}
           </div>
           {visibleTips.length < filteredTips.length && (
-            <div className="flex justify-center pt-4">
+            <div className="flex justify-center pt-4" data-list-controls>
               <Button
                 type="button"
                 variant="outline"
@@ -288,7 +288,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                   update({ count: visibleCount + PAGE_SIZE });
                 }}
               >
-                Show {Math.min(PAGE_SIZE, filteredTips.length - visibleTips.length)} More Tips
+                Show {Math.min(PAGE_SIZE, filteredTips.length - visibleTips.length)} more tips
               </Button>
             </div>
           )}

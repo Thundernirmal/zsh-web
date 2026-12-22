@@ -1,22 +1,43 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import TipsExplorer from '../components/TipsExplorer.tsx';
+import TipsExplorer, { PAGE_SIZE } from '../components/TipsExplorer.tsx';
 import PageHeader from '../components/PageHeader.astro';
 import { getCollection } from 'astro:content';
 import { listBootstrap } from '@/hooks/list-bootstrap';
+import { categoryOrder } from '@/lib/categories';
 
-const tips = (await getCollection('tips')).map(({ data }) => data);
+// By category, then by command, so the tips for one command are together. General tips come last.
+const categoryIndex = (category: string) => {
+	const index = (categoryOrder as readonly string[]).indexOf(category);
+	return index < 0 ? categoryOrder.length : index;
+};
+const tips = (await getCollection('tips')).map(({ data }) => data).sort((a, b) => (
+	categoryIndex(a.category) - categoryIndex(b.category)
+	|| Number(!a.commandName) - Number(!b.commandName)
+	|| (a.commandName ?? '').localeCompare(b.commandName ?? '', 'en')
+	|| a.text.localeCompare(b.text, 'en')
+));
 ---
 
-<Layout title="Shell Tips" description={`Browse ${tips.length} searchable shell shortcuts and workflows, including dependency and availability notes.`}>
-	<PageHeader title="Shell Tips">
+<Layout title="Shell tips" description={`Read ${tips.length} tips about commands, keys and settings of the shell, with the tools that each tip needs.`}>
+	<PageHeader title="Shell tips">
 		<p>
-			{tips.length} shortcuts, workflows and hidden features, with the tools each one needs.
+			{tips.length} tips about commands, keys and settings, with the tools that each tip needs.
 		</p>
 	</PageHeader>
 
 	<div class="reading-width grid gap-4" data-search-page>
 		<script is:inline data-astro-rerun set:html={listBootstrap}></script>
+		<noscript>
+			<style is:inline>[data-list-controls]{display:none}</style>
+			<p class="text-muted-foreground">Search and filters need JavaScript. All tips are on this page.</p>
+		</noscript>
 		<TipsExplorer client:visible tips={tips} />
+		{/* The island shows the first tips only. One plain list keeps the other tips readable without JavaScript. */}
+		<noscript>
+			<ul class="divide-y">
+				{tips.slice(PAGE_SIZE).map((tip) => <li class="py-3 wrap-anywhere">{tip.text}{tip.availability && ` (${tip.availability})`}</li>)}
+			</ul>
+		</noscript>
 	</div>
 </Layout>

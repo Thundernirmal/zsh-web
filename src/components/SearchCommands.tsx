@@ -44,7 +44,7 @@ import {
   searchTerms,
   suggestQuery,
 } from '@/lib/command-search';
-import { commandHref, formatLabel, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, formatLabel, type ShellCommand } from '@/lib/shell-docs';
 
 type Filter = 'all' | ShellCommand['type'];
 
@@ -53,6 +53,14 @@ const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', co
 type State = typeof initialState;
 
 interface SearchCommandsProps {
+const categoryLabel = (category: string) => categoryLabels[category] ?? formatLabel(category);
+const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
+  alias: ['Alias', 'Aliases'],
+  global_alias: ['Global alias', 'Global aliases'],
+  function: ['Function', 'Functions'],
+  action: ['Subcommand', 'Subcommands'],
+};
+
   commands: ShellCommand[];
 }
 
@@ -194,26 +202,23 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
   }, [filter, matches]);
 
   const categorySelectItems = [
-    { value: 'all', label: `All Categories (${categoryCounts.all})` },
+    { value: 'all', label: `All categories (${categoryCounts.all})` },
     ...availableCategories.map((cat) => ({
       value: cat,
-      label: `${categoryLabels[cat] ?? formatLabel(cat)} (${categoryCounts[cat] ?? 0})`,
+      label: `${categoryLabel(cat)} (${categoryCounts[cat] ?? 0})`,
     })),
   ];
 
   const filters: Array<{ key: Filter; label: string; count: number }> = [
     { key: 'all', label: 'All', count: counts.all },
-    { key: 'alias', label: 'Aliases', count: counts.alias },
-    { key: 'global_alias', label: 'Globals', count: counts.global_alias },
-    { key: 'function', label: 'Functions', count: counts.function },
-    { key: 'action', label: 'Actions', count: counts.action },
+    ...(Object.keys(typeLabels) as ShellCommand['type'][]).map((key) => ({ key, label: typeLabels[key][1], count: counts[key] })),
   ];
 
   // Phones choose the type from a select beside the category select, keeping
   // both filters on one row instead of a two-column grid of five buttons.
   const typeSelectItems = filters.map((item) => ({
     value: item.key,
-    label: `${item.key === 'all' ? 'All Types' : item.label} (${item.count})`,
+    label: `${item.key === 'all' ? 'All types' : item.label} (${item.count})`,
   }));
 
   const clearSearch = () => {
@@ -297,11 +302,11 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             >
               <SelectTrigger className="w-full data-[size=default]:h-11 text-xs" aria-label="Filter commands by type">
                 <ListFilterIcon className="text-muted-foreground size-3.5" aria-hidden="true" />
-                <SelectValue>{(value: Filter) => (value === 'all' ? 'All Types' : filters.find((item) => item.key === value)?.label)}</SelectValue>
+                <SelectValue>{(value: Filter) => (value === 'all' ? 'All types' : filters.find((item) => item.key === value)?.label)}</SelectValue>
               </SelectTrigger>
               <SelectContent align="start">
                 <SelectGroup>
-                  <SelectLabel>Command Types</SelectLabel>
+                  <SelectLabel>Command types</SelectLabel>
                   {typeSelectItems.map((item) => (
                     <SelectItem
                       key={item.value}
@@ -332,7 +337,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 <CategoryIcon category={category} className="text-muted-foreground size-3.5" />
                 <SelectValue>
                   {(value: string) => {
-                    const label = value === 'all' ? 'All Categories' : (categoryLabels[value] ?? formatLabel(value));
+                    const label = value === 'all' ? 'All categories' : categoryLabel(value);
                     // Phones show the label alone so the half-width trigger never clips; counts stay in the options.
                     return <><span className="truncate sm:hidden">{label}</span><span className="hidden sm:inline">{label} ({categoryCounts[value] ?? 0})</span></>;
                   }}
@@ -340,7 +345,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               </SelectTrigger>
               <SelectContent align="end">
                 <SelectGroup>
-                  <SelectLabel>Command Categories</SelectLabel>
+                  <SelectLabel>Command categories</SelectLabel>
                   {categorySelectItems.map((item) => (
                     <SelectItem
                       key={item.value}
@@ -404,14 +409,14 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               <SearchXIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>
-              <h2>No Commands Found</h2>
+              <h2>No command matches</h2>
             </EmptyTitle>
             <EmptyDescription>
-              No commands match {query ? <>“{query}”</> : 'the selected filter'}. Clear the search and
-              filters to see every command.
+              {query.trim() ? <>There is no result for “{query.trim()}”.</> : 'There is no result for the selected filters.'} Clear
+              the search and the filters to see all commands.
               {query.trim() && (
                 <>
-                  {' '}You can also search for this text <a href={`/docs/?q=${encodeURIComponent(query.trim())}`}>in the Guide</a>
+                  {' '}You can also search for the same text <a href={`/docs/?q=${encodeURIComponent(query.trim())}`}>in the Guide</a>
                   {' '}or <a href={`/tips/?q=${encodeURIComponent(query.trim())}`}>in the tips</a>.
                 </>
               )}
@@ -437,7 +442,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             )}
             <Button type="button" variant="outline" onClick={clearSearch}>
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-              Clear Search
+              Clear the search
             </Button>
           </EmptyContent>
         </Empty>
@@ -461,10 +466,10 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                   <AccordionTrigger headingLevel={2} className="gap-2 py-3 hover:no-underline sm:py-3.5 [&_[data-slot=accordion-trigger-icon]]:mt-1.5">
                     {/* One row of columns on wide screens, so names, descriptions and categories each line up. */}
                     <span className="command-row">
-                      <span translate="no" className="command-row-name">{highlightText(command.name, query)}</span>
+                      <span translate="no" className="command-row-name">{highlightText(commandLabel(command), query)}</span>
                       <span className="command-row-meta">
                         {command.category && <CategoryBadge category={command.category} />}
-                        <Badge variant="plain">{formatLabel(command.type)}</Badge>
+                        <Badge variant="plain">{typeLabels[command.type][0]}</Badge>
                         {detailsMatches.length > 0 && <Badge variant="outline">Match: {detailsMatches.join(', ')}</Badge>}
                       </span>
                       {command.description && (
@@ -475,7 +480,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                   <a
                     className="command-reference-link"
                     href={commandHref(command)}
-                    aria-label={`${command.name} details`}
+                    aria-label={`Details for ${commandLabel(command)}`}
                   >
                     Details
                   </a>

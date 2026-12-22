@@ -41,7 +41,7 @@ test('showing more tips moves focus to the first newly revealed tip', async ({ p
 	const tips = page.getByRole('listitem');
 	await expect(tips).toHaveCount(24);
 	await waitForSearchIsland(page);
-	const showMore = page.getByRole('button', { name: /^Show 24 More Tips$/ });
+	const showMore = page.getByRole('button', { name: /^Show 24 more tips$/ });
 	await showMore.focus();
 	await page.keyboard.press('Enter');
 	await expect(tips).toHaveCount(48);

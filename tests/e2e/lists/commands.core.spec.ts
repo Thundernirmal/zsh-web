@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { categoryLabels } from '../../../src/lib/categories';
 import { waitForSearchIsland } from '../helpers';
 
 test('command search, filters, expanded state, and history remain URL synchronized', async ({ page }) => {
@@ -23,9 +24,9 @@ test('command search, filters, expanded state, and history remain URL synchroniz
 
 test('filter-removal chips are real buttons keyboard users can activate', async ({ page }) => {
 	await page.goto('/commands/?q=git&type=function&cat=git');
-	const queryChip = page.getByRole('button', { name: 'Remove query filter: git' });
-	const typeChip = page.getByRole('button', { name: 'Remove type filter: Functions' });
-	const categoryChip = page.getByRole('button', { name: 'Remove category filter: Git' });
+	const queryChip = page.getByRole('button', { name: 'Search: “git”, remove filter' });
+	const typeChip = page.getByRole('button', { name: 'Type: Functions, remove filter' });
+	const categoryChip = page.getByRole('button', { name: `Category: ${categoryLabels.git}, remove filter` });
 	// Visibility implies the island hydrated; the chips are React-rendered.
 	await expect(queryChip).toBeVisible();
 	await expect(typeChip).toBeVisible();
@@ -78,7 +79,7 @@ test('collapsed command rows keep static reference links inline', async ({ page 
 	const trigger = command.locator('[data-slot="accordion-trigger"]');
 	const commandName = trigger.locator('span[translate="no"]').first();
 	const chevron = trigger.locator('[data-slot="accordion-trigger-icon"]:visible');
-	const reference = command.getByRole('link', { name: 'upkg details', exact: true });
+	const reference = command.getByRole('link', { name: 'Details for upkg', exact: true });
 	await expect(reference).toHaveAttribute('href', '/commands/upkg/');
 	await expect(reference).toHaveCSS('border-top-style', 'solid');
 	await expect(reference).toHaveText('Details');
@@ -131,7 +132,7 @@ test('empty command searches suggest a typo-corrected query', async ({ page }) =
 	// The island reads ?q= only once hydrated; until then the static page lists every command.
 	await waitForSearchIsland(page);
 	await expect(page.getByRole('searchbox')).toHaveValue('upgarde packges');
-	await expect(page.getByRole('heading', { name: 'No Commands Found' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No command matches' })).toBeVisible();
 	const suggestion = page.getByRole('button', { name: '“upgrade packages”' });
 	await expect(suggestion).toBeVisible();
 	await suggestion.click();
@@ -144,9 +145,9 @@ test('empty command searches suggest a typo-corrected query', async ({ page }) =
 	await page.goto('/commands/?q=zxqvw');
 	await waitForSearchIsland(page);
 	await expect(page.getByRole('searchbox')).toHaveValue('zxqvw');
-	await expect(page.getByRole('heading', { name: 'No Commands Found' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No command matches' })).toBeVisible();
 	await expect(page.getByText(/Did you mean/)).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Clear Search' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Clear the search' })).toBeVisible();
 });
 
 test('option matches are reported as Options and index what is displayed', async ({ page }) => {
@@ -156,7 +157,7 @@ test('option matches are reported as Options and index what is displayed', async
 	await expect(upkg.getByText(/Match: .*Notes/)).toHaveCount(0);
 	// The registry's "Flag:" prefix is not displayed, so it is not searchable either.
 	await page.goto(`/commands/?q=${encodeURIComponent('Flag: --only')}`);
-	await expect(page.getByRole('heading', { name: 'No Commands Found' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No command matches' })).toBeVisible();
 	await page.goto(`/commands/?q=${encodeURIComponent('--only <list>')}`);
 	await expect(page.locator('[data-command="upkg"]')).toBeVisible();
 });
