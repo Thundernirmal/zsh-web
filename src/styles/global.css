@@ -137,21 +137,12 @@
     @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary;
   }
 
-  /* Footer links stay quiet like the portfolio's, but keep an underline so they read as links. */
+  /* tokens.css gives the name of the theme in view. */
   .footer-theme-name::after {
-    content: "Latte";
+    content: var(--theme-name);
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="latte"]) .footer-theme-name::after {
-      content: "Mocha";
-    }
-  }
-
-  :root[data-theme="mocha"] .footer-theme-name::after {
-    content: "Mocha";
-  }
-
+  /* Footer links stay quiet like the portfolio's, but keep an underline so they read as links. */
   .footer-link {
     @apply inline-flex min-h-11 items-center font-normal text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:pointer-fine:min-h-6;
   }

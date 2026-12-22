@@ -7,7 +7,7 @@ export const preloadAssets = {
     'astro:build:done': async ({ dir }) => {
       // Pages can start the shared stylesheet and router with the HTML response.
       const home = await readFile(new URL('index.html', dir), 'utf8');
-      const css = home.match(/<link rel="stylesheet" href="(\/_astro\/[^"]+\.css)"/)?.[1];
+      const css = home.match(/<link rel="stylesheet" href="(\/_astro\/[^"]+\.css)"(?! media)/)?.[1];
       const entry = home.match(/<script type="module" src="(\/_astro\/ClientRouter[^"]+\.js)"/)?.[1];
       if (!css || !entry) throw new Error('Missing home stylesheet or client router');
       // The larger router dependency would otherwise wait for the entry to arrive.

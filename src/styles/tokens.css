@@ -2,7 +2,13 @@
 
 /* Same theme switch as nirmalkatariya.com: data-theme="latte" | "mocha" on <html>,
    set before first paint by the inline script in Layout.astro. */
-@custom-variant dark (&:where([data-theme="mocha"], [data-theme="mocha"] *));
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="mocha"], [data-theme="mocha"] *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --font-heading: var(--font-display);
@@ -57,6 +63,7 @@
 :root[data-theme="latte"] {
   /* Catppuccin Latte */
   color-scheme: light;
+  --theme-name: "Latte";
   --ctp-rosewater: #dc8a78;
   --ctp-flamingo: #dd7878;
   --ctp-pink: #ea76cb;
@@ -114,11 +121,13 @@
   --terminal-toolbar: var(--ctp-crust);
 }
 
-/* Without a stored choice (or without JavaScript) the system preference decides. */
-@media (prefers-color-scheme: dark) {
+/* Without a stored choice (or without JavaScript) the system preference decides. Paper always
+   uses Latte, so Mocha is only for screens. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="latte"]) {
     /* Catppuccin Mocha */
     color-scheme: dark;
+    --theme-name: "Mocha";
     --ctp-rosewater: #f5e0dc;
     --ctp-flamingo: #f2cdcd;
     --ctp-pink: #f5c2e7;
@@ -174,61 +183,64 @@
   }
 }
 
-:root[data-theme="mocha"] {
-  /* Catppuccin Mocha */
-  color-scheme: dark;
-  --ctp-rosewater: #f5e0dc;
-  --ctp-flamingo: #f2cdcd;
-  --ctp-pink: #f5c2e7;
-  --ctp-mauve: #cba6f7;
-  --ctp-red: #f38ba8;
-  --ctp-maroon: #eba0ac;
-  --ctp-peach: #fab387;
-  --ctp-yellow: #f9e2af;
-  --ctp-green: #a6e3a1;
-  --ctp-teal: #94e2d5;
-  --ctp-sky: #89dceb;
-  --ctp-sapphire: #74c7ec;
-  --ctp-blue: #89b4fa;
-  --ctp-lavender: #b4befe;
-  --ctp-text: #cdd6f4;
-  --ctp-subtext1: #bac2de;
-  --ctp-subtext0: #a6adc8;
-  --ctp-overlay2: #9399b2;
-  --ctp-overlay1: #7f849c;
-  --ctp-overlay0: #6c7086;
-  --ctp-surface2: #585b70;
-  --ctp-surface1: #45475a;
-  --ctp-surface0: #313244;
-  --ctp-base: #1e1e2e;
-  --ctp-mantle: #181825;
-  --ctp-crust: #11111b;
+@media screen {
+  :root[data-theme="mocha"] {
+    /* Catppuccin Mocha */
+    color-scheme: dark;
+    --theme-name: "Mocha";
+    --ctp-rosewater: #f5e0dc;
+    --ctp-flamingo: #f2cdcd;
+    --ctp-pink: #f5c2e7;
+    --ctp-mauve: #cba6f7;
+    --ctp-red: #f38ba8;
+    --ctp-maroon: #eba0ac;
+    --ctp-peach: #fab387;
+    --ctp-yellow: #f9e2af;
+    --ctp-green: #a6e3a1;
+    --ctp-teal: #94e2d5;
+    --ctp-sky: #89dceb;
+    --ctp-sapphire: #74c7ec;
+    --ctp-blue: #89b4fa;
+    --ctp-lavender: #b4befe;
+    --ctp-text: #cdd6f4;
+    --ctp-subtext1: #bac2de;
+    --ctp-subtext0: #a6adc8;
+    --ctp-overlay2: #9399b2;
+    --ctp-overlay1: #7f849c;
+    --ctp-overlay0: #6c7086;
+    --ctp-surface2: #585b70;
+    --ctp-surface1: #45475a;
+    --ctp-surface0: #313244;
+    --ctp-base: #1e1e2e;
+    --ctp-mantle: #181825;
+    --ctp-crust: #11111b;
 
-  /* Mocha accents are light enough to read as text on every surface as-is. */
-  --tone-rosewater: var(--ctp-rosewater);
-  --tone-flamingo: var(--ctp-flamingo);
-  --tone-pink: var(--ctp-pink);
-  --tone-mauve: var(--ctp-mauve);
-  --tone-red: var(--ctp-red);
-  --tone-maroon: var(--ctp-maroon);
-  --tone-peach: var(--ctp-peach);
-  --tone-yellow: var(--ctp-yellow);
-  --tone-green: var(--ctp-green);
-  --tone-teal: var(--ctp-teal);
-  --tone-sky: var(--ctp-sky);
-  --tone-sapphire: var(--ctp-sapphire);
-  --tone-blue: var(--ctp-blue);
-  --tone-lavender: var(--ctp-lavender);
+    /* Mocha accents are light enough to read as text on every surface as-is. */
+    --tone-rosewater: var(--ctp-rosewater);
+    --tone-flamingo: var(--ctp-flamingo);
+    --tone-pink: var(--ctp-pink);
+    --tone-mauve: var(--ctp-mauve);
+    --tone-red: var(--ctp-red);
+    --tone-maroon: var(--ctp-maroon);
+    --tone-peach: var(--ctp-peach);
+    --tone-yellow: var(--ctp-yellow);
+    --tone-green: var(--ctp-green);
+    --tone-teal: var(--ctp-teal);
+    --tone-sky: var(--ctp-sky);
+    --tone-sapphire: var(--ctp-sapphire);
+    --tone-blue: var(--ctp-blue);
+    --tone-lavender: var(--ctp-lavender);
 
-  --ink: var(--ctp-text);
-  --ink-muted: var(--ctp-subtext0);
-  --on-accent: var(--ctp-crust);
-  --surface-muted: var(--ctp-surface0);
-  --surface-accent: var(--ctp-surface1);
-  --rule: var(--ctp-surface0);
-  --rule-strong: var(--ctp-surface1);
-  --terminal-background: color-mix(in srgb, var(--ctp-crust) 78%, var(--ctp-mantle));
-  --terminal-toolbar: var(--ctp-mantle);
+    --ink: var(--ctp-text);
+    --ink-muted: var(--ctp-subtext0);
+    --on-accent: var(--ctp-crust);
+    --surface-muted: var(--ctp-surface0);
+    --surface-accent: var(--ctp-surface1);
+    --rule: var(--ctp-surface0);
+    --rule-strong: var(--ctp-surface1);
+    --terminal-background: color-mix(in srgb, var(--ctp-crust) 78%, var(--ctp-mantle));
+    --terminal-toolbar: var(--ctp-mantle);
+  }
 }
 
 :root {

@@ -4,7 +4,7 @@ test('home preloads its shared assets and only search pages preload React', asyn
   const { readFile } = await import('node:fs/promises');
   const headers = await readFile('dist/_headers', 'utf8');
   await page.goto('/');
-  const css = await page.locator('link[rel="stylesheet"]').first().getAttribute('href');
+  const css = await page.locator('link[rel="stylesheet"]:not([media])').first().getAttribute('href');
   const router = await page.evaluate(() => performance.getEntriesByType('resource')
     .map(entry => new URL(entry.name).pathname).find(path => path.startsWith('/_astro/router.')));
   expect(router).toBeTruthy();
