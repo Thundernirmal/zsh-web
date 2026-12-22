@@ -1,49 +1,56 @@
 [
   {
-    "id": "tip-db881a81",
-    "text": "Press Alt+C to select and enter a directory",
+    "id": "tip-f1741528",
+    "text": "Press Alt+C to select a directory and go into it",
     "category": "fzf",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell"
   },
   {
-    "id": "tip-ac558738",
-    "text": "Press Ctrl+P in a picker to hide its preview; Ctrl+/ toggles wrapping",
+    "id": "tip-c46febe2",
+    "text": "Press Ctrl+C in upkg to stop the remaining managers and cleanup phases",
+    "category": "packages",
+    "source": "upkg",
+    "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed"
+  },
+  {
+    "id": "tip-088a7ab0",
+    "text": "Press Ctrl+P in a picker to hide or show the preview; Ctrl+/ wraps lines",
     "category": "utility",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell"
   },
   {
-    "id": "tip-b5e52513",
-    "text": "Press Ctrl+P in zi to preview a directory",
+    "id": "tip-d5457abb",
+    "text": "Press Ctrl+P in zi to hide or show the directory preview",
     "category": "fzf",
     "source": "zoxide",
     "availability": "Available when zoxide is installed and fzf is ready"
   },
   {
-    "id": "tip-3280515d",
-    "text": "Press Ctrl+R to search history and insert a command",
+    "id": "tip-01f8801c",
+    "text": "Press Ctrl+R to search the history and insert a command",
     "category": "history",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell"
   },
   {
-    "id": "tip-f771f665",
-    "text": "Press Ctrl+T to insert a selected file path",
+    "id": "tip-9cd16c05",
+    "text": "Press Ctrl+T to insert the path of a selected file",
     "category": "fzf",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell"
   },
   {
-    "id": "tip-364538d4",
-    "text": "Press Tab after a custom command to see valid arguments",
+    "id": "tip-a15817e7",
+    "text": "Press Tab after a command to see its valid arguments",
     "category": "shell",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-db960379",
-    "text": "Run bcat <file> to print it with bat highlighting; cat stays plain",
+    "id": "tip-7ed22976",
+    "text": "Run bcat <file> to see it with syntax colors; the output of cat stays plain",
     "category": "utility",
     "source": "core",
     "availability": "Available when bat or batcat is installed",
@@ -52,8 +59,8 @@
     "example": "bcat <file>"
   },
   {
-    "id": "tip-bed222ea",
-    "text": "Run bigfiles [path] [count] to rank files recursively",
+    "id": "tip-ceb7cb28",
+    "text": "Run bigfiles [path] [count] to see the largest files below a path",
     "category": "utility",
     "source": "core",
     "availability": "Available when GNU find and du are installed",
@@ -62,8 +69,8 @@
     "example": "bigfiles [path] [count]"
   },
   {
-    "id": "tip-df6027a4",
-    "text": "Run cgm check to ping Secret Service without retrieving values",
+    "id": "tip-e63e5d43",
+    "text": "Run cgm check to make sure that Secret Service responds; it reads no values",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
@@ -73,19 +80,19 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-4c06c3ab",
-    "text": "Run cgm env OPENAI_KEY to load a credential into this shell",
+    "id": "tip-762e187e",
+    "text": "Run cgm env OPENAI_API_KEY to load a credential into this shell",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
     "commandId": "command-cgm",
     "commandName": "cgm",
-    "example": "cgm env OPENAI_KEY",
+    "example": "cgm env OPENAI_API_KEY",
     "exampleCopyable": true
   },
   {
-    "id": "tip-4b7d1093",
-    "text": "Run cgm list to show saved names without retrieving values",
+    "id": "tip-406c4a66",
+    "text": "Run cgm list to see the saved names; it does not read the values",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
@@ -95,19 +102,19 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-72352423",
-    "text": "Run cgm set OPENAI_KEY to store a credential securely",
+    "id": "tip-90a3cbaa",
+    "text": "Run cgm set OPENAI_API_KEY to store a credential in Secret Service",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
     "commandId": "command-cgm",
     "commandName": "cgm",
-    "example": "cgm set OPENAI_KEY",
+    "example": "cgm set OPENAI_API_KEY",
     "exampleCopyable": true
   },
   {
-    "id": "tip-ef8420e0",
-    "text": "Run cgm status to check which saved names are exported in this shell",
+    "id": "tip-d39aa735",
+    "text": "Run cgm status to see which saved names are exported in this shell",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
@@ -117,15 +124,15 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-3d712284",
-    "text": "Run checkupdates for a fresh Arch repo inventory without changing the live DB",
+    "id": "tip-6da95d48",
+    "text": "Run checkupdates to find Arch updates; it does not change the live database",
     "category": "utility",
     "source": "core",
     "availability": "Available when pacman, checkupdates, and fakeroot are installed"
   },
   {
-    "id": "tip-13f052a7",
-    "text": "Run croot to jump to the current Git repository root",
+    "id": "tip-dd140cee",
+    "text": "Run croot to go to the root directory of the current Git repository",
     "category": "git",
     "source": "git",
     "availability": "Available when git is installed",
@@ -135,15 +142,15 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-ddcb5920",
-    "text": "Run dirs -v to inspect the directory stack or - to go back",
+    "id": "tip-93e9d3cd",
+    "text": "Run dirs -v to see the directory stack, or - to go back",
     "category": "navigation",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-7768488f",
-    "text": "Run dusage [path] [count] to rank immediate entries by size",
+    "id": "tip-7a1f088e",
+    "text": "Run dusage [path] [count] to see which entries use the most disk space",
     "category": "utility",
     "source": "core",
     "availability": "Available when GNU find and du are installed",
@@ -152,8 +159,8 @@
     "example": "dusage [path] [count]"
   },
   {
-    "id": "tip-c776369b",
-    "text": "Run extract --destination DIR archive.tar.gz to unpack somewhere else",
+    "id": "tip-3c076349",
+    "text": "Run extract --destination DIR archive.tar.gz to extract the files into DIR",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -162,8 +169,8 @@
     "example": "extract --destination DIR archive.tar.gz"
   },
   {
-    "id": "tip-917f81b8",
-    "text": "Run extract --keep file.gz to preserve the compressed input",
+    "id": "tip-aa974f5b",
+    "text": "Run extract --keep file.gz to keep the compressed file",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -173,8 +180,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-1687a387",
-    "text": "Run fanprofile to show the current laptop performance profile",
+    "id": "tip-966a910c",
+    "text": "Run fanprofile to see the performance profile of the laptop",
     "category": "utility",
     "source": "system",
     "availability": "Available on a supported Linux laptop profile interface",
@@ -184,8 +191,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-dd496ecb",
-    "text": "Run fbr <query> to filter branches and press Ctrl-P to toggle the log preview",
+    "id": "tip-88445fe9",
+    "text": "Run fbr <query> to filter branches; Ctrl+P hides or shows the log preview",
     "category": "git",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -194,8 +201,8 @@
     "example": "fbr <query>"
   },
   {
-    "id": "tip-b37cd4c1",
-    "text": "Run fbr to pick a branch and check it out or enter its worktree",
+    "id": "tip-58af730a",
+    "text": "Run fbr to select a branch, then check it out or enter its worktree",
     "category": "git",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -205,8 +212,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-2c58011c",
-    "text": "Run ff --pick <pattern> to choose a match and open it in your editor",
+    "id": "tip-40194f7f",
+    "text": "Run ff --pick <pattern> to select a match and open it in your editor",
     "category": "search",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -225,8 +232,8 @@
     "example": "ff <pattern> [path]"
   },
   {
-    "id": "tip-ec88a99e",
-    "text": "Run fkill --all to include processes from all users",
+    "id": "tip-d09da42e",
+    "text": "Run fkill --all to include the processes of all users",
     "category": "process",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -236,8 +243,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-5bd8461a",
-    "text": "Run fkill TERM to stop selected processes; use fkill 9 only to force",
+    "id": "tip-dbb167ee",
+    "text": "Run fkill TERM to stop selected processes; use fkill 9 only if TERM fails",
     "category": "process",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -247,8 +254,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-d3abb204",
-    "text": "Run ft --pick <pattern> to open a matching line at its line number",
+    "id": "tip-f848b36c",
+    "text": "Run ft --pick <pattern> to select a match and open the file at that line",
     "category": "search",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -257,8 +264,8 @@
     "example": "ft --pick <pattern>"
   },
   {
-    "id": "tip-254e4bca",
-    "text": "Run ft <pattern> [path] to search file contents",
+    "id": "tip-cedbbc23",
+    "text": "Run ft <pattern> [path] to search text in files",
     "category": "search",
     "source": "core",
     "availability": "Available when ripgrep or grep is installed",
@@ -267,8 +274,8 @@
     "example": "ft <pattern> [path]"
   },
   {
-    "id": "tip-e31adc2b",
-    "text": "Run gitcount to count non-merge commits by contributor",
+    "id": "tip-89835c4d",
+    "text": "Run gitcount to count commits by contributor, without merge commits",
     "category": "git",
     "source": "git",
     "availability": "Available when git is installed",
@@ -278,8 +285,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-dada1bd8",
-    "text": "Run glog to see the latest 20 commits as a graph",
+    "id": "tip-cab46733",
+    "text": "Run glog to see the last 20 commits as a graph",
     "category": "git",
     "source": "git",
     "availability": "Available when git is installed",
@@ -289,8 +296,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-c86755d9",
-    "text": "Run gpr to pull the current branch with rebase",
+    "id": "tip-97426ef9",
+    "text": "Run gpr to pull the current branch and rebase your commits",
     "category": "git",
     "source": "git",
     "availability": "Available when git is installed",
@@ -300,8 +307,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-27a63973",
-    "text": "Run gun to undo the latest commit but keep changes staged",
+    "id": "tip-1c98d2b2",
+    "text": "Run gun to undo the last commit and keep its changes staged",
     "category": "git",
     "source": "git",
     "availability": "Available when git is installed",
@@ -311,8 +318,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-2ee3ef22",
-    "text": "Run headers <url> to follow redirects and print HTTP headers",
+    "id": "tip-24f565c4",
+    "text": "Run headers <url> to see the HTTP headers of the URL and of each redirect",
     "category": "network",
     "source": "core",
     "availability": "Available when curl is installed",
@@ -321,8 +328,8 @@
     "example": "headers <url>"
   },
   {
-    "id": "tip-b498d6a4",
-    "text": "Run ll for a detailed listing that includes hidden entries",
+    "id": "tip-291080f3",
+    "text": "Run ll to see a detailed list that includes hidden entries",
     "category": "navigation",
     "source": "core",
     "availability": "Always available",
@@ -332,8 +339,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-c0124fb2",
-    "text": "Run lt for a tree view up to three levels deep",
+    "id": "tip-18eae4ed",
+    "text": "Run lt to see a directory tree with a maximum of three levels",
     "category": "navigation",
     "source": "navigation",
     "availability": "Available when the lt alias is available",
@@ -343,8 +350,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-8d32beca",
-    "text": "Run mkcd <dir> to create and enter a directory",
+    "id": "tip-c23ff473",
+    "text": "Run mkcd <dir> to make a directory and go into it",
     "category": "navigation",
     "source": "core",
     "availability": "Always available",
@@ -353,8 +360,8 @@
     "example": "mkcd <dir>"
   },
   {
-    "id": "tip-8143418c",
-    "text": "Run myip to show your public IP address",
+    "id": "tip-787db292",
+    "text": "Run myip to see your public IP address",
     "category": "network",
     "source": "core",
     "availability": "Available when curl is installed",
@@ -375,8 +382,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-b270e9f8",
-    "text": "Run npkg list to show the current Nix profile",
+    "id": "tip-3c25c047",
+    "text": "Run npkg list to see the packages in the current Nix profile",
     "category": "nix",
     "source": "npkg",
     "availability": "Available when nix is installed",
@@ -386,8 +393,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-9b7840d9",
-    "text": "Run npkg outdated to check for Nix output changes",
+    "id": "tip-30577d05",
+    "text": "Run npkg outdated to find Nix packages with different outputs",
     "category": "nix",
     "source": "npkg",
     "availability": "Available when nix and jq are installed",
@@ -397,8 +404,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-fb9edd64",
-    "text": "Run npkg refresh to rebuild the cached nixpkgs attribute list",
+    "id": "tip-00943c31",
+    "text": "Run npkg refresh to build the cache of nixpkgs attributes again",
     "category": "nix",
     "source": "npkg",
     "availability": "Available when nix and jq are installed",
@@ -408,8 +415,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-10758b13",
-    "text": "Run npkg remove with no arguments to select active installed packages",
+    "id": "tip-757806a5",
+    "text": "Run npkg remove with no arguments to select the packages to remove",
     "category": "nix",
     "source": "npkg",
     "availability": "Available when nix and jq are installed and fzf is ready",
@@ -430,8 +437,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-5d59bf7c",
-    "text": "Run path to inspect every PATH entry",
+    "id": "tip-a5d88d02",
+    "text": "Run path to see each entry of PATH",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -441,8 +448,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-89d61955",
-    "text": "Run peek <file> to preview its first 200 lines",
+    "id": "tip-e4eb20ea",
+    "text": "Run peek <file> to see its first 200 lines",
     "category": "viewing",
     "source": "core",
     "availability": "Available when bat or cat is installed",
@@ -451,8 +458,8 @@
     "example": "peek <file>"
   },
   {
-    "id": "tip-481e1704",
-    "text": "Run ports to list listening sockets or ports 8080 to narrow the results",
+    "id": "tip-5d87fb4e",
+    "text": "Run ports to see all listening sockets, or ports 8080 to see one port",
     "category": "network",
     "source": "core",
     "availability": "Available when ss is installed",
@@ -462,8 +469,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-772cb9e2",
-    "text": "Run tips <query> to list every tip about a command; tips --all lists them all",
+    "id": "tip-c6e0ffdf",
+    "text": "Run tips <query> to see the tips for one command, or tips --all for all tips",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -472,8 +479,8 @@
     "example": "tips <query>"
   },
   {
-    "id": "tip-7b6ddda0",
-    "text": "Run upkg clean --dry-run --only dnf to preview cache removal",
+    "id": "tip-e75971e7",
+    "text": "Run upkg clean --dry-run --only dnf to preview the cleanup of the DNF cache",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when dnf is installed",
@@ -483,8 +490,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-1d0d10fa",
-    "text": "Run upkg clean --dry-run before package cleanup",
+    "id": "tip-8ef8b38a",
+    "text": "Run upkg clean --dry-run before you clean up packages",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -494,8 +501,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-63a15e70",
-    "text": "Run upkg clean --sudo to authorize system package cleanup",
+    "id": "tip-f06c9c57",
+    "text": "Run upkg clean --sudo to authorize the cleanup of system packages",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, or dnf is installed",
@@ -505,8 +512,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-1a8b6953",
-    "text": "Run upkg managers to show active and alternate backends",
+    "id": "tip-7a1c44c2",
+    "text": "Run upkg managers to see the active and the alternate package managers",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -516,8 +523,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-8ab2c9b7",
-    "text": "Run upkg plan and compare per-manager elapsed times in the summary",
+    "id": "tip-4e03563b",
+    "text": "Run upkg plan and compare the elapsed time of each package manager",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -527,8 +534,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-143d5a54",
-    "text": "Run upkg plan to list updates without installing anything",
+    "id": "tip-f89323ba",
+    "text": "Run upkg plan to see the available updates; it installs no packages",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -549,8 +556,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-7ca05935",
-    "text": "Run upkg search ripgrep to search every detected manager",
+    "id": "tip-e3b3da9e",
+    "text": "Run upkg search ripgrep to search all detected package managers",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -560,8 +567,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-b8cc6403",
-    "text": "Run upkg to check every detected package manager for updates",
+    "id": "tip-e6d09e33",
+    "text": "Run upkg to find updates in all detected package managers",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -582,8 +589,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-8995d8fc",
-    "text": "Run upkg upgrade --sudo to authorize system package upgrades",
+    "id": "tip-706e7c8a",
+    "text": "Run upkg upgrade --sudo to authorize upgrades of system packages",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, or dnf is installed",
@@ -593,8 +600,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-59cbace8",
-    "text": "Run weather for a concise HTTPS forecast",
+    "id": "tip-05046481",
+    "text": "Run weather to see a short forecast from https://wttr.in",
     "category": "network",
     "source": "core",
     "availability": "Available when curl is installed",
@@ -604,8 +611,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-73a3802c",
-    "text": "Run zdoctor --secrets to include a Secret Service ping in the diagnosis",
+    "id": "tip-2413ab31",
+    "text": "Run zdoctor --secrets to include Secret Service in the checks",
     "category": "security",
     "source": "cgm",
     "availability": "Available when cgm is loaded through secret-tool",
@@ -615,8 +622,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-68c70c7b",
-    "text": "Run zdoctor to check the setup and see why output looks plain",
+    "id": "tip-1b5187ad",
+    "text": "Run zdoctor to find setup problems and the cause of plain output",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -626,8 +633,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-8186d8d0",
-    "text": "Run zhelp to find a command and queue an editable example",
+    "id": "tip-da483721",
+    "text": "Run zhelp to find a command and put an example on the command line",
     "category": "shell",
     "source": "help",
     "availability": "Always available",
@@ -637,8 +644,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-e9bb5a14",
-    "text": "Run ztheme current to preview glyphs; set NO_NERD_FONT=1 if needed",
+    "id": "tip-7e34aeaf",
+    "text": "Run ztheme current to see your glyphs; set NO_NERD_FONT=1 if they look wrong",
     "category": "utility",
     "source": "core",
     "availability": "Always available",
@@ -648,8 +655,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-7235b007",
-    "text": "Run zwork --pick app to filter workspaces, then Ctrl+U to see them all",
+    "id": "tip-02e17c7e",
+    "text": "Run zwork --pick app to filter workspaces, then press Ctrl+U to see all",
     "category": "navigation",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell",
@@ -659,50 +666,47 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-62c43d49",
-    "text": "Start a command with a space to keep it out of saved history",
+    "id": "tip-96929256",
+    "text": "Start a command with a space to keep it out of the saved history",
     "category": "history",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-74821806",
-    "text": "Use --help with any helper to see its usage",
+    "id": "tip-520bb4b0",
+    "text": "Use --help with a command to see its usage",
     "category": "utility",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-f092d05c",
-    "text": "Use .., ..., or .... to move up one, two, or three directories",
+    "id": "tip-20d179bb",
+    "text": "Use .., ..., or .... to go up one, two, or three directories",
     "category": "navigation",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-2f7cbb0f",
-    "text": "Use * in fbr to spot the current branch and [WT] for other worktrees",
-    "category": "git",
-    "source": "fzf",
-    "availability": "Available when fzf is ready in an interactive shell"
-  },
-  {
-    "id": "tip-79c79817",
-    "text": "Use *(D) when a glob should include hidden entries",
+    "id": "tip-14b26ffc",
+    "text": "Use *(D) to include hidden entries in a glob",
     "category": "globbing",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-38fb8d53",
-    "text": "Use Ctrl+C during upkg to stop remaining managers and cleanup phases",
-    "category": "packages",
-    "source": "upkg",
-    "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed"
+    "id": "tip-32da88cb",
+    "text": "Use fbr to see the current branch (*) and the other worktrees ([WT])",
+    "category": "git",
+    "source": "fzf",
+    "availability": "Available when fzf is ready in an interactive shell",
+    "commandId": "command-fbr",
+    "commandName": "fbr",
+    "example": "fbr",
+    "exampleCopyable": true
   },
   {
-    "id": "tip-e641fb57",
-    "text": "Use ff --no-ignore to search .git and ignored files too",
+    "id": "tip-fe116c2b",
+    "text": "Use ff --no-ignore to include .git and ignored files",
     "category": "search",
     "source": "core",
     "availability": "Available when fd, fdfind, or GNU find is installed",
@@ -711,8 +715,8 @@
     "example": "ff --no-ignore"
   },
   {
-    "id": "tip-31fe0c03",
-    "text": "Use ft --hidden --no-ignore to search hidden and ignored files",
+    "id": "tip-aa5703a5",
+    "text": "Use ft --hidden --no-ignore to include hidden and ignored files",
     "category": "search",
     "source": "core",
     "availability": "Available when ripgrep or grep is installed",
@@ -731,15 +735,15 @@
     "example": "ft -w"
   },
   {
-    "id": "tip-6335df34",
-    "text": "Use G, L, or W to pipe to grep, less, or wc -l",
+    "id": "tip-ef0ed1ad",
+    "text": "Use G, L, or W to pipe output to grep, less, or wc -l",
     "category": "pipe",
     "source": "globals",
     "availability": "Available when the G global alias is defined"
   },
   {
-    "id": "tip-18cc1341",
-    "text": "Use NE to hide stderr or NUL to hide all output",
+    "id": "tip-3ff26344",
+    "text": "Use NE to hide standard error, or NUL to hide all output",
     "category": "pipe",
     "source": "globals",
     "availability": "Available when the G global alias is defined",
@@ -748,22 +752,22 @@
     "example": "NE"
   },
   {
-    "id": "tip-6ad834bb",
-    "text": "Use nixpkgs#bat with npkg add when also passing a nix option like --priority",
+    "id": "tip-5104c580",
+    "text": "Use nixpkgs#bat, not bat, if npkg add also has an option such as --priority",
     "category": "nix",
     "source": "npkg",
     "availability": "Available when nix is installed"
   },
   {
-    "id": "tip-c4aecacd",
-    "text": "Use quotes around 'H' to keep a global alias literal",
+    "id": "tip-ca6339ea",
+    "text": "Use quotes, for example 'H', to type a global alias as text",
     "category": "globbing",
     "source": "core",
     "availability": "Available when the G global alias is defined"
   },
   {
-    "id": "tip-f824451a",
-    "text": "Use upkg --only dnf to select DNF even when another distro backend is active",
+    "id": "tip-ad9b3de6",
+    "text": "Use upkg --only dnf if a different system package manager is active",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when dnf is installed",
@@ -773,8 +777,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-d9b9358d",
-    "text": "Use upkg plan --parallel to check every manager at the same time",
+    "id": "tip-c8bfc14e",
+    "text": "Use upkg plan --parallel to check all package managers at the same time",
     "category": "packages",
     "source": "upkg",
     "availability": "Available when paru, pacman, apt, dnf, brew, flatpak, nix, or npm is installed",
@@ -784,8 +788,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-535156b0",
-    "text": "Use z <query> to jump to a remembered directory",
+    "id": "tip-ec354001",
+    "text": "Use z <query> to go to a directory that you visited before",
     "category": "navigation",
     "source": "zoxide",
     "availability": "Available when zoxide is installed",
@@ -794,8 +798,8 @@
     "example": "z <query>"
   },
   {
-    "id": "tip-2d67495d",
-    "text": "Use zi to select a remembered directory interactively",
+    "id": "tip-d11bd669",
+    "text": "Use zi to select a directory that you visited before",
     "category": "fzf",
     "source": "zoxide",
     "availability": "Available when zoxide is installed and fzf is ready",
@@ -805,8 +809,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-4fe0edc0",
-    "text": "Use zmachine compare laptop.txt to check this shell against a saved snapshot",
+    "id": "tip-da88f5ee",
+    "text": "Use zmachine compare laptop.txt to compare this shell with a saved snapshot",
     "category": "shell",
     "source": "core",
     "availability": "Always available",
@@ -816,33 +820,29 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-55d00dd9",
-    "text": "Use ZSH_FZF_LAYOUT=roomy for a larger rounded finder with extra spacing",
+    "id": "tip-a62d219c",
+    "text": "Use ZSH_FZF_LAYOUT=roomy to make the pickers larger",
     "category": "utility",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-71bc5876",
-    "text": "Use ZSH_HISTFILE=path before sourcing init.zsh to keep history elsewhere",
+    "id": "tip-7c3dc35a",
+    "text": "Use ZSH_HISTFILE=path before init.zsh loads to move the history file",
     "category": "history",
     "source": "core",
     "availability": "Always available"
   },
   {
-    "id": "tip-3cf31d92",
-    "text": "Use ztheme show custom to inspect; ztheme use custom applies the palette",
+    "id": "tip-2fe76f40",
+    "text": "Use ZSH_UI_CUSTOM_COLORS to set all 15 colors, then run ztheme use custom",
     "category": "utility",
     "source": "core",
-    "availability": "Always available",
-    "commandId": "command-ztheme",
-    "commandName": "ztheme",
-    "example": "ztheme show custom",
-    "exampleCopyable": true
+    "availability": "Always available"
   },
   {
-    "id": "tip-9fc203f8",
-    "text": "Use zwork save app in a project, then zwork go app from anywhere",
+    "id": "tip-177717d6",
+    "text": "Use zwork save app in a project, then zwork go app from any directory",
     "category": "navigation",
     "source": "core",
     "availability": "Always available",

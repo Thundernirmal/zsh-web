@@ -222,8 +222,10 @@ test('the home command index shows the pointed or focused command beside it', as
 
 test('tip copy buttons sit beside the tip they copy', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto('/tips/');
-	const tip = page.getByRole('listitem').filter({ hasText: 'Run croot to jump' });
+	// Tips are in the sequence of their IDs, so select the tip with a search.
+	await page.goto('/tips/?q=croot');
+	await expect.poll(() => page.getByRole('searchbox').inputValue()).toBe('croot');
+	const tip = page.getByRole('listitem').filter({ hasText: 'Run croot to go to the root' });
 	const copy = tip.getByRole('button', { name: 'Copy command: croot' });
 	await expect(copy).toBeVisible();
 	const [text, button] = await Promise.all([tip.locator('[data-slot="item-description"]').boundingBox(), copy.boundingBox()]);

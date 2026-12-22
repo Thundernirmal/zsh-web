@@ -888,11 +888,11 @@ test('command pages show the featured example once, the type badge, and copy bes
 test('registry flag notes render as an options list', async ({ page }) => {
 	await page.goto('/commands/upkg/');
 	const options = page.locator('[data-command-options]');
-	await expect(options.locator('dt')).toHaveText(['--only <list>', '--skip <list>', '--sudo', '--dry-run', '--parallel']);
-	await expect(options.locator('dd').first()).toHaveText('Comma-separated manager IDs to include');
+	await expect(options.locator('dt')).toHaveText(['--only <list>', '--skip <list>', '--sudo', '--dry-run', '--parallel', '-h, --help']);
+	await expect(options.locator('dd').first()).toHaveText('Use only these manager IDs. Put commas between them');
 	await expect(page.getByRole('heading', { name: 'Options', exact: true })).toBeVisible();
 	await expect(page.getByText(/^Flag:/)).toHaveCount(0);
-	await expect(page.getByText('upgrades never inject sudo automatically')).toBeVisible();
+	await expect(page.getByText('upkg uses sudo only if you give --sudo')).toBeVisible();
 });
 
 test('syntax tokens wrap whole instead of breaking after their hyphens', async ({ page }) => {
@@ -930,7 +930,7 @@ test('empty command searches suggest a typo-corrected query', async ({ page }) =
 
 test('tip source badges never repeat the category or the linked command', async ({ page }) => {
 	await page.goto('/tips/?q=croot');
-	const croot = page.getByRole('listitem').filter({ hasText: 'Run croot to jump' });
+	const croot = page.getByRole('listitem').filter({ hasText: 'Run croot to go to the root' });
 	await expect(croot.locator('[data-category="git"]')).toHaveText('Git');
 	await expect(croot.locator('[data-slot="badge"]')).toHaveCount(1);
 
@@ -940,15 +940,15 @@ test('tip source badges never repeat the category or the linked command', async 
 	await expect(npkg.locator('[data-slot="badge"]', { hasText: /^Npkg$/ })).toHaveCount(0);
 
 	// Informative sources remain.
-	await page.goto(`/tips/?q=${encodeURIComponent('detailed listing')}`);
+	await page.goto(`/tips/?q=${encodeURIComponent('detailed list')}`);
 	await expect(page.getByRole('listitem').first().locator('[data-slot="badge"]', { hasText: /^Core$/ })).toBeVisible();
 });
 
 test('tip search matches separate words in any order, like command search', async ({ page }) => {
 	await page.goto(`/tips/?q=${encodeURIComponent('branch git')}`);
-	await expect(page.getByRole('listitem').filter({ hasText: 'Run fbr to pick a branch' })).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Run fbr to select a branch' })).toBeVisible();
 	await page.goto(`/tips/?q=${encodeURIComponent('git branch')}`);
-	await expect(page.getByRole('listitem').filter({ hasText: 'Run fbr to pick a branch' })).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Run fbr to select a branch' })).toBeVisible();
 });
 
 test('showing more tips moves focus to the first newly revealed tip', async ({ page }) => {
@@ -978,13 +978,13 @@ test('tips show runnable commands as code and copy only concrete invocations', a
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __clipboardWrites: string[] }).__clipboardWrites)).toEqual(['npkg search ripgrep']);
 
 	// Placeholder syntax is shown as code but is not offered for copying.
-	await page.goto(`/tips/?q=${encodeURIComponent('rank files recursively')}`);
-	const bigfiles = page.getByRole('listitem').filter({ hasText: 'rank files recursively' });
+	await page.goto(`/tips/?q=${encodeURIComponent('see the largest files')}`);
+	const bigfiles = page.getByRole('listitem').filter({ hasText: 'see the largest files' });
 	await expect(bigfiles.locator('code')).toHaveText('bigfiles [path] [count]');
 	await expect(bigfiles.getByRole('button', { name: /^Copy/ })).toHaveCount(0);
 
 	// Incomplete invocations (missing a required pattern, or a capitalised placeholder) are not copyable.
-	for (const [query, example] of [['search .git and ignored files', 'ff --no-ignore'], ['search hidden and ignored files', 'ft --hidden --no-ignore'], ['unpack somewhere else', 'extract --destination DIR archive.tar.gz']]) {
+	for (const [query, example] of [['include .git and ignored files', 'ff --no-ignore'], ['include hidden and ignored files', 'ft --hidden --no-ignore'], ['extract the files into DIR', 'extract --destination DIR archive.tar.gz']]) {
 		await page.goto(`/tips/?q=${encodeURIComponent(query)}`);
 		const tip = page.getByRole('listitem').filter({ hasText: query });
 		await expect(tip.locator('code')).toHaveText(example);
@@ -1116,7 +1116,7 @@ test('homepage terminal keeps example comments beside their command', async ({ p
 	await page.goto('/');
 	const command = page.locator('main figure pre span.align-middle', { hasText: 'upkg search ripgrep' });
 	await expect(command).toBeVisible();
-	const comment = command.locator('span', { hasText: /^\s*# compare package search matches$/ });
+	const comment = command.locator('span', { hasText: /^\s*# search all detected managers$/ });
 	if ((page.viewportSize()?.width ?? 0) < 640) {
 		// Phones drop the comment instead of wrapping it onto a line of its own.
 		await expect(comment).toBeHidden();
@@ -1134,7 +1134,7 @@ test('homepage terminal keeps example comments beside their command', async ({ p
 });
 
 test('option matches are reported as Options and index what is displayed', async ({ page }) => {
-	await page.goto(`/commands/?q=${encodeURIComponent('Comma-separated manager IDs')}`);
+	await page.goto(`/commands/?q=${encodeURIComponent('Use only these manager IDs')}`);
 	const upkg = page.locator('[data-command="upkg"]');
 	await expect(upkg.getByText('Match: Options', { exact: true })).toBeVisible();
 	await expect(upkg.getByText(/Match: .*Notes/)).toHaveCount(0);
