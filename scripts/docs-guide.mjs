@@ -22,7 +22,7 @@ function searchText(node) {
   return node.children ? node.children.map(searchText).filter(Boolean).join(' ') : inlineText(node);
 }
 
-// One entry per h2/h3 section so results land on the matching passage. Every
+// One entry per h2, h3 and h4 section so results land on the matching passage. Every
 // heading advances a page-local slugger in document order, matching the IDs
 // the site renders; deeper and nested headings stay within their section.
 // Sections with no text of their own (only subsections) are omitted.
@@ -36,7 +36,7 @@ export function guideSearchIndex(pages) {
       for (const child of node.children ?? []) slugNested(child);
     };
     for (const node of parseMarkdown(page.body).children) {
-      if (node.type === 'heading' && node.depth <= 3) {
+      if (node.type === 'heading' && node.depth <= 4) {
         // Titles are matched separately, so the excerpt text starts after the heading.
         const title = inlineText(node);
         entries.push({ title, topic: page.title, url: `${url}#${slugger.slug(title)}`, parts: [] });
