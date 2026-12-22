@@ -42,7 +42,13 @@
   }
 
   :not(pre) > code {
-    @apply rounded-md border bg-background px-1.5 py-0.5 text-[0.875em] text-category-git;
+    /* An option such as --plain goes to the next line as one unit, and does not break after its hyphens. */
+    @apply inline-block max-w-full rounded-md border bg-background px-1.5 py-0.5 text-[0.875em] leading-[1.35] text-category-git;
+  }
+
+  /* An inline-block does not get the underline of its link. */
+  a > code {
+    text-decoration: inherit;
   }
 
   a {
