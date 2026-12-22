@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ListFilterIcon, RotateCcwIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { categoryLabels, categoryOrder, type Category } from '@/lib/categories';
 import {
@@ -46,6 +47,8 @@ import { commandHref, formatLabel, type ShellCommand } from '@/lib/shell-docs';
 type Filter = 'all' | ShellCommand['type'];
 
 const validFilters = new Set<Filter>(['all', 'alias', 'global_alias', 'function', 'action']);
+const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', count: 0 };
+type State = typeof initialState;
 
 interface SearchCommandsProps {
   commands: ShellCommand[];
@@ -78,18 +81,7 @@ function RemovableFilter({
 }
 
 export default function SearchCommands({ commands }: SearchCommandsProps) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [category, setCategory] = useState<string>('all');
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const isInitialMount = useRef(true);
-  const deepLinkTarget = useRef<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  useSlashFocus(searchRef, {
-    onClear: () => setQuery(''),
-    onCloseExpanded: () => setExpanded([]),
-  });
 
   const availableCategories = useMemo(() => {
     const present = Array.from(
@@ -100,66 +92,46 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     return [...known, ...additional];
   }, [commands]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- URL parameters only exist after Astro hydrates this static page. */
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      const params = new URLSearchParams(window.location.search);
-      const nextQuery = params.get('q');
-      const nextFilter = params.get('type') as Filter | null;
-      const nextCategory = params.get('cat');
-      const nextCommand = params.get('command');
-
-      if (nextQuery) setQuery(nextQuery);
-      if (nextFilter && validFilters.has(nextFilter)) setFilter(nextFilter);
-      if (nextCategory && (availableCategories as string[]).includes(nextCategory)) {
-        setCategory(nextCategory);
-      }
-      if (nextCommand && commands.some((command) => commandId(command) === nextCommand)) {
-        deepLinkTarget.current = nextCommand;
-        setExpanded([nextCommand]);
-        const target = commands.find((command) => commandId(command) === nextCommand)!;
-        if (nextFilter && nextFilter !== 'all' && target.type !== nextFilter) setFilter('all');
-        if (nextCategory && nextCategory !== 'all' && target.category !== nextCategory) setCategory('all');
-        if (nextQuery && !matchesQuery(searchableText(target), nextQuery)) setQuery('');
-      }
-      return;
-    }
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-    const url = new URL(window.location.href);
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
-    if (filter !== 'all') url.searchParams.set('type', filter);
-    else url.searchParams.delete('type');
-    if (category !== 'all') url.searchParams.set('cat', category);
-    else url.searchParams.delete('cat');
-    if (expanded[0]) url.searchParams.set('command', expanded[0]);
-    else url.searchParams.delete('command');
-    window.history.replaceState(window.history.state, '', url);
-  }, [availableCategories, category, commands, expanded, filter, query]);
-
-  useEffect(() => {
-    const target = deepLinkTarget.current;
-    if (!target || !expanded.includes(target)) return;
-    const command = commands.find((item) => commandId(item) === target);
-    if (!command) return;
-    const frame = requestAnimationFrame(() => {
-      const row = document.querySelector<HTMLElement>(`[data-command="${CSS.escape(command.name)}"]`);
-      if (!row) return;
-      row.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')?.focus({ preventScroll: true });
-      row.scrollIntoView({ block: 'start', behavior: 'instant' });
-      deepLinkTarget.current = null;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [commands, expanded]);
-
-  const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
-
   const corpus = useMemo(
     () => new Map(commands.map((c) => [commandId(c), searchableText(c)])),
     [commands],
   );
+
+  const clean = useCallback((next: State, previous?: State): State => {
+    if (!validFilters.has(next.type)) next = { ...next, type: 'all' };
+    if (!(availableCategories as string[]).includes(next.cat)) next = { ...next, cat: 'all' };
+    const open = commands.find((command) => commandId(command) === next.command);
+    if (!open) return { ...next, command: '' };
+    const type = next.type === 'all' || next.type === open.type;
+    const cat = next.cat === 'all' || next.cat === open.category;
+    const q = matchesQuery(corpus.get(next.command) ?? '', next.q);
+    if (type && cat && q) return next;
+    // The user set a filter that hides the open row, so the row closes. In a link, the row has
+    // priority, and the filters that hide it are removed.
+    if (previous) return { ...next, command: '' };
+    return { ...next, type: type ? next.type : 'all', cat: cat ? next.cat : 'all', q: q ? next.q : '' };
+  }, [availableCategories, commands, corpus]);
+  const { state: { q: query, type: filter, cat: category, command: openId }, update, arrival } = useListState(initialState, clean, searchRef);
+  const expanded = useMemo(() => (openId ? [openId] : []), [openId]);
+
+  useSlashFocus(searchRef, {
+    onClear: () => update({ q: '' }),
+    onCloseExpanded: () => update({ command: '' }),
+  });
+
+  // Only a new visit with `?command=` moves to the row.
+  useEffect(() => {
+    if (!arrival?.command) return;
+    const name = arrival.command.slice(arrival.command.indexOf(':') + 1);
+    const frame = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(`[data-command="${CSS.escape(name)}"]`);
+      row?.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [arrival]);
+
+  const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
   const filteredCommands = useMemo(() => {
     return commands.filter((command) => {
@@ -238,10 +210,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
   }));
 
   const clearSearch = () => {
-    setQuery('');
-    setFilter('all');
-    setCategory('all');
-    setExpanded([]);
+    update(initialState);
     searchRef.current?.focus();
   };
 
@@ -267,12 +236,12 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             type="search"
             placeholder="Search commands…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => update({ q: event.target.value })}
             autoComplete="off"
             spellCheck={false}
           />
           <InputGroupAddon align="inline-end" className="gap-2">
-            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
+            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true" data-list-results>
               {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
             </span>
             <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -287,7 +256,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             value={[filter]}
             onValueChange={(values) => {
               const next = values[0] as Filter | undefined;
-              if (next) setFilter(next);
+              if (next) update({ type: next });
             }}
             variant="outline"
             size="sm"
@@ -315,7 +284,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               name="command-type"
               value={filter}
               onValueChange={(value) => {
-                if (value) setFilter(value as Filter);
+                if (value) update({ type: value as Filter });
               }}
               items={typeSelectItems}
             >
@@ -345,8 +314,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               name="command-category"
               value={category}
               onValueChange={(value) => {
-                if (!value) return;
-                setCategory(value);
+                if (value) update({ cat: value });
               }}
               items={categorySelectItems}
             >
@@ -387,7 +355,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             <span className="hidden font-medium text-foreground sm:inline">Active:</span>
             {query.trim().length > 0 && (
               <RemovableFilter
-                onRemove={() => setQuery('')}
+                onRemove={() => update({ q: '' })}
                 removeLabel={`Remove query filter: ${query.trim()}`}
               >
                 Query: “{query.trim()}”
@@ -395,7 +363,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             )}
             {filter !== 'all' && (
               <RemovableFilter
-                onRemove={() => setFilter('all')}
+                onRemove={() => update({ type: 'all' })}
                 removeLabel={`Remove type filter: ${filters.find((f) => f.key === filter)?.label}`}
               >
                 Type: {filters.find((f) => f.key === filter)?.label}
@@ -403,7 +371,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             )}
             {category !== 'all' && (
               <RemovableFilter
-                onRemove={() => setCategory('all')}
+                onRemove={() => update({ cat: 'all' })}
                 removeLabel={`Remove category filter: ${categoryLabels[category] ?? formatLabel(category)}`}
               >
                 Category: {categoryLabels[category] ?? formatLabel(category)}
@@ -445,7 +413,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                   variant="link"
                   className="h-auto min-h-11 p-0 text-sm sm:min-h-0"
                   onClick={() => {
-                    setQuery(suggestion);
+                    update({ q: suggestion });
                     searchRef.current?.focus();
                   }}
                 >
@@ -463,9 +431,10 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
       ) : (
         <Accordion
           value={expanded}
-          onValueChange={setExpanded}
+          onValueChange={(values) => update({ command: values[0] ?? '' })}
           hiddenUntilFound
           className="@container border-y"
+          data-list-results
         >
           {filteredCommands.map((command) => {
             const detailsMatches = matchingDetailSections(command, query);

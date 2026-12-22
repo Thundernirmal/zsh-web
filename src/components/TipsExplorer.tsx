@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { RotateCcwIcon, SearchIcon, SearchXIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -27,11 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { matchesQuery } from '@/lib/command-search';
 import { commandHref, formatLabel, tipSourceLabel, type ShellTip } from '@/lib/shell-docs';
 
 const PAGE_SIZE = 24;
+const initialState = { q: '', cat: 'all', count: PAGE_SIZE };
 
 // Copying needs JavaScript, so copy buttons render only after hydration: the
 // static HTML stays within its budget and no-JS readers get no dead controls.
@@ -76,30 +78,12 @@ function TipText({ tip, query }: { tip: ShellTip; query: string }) {
 }
 
 export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const isInitialMount = useRef(true);
   const searchRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const listRef = useRef<HTMLDivElement>(null);
   // Index of the first tip revealed by "Show More", focused once it renders so
   // keyboard and screen-reader users continue from the new content.
   const revealedIndex = useRef<number | null>(null);
-
-  useEffect(() => {
-    const index = revealedIndex.current;
-    if (index === null) return;
-    revealedIndex.current = null;
-    const tip = listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]')[index];
-    tip?.focus({ preventScroll: true });
-    // WebKit does not reliably scroll on programmatic focus; scroll explicitly.
-    tip?.scrollIntoView({ block: 'nearest' });
-  }, [visibleCount]);
-
-  useSlashFocus(searchRef, {
-    onClear: () => setQuery(''),
-  });
 
   const availableCategories = useMemo(() => {
     const present = Array.from(new Set(tips.map((tip) => tip.category as Category)));
@@ -110,26 +94,26 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
     return [...known, ...additional];
   }, [tips]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- URL parameters only exist after Astro hydrates this static page. */
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      const params = new URLSearchParams(window.location.search);
-      const nextQuery = params.get('q');
-      const nextFilter = params.get('cat');
-      if (nextQuery) setQuery(nextQuery);
-      if (nextFilter && (availableCategories as string[]).includes(nextFilter)) setFilter(nextFilter);
-      return;
-    }
-  /* eslint-enable react-hooks/set-state-in-effect */
+  const clean = useCallback((next: typeof initialState) => (
+    (availableCategories as string[]).includes(next.cat) ? next : { ...next, cat: 'all' }
+  ), [availableCategories]);
+  const { state: { q: query, cat: filter, count: visibleCount }, update } = useListState(initialState, clean, searchRef);
+  // A new filter starts at the first tips again.
+  const setFilters = (patch: { q?: string; cat?: string }) => update({ count: PAGE_SIZE, ...patch });
 
-    const url = new URL(window.location.href);
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
-    if (filter !== 'all') url.searchParams.set('cat', filter);
-    else url.searchParams.delete('cat');
-    window.history.replaceState(window.history.state, '', url);
-  }, [availableCategories, filter, query]);
+  useEffect(() => {
+    const index = revealedIndex.current;
+    if (index === null) return;
+    revealedIndex.current = null;
+    const tip = listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]')[index];
+    tip?.focus({ preventScroll: true });
+    // WebKit does not reliably scroll on programmatic focus; scroll explicitly.
+    tip?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [visibleCount]);
+
+  useSlashFocus(searchRef, {
+    onClear: () => update({ q: '', count: PAGE_SIZE }),
+  });
 
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
@@ -173,9 +157,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
   ];
 
   const clearSearch = () => {
-    setQuery('');
-    setFilter('all');
-    setVisibleCount(PAGE_SIZE);
+    setFilters({ q: '', cat: 'all' });
     searchRef.current?.focus();
   };
 
@@ -197,15 +179,12 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               type="search"
               placeholder="Search tips…"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
+              onChange={(event) => setFilters({ q: event.target.value })}
               autoComplete="off"
               spellCheck={false}
             />
             <InputGroupAddon align="inline-end" className="gap-2">
-              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
+              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true" data-list-results>
                 {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
               </span>
               <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
@@ -220,9 +199,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             name="tip-category"
             value={filter}
             onValueChange={(value) => {
-              if (!value) return;
-              setFilter(value);
-              setVisibleCount(PAGE_SIZE);
+              if (value) setFilters({ cat: value });
             }}
             items={selectItems}
           >
@@ -275,7 +252,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
         </Empty>
       ) : (
         <>
-          <ItemGroup ref={listRef} className="gap-0 border-y">
+          <ItemGroup ref={listRef} className="gap-0 border-y" data-list-results>
             {visibleTips.map((tip) => {
               const sourceLabel = tipSourceLabel(tip, categoryLabels[tip.category] ?? formatLabel(tip.category));
               return (
@@ -317,7 +294,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 className="h-auto min-h-11 max-w-full whitespace-normal"
                 onClick={() => {
                   revealedIndex.current = visibleTips.length;
-                  setVisibleCount((count) => count + PAGE_SIZE);
+                  update({ count: visibleCount + PAGE_SIZE });
                 }}
               >
                 Show {Math.min(PAGE_SIZE, filteredTips.length - visibleTips.length)} More Tips

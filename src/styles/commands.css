@@ -1,3 +1,8 @@
+/* The URL has a filter and the search code did not apply it yet (src/hooks/list-bootstrap.ts). */
+[data-list-wait] [data-list-results] {
+  visibility: hidden;
+}
+
 .command-reference-link {
   @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-[15px] sm:h-7;
 }
