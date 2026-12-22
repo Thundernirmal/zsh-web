@@ -53,15 +53,15 @@ export type Category = (typeof categoryOrder)[number];
 export const categoryLabels: Record<string, string> = {
   navigation: "Navigation",
   git: "Git",
-  search: "Search & Process",
+  search: "Search",
   utility: "Utility",
-  packages: "Package Updates",
-  pipe: "Pipe Aliases",
+  packages: "Packages",
+  pipe: "Pipe aliases",
   globbing: "Globbing",
   history: "History",
   fzf: "FZF & Zoxide",
   nix: "Nix",
-  shell: "Shell Behavior",
+  shell: "Shell behavior",
   network: "Network",
   process: "Process",
   safety: "Safety",
@@ -90,7 +90,8 @@ export const categoryStyles: Record<string, string> = {
   viewing: "text-category-viewing",
   files: "text-category-viewing",
   system: "text-category-network",
-  security: "text-category-safety",
+  // Red is only for a danger. Most of the security commands do not change anything.
+  security: "text-category-utility",
   meta: "text-category-pipe",
 };
 
@@ -119,7 +120,7 @@ export const categoryIcons: Record<string, LucideIcon> = {
 
 /**
  * CSS token name for each category (--category-*), derived from categoryStyles
- * so aliases (security→safety, files→viewing, system→network, meta→pipe)
+ * so aliases (security→utility, files→viewing, system→network, meta→pipe)
  * always stay in lockstep with the styles they reuse.
  */
 export const categoryTokens: Readonly<Record<string, string>> = Object.fromEntries(

@@ -96,7 +96,7 @@ test('command pages link their category and related commands', async ({ page }) 
 	await expect(page.locator('[data-command]')).toHaveCount(12);
 
 	await page.goto('/commands/upkg/');
-	await page.getByRole('link', { name: 'Browse all Package Updates commands' }).click();
+	await page.getByRole('link', { name: 'Browse all Packages commands' }).click();
 	await expect(page).toHaveURL(/\/commands\/\?cat=packages$/);
 	await expect(page.locator('[data-command]')).toHaveCount(4);
 });
