@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { guideTopics } from '../src/lib/guide-topics.mjs';
 
@@ -13,18 +14,21 @@ test('guide search reads table text naturally while preserving literal shell pip
   assert.equal(entries[0].text, 'Alias Expansion G | grep Read setup.');
 });
 
-test('guide search indexes h2/h3 sections with rendered anchors and their topic', () => {
-  const body = 'Intro text.\n\n## Usage\n\nFirst.\n\n### Help\n\nSecond.\n\n#### Deep\n\nThird.\n\n> ### Help\n\n## Usage\n\n### Help\n\nLast.';
+test('guide search indexes h2 to h4 sections with rendered anchors and their topic', () => {
+  const body = 'Intro text.\n\n## Usage\n\nFirst.\n\n### Help\n\nSecond.\n\n#### Deep\n\nThird.\n\n##### Deeper\n\nFourth.\n\n> ### Help\n\n## Usage\n\n### Help\n\nLast.';
   const entries = guideSearchIndex([{ slug: 'nix', title: 'Nix profiles', body }]);
   assert.deepEqual(entries.map(({ title, topic, url }) => ({ title, topic, url })), [
     { title: 'Nix profiles', topic: undefined, url: '/docs/nix/' },
     { title: 'Usage', topic: 'Nix profiles', url: '/docs/nix/#usage' },
     { title: 'Help', topic: 'Nix profiles', url: '/docs/nix/#help' },
-    // Deep and nested headings stay in their section but still advance duplicate counters.
+    { title: 'Deep', topic: 'Nix profiles', url: '/docs/nix/#deep' },
+    // Deeper and nested headings stay in their section but still advance duplicate counters.
     // The second Usage has only a subsection, so it is omitted; its Help keeps the counters.
     { title: 'Help', topic: 'Nix profiles', url: '/docs/nix/#help-2' },
   ]);
-  assert.equal(entries[2].text, 'Second. Deep Third. Help');
+  // Each passage is in one entry only.
+  assert.equal(entries[2].text, 'Second.');
+  assert.equal(entries[3].text, 'Third. Deeper Fourth. Help');
   // A page that opens with a heading has no empty page-level entry.
   assert.equal(guideSearchIndex([{ slug: 'nix', title: 'Nix', body: '## Only\n\nBody.' }]).length, 1);
 });
@@ -101,4 +105,14 @@ test('nested headings participate in global and local duplicate slug counters', 
 test('prototype-named headings remain valid own-property mappings', () => {
   const result = generateGuideDocs(guide.replace('Content for Aliases.', '### `__proto__`\n\n[Read](#__proto__)'));
   assert.equal(result.anchors['__proto__'], '/docs/shell-basics/#__proto__');
+});
+
+test('the guide index has an entry for each command group of the general helpers', () => {
+  const entries = JSON.parse(fs.readFileSync(new URL('../src/data/docs-search.json', import.meta.url), 'utf8'));
+  const fkill = entries.find((entry) => entry.title === 'fkill and fbr');
+  assert.equal(fkill.url, '/docs/commands/#fkill-and-fbr');
+  assert.match(fkill.text, /^fkill \[--all\|-a\] \[signal\] operates only in an interactive terminal\./);
+  const parent = entries.find((entry) => entry.title === 'General helpers');
+  assert.match(parent.text, /fkill/);
+  assert.doesNotMatch(parent.text, /operates only in an interactive terminal/);
 });
