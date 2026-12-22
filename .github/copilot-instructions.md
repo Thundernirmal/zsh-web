@@ -6,7 +6,7 @@
 - Install the lockfile exactly with `npm ci`.
 - If the host injects `npm_config_allow_scripts`, unset it and `NPM_CONFIG_ALLOW_SCRIPTS` for project-scoped install or audit commands; `package.json` owns the reviewed install-script policy.
 - Run the complete gate with `npm run verify` before handing off changes.
-- Use `npm run sync` only when the Zsh source or extractor contract changes; it is the only project command expected to rewrite `src/data/*.json`.
+- Use `npm run sync` only when the Zsh source or extractor contract changes; it is the only project command expected to rewrite `src/data/*.json`. The site documents only a release of the shell repository.
 - `npm run dev`, `npm run check`, and `npm run build` consume committed data and must not modify tracked files.
 
 ## Architecture
@@ -21,7 +21,7 @@
 
 ## Extractor contract
 
-- `scripts/extract.mjs` reads `~/.config/zsh` or `ZSH_CONFIG_DIR`.
+- `scripts/extract.mjs` reads the clone in `ZSH_CONFIG_DIR`. Set it to a clean clone of the latest shell release tag. Without it, the script reads `~/.config/zsh`, which can contain commits that are not in a release.
 - It builds command records from `lib/command-registry.zsh`, validates catalogue entries against `GUIDE.md`, checks each entry against an implementation, and extracts tips from `lib/tips-catalogue.zsh`.
 - `npm run sync:check` performs the same extraction in memory and fails if commands, tips, source metadata, or generated guide outputs differ.
 - Missing source files are an error for both sync modes; static builds do not invoke the extractor.

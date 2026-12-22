@@ -6,22 +6,33 @@ The site is published at [zsh.nirmalkatariya.com](https://zsh.nirmalkatariya.com
 
 ## How the data stays in sync
 
-The extractor reads the local Zsh source directory (`~/.config/zsh` by default), validates every registered command against `GUIDE.md` and its implementation, and writes the committed frontend datasets:
+The site documents the latest release of the shell repository. It does not document a newer commit of `master`. Drafts and prereleases do not count as a release.
+
+The extractor reads a clean clone of the release tag, validates every registered command against `GUIDE.md` and its implementation, and writes the committed frontend datasets:
 
 - `src/data/commands.json`, built from `lib/command-registry.zsh`, aliases, globals, and domain function documentation
 - `src/data/tips.json`, built from `lib/tips-catalogue.zsh` with inferred categories, sources, and availability
 - `src/content/docs/docs/*.md`, partitioned from `GUIDE.md` into a custom guide overview and ten topic pages, with repository-relative links pinned to the source commit
 - `src/data/docs-links.json`, mapping legacy guide heading links to their new topic pages
 - `src/data/docs-search.json`, the guide text index fetched only when a reader enters a search query
-- `src/data/source.json`, recording the clean shell commit, source commit date, and extractor schema version; CI checks out this exact revision
+- `src/data/source.json`, recording the shell release tag, its commit, the source commit date, and the extractor schema version; CI checks out this exact commit and verifies the tag
 
-To update the snapshot, commit shell changes, run `npm run sync`, review all generated changes, and commit them together. The sync date is the source commit date so repeated generation is deterministic. The manually dispatched **Update shell snapshot** workflow accepts a shell ref, regenerates data, runs `npm test`, and uploads a `shell-snapshot-patch` artifact. Review the patch, apply it locally with `git apply`, and commit the generated data through the normal review process. The workflow has read-only repository permissions.
-
-Set `ZSH_CONFIG_DIR` when the source config is elsewhere.
+To update the snapshot, make a clean clone of the latest release tag in an empty directory. Then sync from that clone:
 
 ```bash
-ZSH_CONFIG_DIR=/path/to/zsh npm run sync
+tag=$(gh release view -R Thundernirmal/zsh --json tagName --jq .tagName)
+src=$(mktemp -d)
+git clone --branch "$tag" https://github.com/Thundernirmal/zsh.git "$src/zsh"
+ZSH_CONFIG_DIR="$src/zsh" npm run sync
 ```
+
+Review all generated changes and commit them together. The sync date is the source commit date, so repeated generation is deterministic.
+
+`npm run sync` stops if the source commit has no release tag, or if the source has changes that are not in a commit. `npm run sync:check` stops if the source is at a different commit than the snapshot. The message gives the necessary release tag and the clone command.
+
+If you do not set `ZSH_CONFIG_DIR`, the commands read `~/.config/zsh`. Do not use that directory as the source for a sync, because it can contain commits that are not in a release. Set `ZSH_CONFIG_DIR` also for `npm run verify` and `npm test`.
+
+You can also start the **Update shell snapshot** workflow manually. With no input, it uses the latest release. You can give a different release tag. The workflow regenerates the data, runs `npm test`, and uploads a `shell-snapshot-patch` artifact. Review the patch, apply it locally with `git apply`, and commit the generated data through the normal review process. The workflow has read-only repository permissions.
 
 `npm run sync` is the only project command that rewrites generated data. Astro Content Collections load the committed JSON through Zod schemas, providing build-time validation while keeping local and Cloudflare builds deterministic.
 
@@ -31,7 +42,6 @@ Requires Node.js 22.22.3+ within the 22.x line, 24.16.0+ within 24.x, or 26.3.0+
 
 ```bash
 npm ci
-npm run sync
 npm run dev
 ```
 
