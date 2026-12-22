@@ -204,7 +204,8 @@ main:has(> .home-opening) {
   text-decoration-color: currentColor;
 }
 
-.command-index dd {
+.command-index dd,
+.effect-names {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.25rem;
@@ -212,7 +213,8 @@ main:has(> .home-opening) {
 }
 
 /* The names are the picture: the whole catalogue, set large in its own category colours. */
-.command-index dd a {
+.command-index dd a,
+.effect-names a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -388,21 +390,23 @@ main:has(> .home-opening) {
   text-wrap: pretty;
 }
 
-.effect-list .effect-names {
-  margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  white-space: pre-wrap;
+.effect-names a {
+  font-size: inherit;
+  letter-spacing: 0;
   color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 0.3em;
+}
+
+.effect-names a:hover {
+  text-decoration-color: currentColor;
 }
 
 @media (min-width: 64rem) {
   .effect-list > div {
     grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 6fr);
     align-items: baseline;
-  }
-
-  .effect-list .effect-names {
-    margin-top: 0;
   }
 }
 

@@ -10,7 +10,7 @@ import source from '@/data/source.json';
 import { categoryLabels, categoryOrder, categoryTokens } from '@/lib/categories';
 import { splitExample } from '@/lib/command-search';
 import { guideTopics, guideUrl } from '@/lib/guide-topics.mjs';
-import { commandHref, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, type ShellCommand } from '@/lib/shell-docs';
 import '@/styles/home.css';
 
 // By character, so the dot aliases read in order: -, .., ..., ....
@@ -79,7 +79,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 							{entries.map((command) => (
 								// aria-description is global in ARIA 1.3 and every current browser; the linter's role table predates it.
 								// eslint-disable-next-line jsx-a11y/role-supports-aria-props, astro/jsx-a11y/role-supports-aria-props
-								<a href={commandHref(command)} aria-description={command.description} data-example={exampleOf(command)}>{command.name}</a>
+								<a href={commandHref(command)} aria-description={command.description} data-example={exampleOf(command)}>{commandLabel(command)}</a>
 							))}
 						</dd>
 					</div>
@@ -87,7 +87,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 			</dl>
 			{/* Repeats what each link already describes, so it is decoration for assistive technology. */}
 			<div class="command-card" aria-hidden="true" data-command-card style={`--tone: var(--category-${categoryTokens[opening.category ?? '']})`}>
-				<p class="command-card-name" translate="no" data-card-name>{opening.name}</p>
+				<p class="command-card-name" translate="no" data-card-name>{commandLabel(opening)}</p>
 				<p class="command-card-text" data-card-text>{opening.description}</p>
 				<p class="command-card-example" translate="no"><span>$ </span><span data-card-example>{exampleOf(opening)}</span></p>
 			</div>
@@ -107,7 +107,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 				<div>
 					<dt>{title}</dt>
 					<dd>{note}</dd>
-					<dd class="effect-names" translate="no">{entries.map((command) => command.name).join('  ')}</dd>
+					<dd class="effect-names" translate="no">{entries.map((command) => <a href={commandHref(command)}>{commandLabel(command)}</a>)}</dd>
 				</div>
 			))}
 		</dl>
