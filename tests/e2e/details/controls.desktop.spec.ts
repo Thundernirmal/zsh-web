@@ -74,3 +74,17 @@ test('copy buttons stay compact with a fine pointer', async ({ page }) => {
 		expect((await button.boundingBox())!.height).toBeLessThan(36);
 	}
 });
+
+test('the cells of a feature row share one baseline', async ({ page }) => {
+	await page.goto('/commands/upkg/');
+	const row = page.locator('[data-feature-table] tbody tr', { hasText: '--only=apt,nix' });
+	const baselines = await row.locator('th, td').evaluateAll((cells) => cells.map((cell) => {
+		// An empty inline block stands on the baseline of the first line.
+		const probe = document.createElement('span');
+		probe.style.cssText = 'display:inline-block;width:0;height:0';
+		(cell.querySelector('pre code > span') ?? cell).prepend(probe);
+		return probe.getBoundingClientRect().bottom;
+	}));
+	expect(baselines).toHaveLength(3);
+	expect(Math.max(...baselines) - Math.min(...baselines)).toBeLessThanOrEqual(1);
+});

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { waitForDeepLinkedCommand } from '../helpers';
 
-test('function syntax copy hands over a runnable example, not the template', async ({ page, browserName }) => {
+test('a copy button hands over the runnable example beside it, not the template', async ({ page, browserName }) => {
 	test.skip(browserName !== 'chromium', 'System clipboard permissions are Chromium-only; mocked failure/retry and share coverage runs on all engines.');
 	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/commands/?command=function%3Aupkg');
@@ -10,10 +10,11 @@ test('function syntax copy hands over a runnable example, not the template', asy
 	await expect(command.getByRole('heading', { name: 'Syntax', exact: true })).toBeVisible();
 	await expect(command.getByText('upkg [command] [args] [flags]')).toBeVisible();
 
-	const syntaxCopy = command.getByRole('button', { name: 'Copy example: upkg' });
-	await expect(syntaxCopy).toBeVisible();
+	await expect(command.getByRole('button', { name: 'upkg [command]' })).toHaveCount(0);
+	const exampleCopy = command.getByRole('button', { name: 'Copy example: upkg', exact: true });
+	await expect(exampleCopy).toBeVisible();
 	// Click once; a copied button is renamed for 1.6s, so a retried click would stall.
-	await syntaxCopy.click();
+	await exampleCopy.click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('upkg');
 });
 
