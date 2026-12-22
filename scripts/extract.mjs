@@ -55,6 +55,71 @@ if (unknownArguments.length > 0) {
   throw new Error(`Unknown extractor argument${unknownArguments.length === 1 ? '' : 's'}: ${unknownArguments.join(', ')}`);
 }
 
+const REPOSITORY = 'https://github.com/Thundernirmal/zsh';
+const RELEASE_TAG = /^v\d{4}\.\d{2}\.\d{2}(?:\.\d+)?$/;
+
+function stop(message) {
+  console.error(`[extract] ${message}`);
+  process.exit(1);
+}
+
+function git(...args) {
+  return execFileSync('git', ['-C', ZSH_DIR, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function cloneSteps(tag, script) {
+  return [
+    '  src=$(mktemp -d)',
+    `  git clone --branch "${tag}" ${REPOSITORY}.git "$src/zsh"`,
+    `  ZSH_CONFIG_DIR="$src/zsh" npm run ${script}`,
+  ].join('\n');
+}
+
+// The site documents a release of the shell repository, not a commit of its
+// branch. Check this first: a source at a different commit can also have
+// different files, and the errors about these files do not show the cause.
+function readSourceRevision() {
+  let commit;
+  try {
+    commit = git('rev-parse', 'HEAD');
+  } catch {
+    stop(`${ZSH_DIR} is not a Git checkout. Set ZSH_CONFIG_DIR to a clean clone of a shell release tag.`);
+  }
+
+  const pinnedFile = path.join(DATA_DIR, 'source.json');
+  const pinned = CHECK_ONLY && fs.existsSync(pinnedFile) ? JSON.parse(fs.readFileSync(pinnedFile, 'utf8')) : undefined;
+  if (pinned && pinned.commit !== commit) {
+    stop(
+      `The snapshot documents shell release ${pinned.release} (commit ${pinned.commit.slice(0, 8)}), but ${ZSH_DIR} is at commit ${commit.slice(0, 8)}.\n`
+      + `Clone the release, then check again:\n${cloneSteps(pinned.release, 'sync:check')}`,
+    );
+  }
+
+  if (git('status', '--porcelain')) {
+    stop(`${ZSH_DIR} has changes that are not in a commit. Use a clean clone of a shell release tag.`);
+  }
+
+  const releases = git('tag', '--points-at', 'HEAD', '--sort=-version:refname').split('\n').filter((tag) => RELEASE_TAG.test(tag));
+  let release = releases.includes(pinned?.release) ? pinned.release : releases[0];
+  if (!release && pinned?.release) {
+    // A checkout of one commit does not always contain the tags. The commit is
+    // correct, thus the content check is still valid.
+    release = pinned.release;
+    console.warn(`[extract] ${ZSH_DIR} has no release tag at this commit. The check did not verify the tag ${release}.`);
+  }
+  if (!release) {
+    stop(
+      `Commit ${commit.slice(0, 8)} in ${ZSH_DIR} has no release tag. The site documents only a shell release.\n`
+      + 'Clone the latest release, then sync again:\n'
+      + `  tag=$(gh release view -R Thundernirmal/zsh --json tagName --jq .tagName)\n${cloneSteps('$tag', 'sync')}`,
+    );
+  }
+
+  return { repository: REPOSITORY, release, commit, sourceDate: git('show', '-s', '--format=%cI', 'HEAD') };
+}
+
+const SOURCE_REVISION = readSourceRevision();
+
 // Single authoritative floor for every fuzzy picker: 40-fzf.zsh hard-blocks
 // older builds, so availability text must quote the same version it enforces.
 function extractFzfMinVersion() {
@@ -890,17 +955,7 @@ function main() {
       };
     });
 
-  const git = (...args) => execFileSync('git', ['-C', ZSH_DIR, ...args], { encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain', '--untracked-files=no')) {
-    throw new Error('Commit tracked shell changes before syncing a reproducible snapshot.');
-  }
-  const manifest = {
-    repository: 'https://github.com/Thundernirmal/zsh',
-    commit: git('rev-parse', 'HEAD'),
-    sourceDate: git('show', '-s', '--format=%cI', 'HEAD'),
-    schemaVersion: 9,
-    fzfMinimum: FZF_MIN_VERSION,
-  };
+  const manifest = { ...SOURCE_REVISION, schemaVersion: 10, fzfMinimum: FZF_MIN_VERSION };
   const guide = rewriteGuideLinks(readSource(GUIDE_SOURCE), manifest.repository, manifest.commit);
   const guidePages = generateGuideDocs(guide);
   const outputs = [
