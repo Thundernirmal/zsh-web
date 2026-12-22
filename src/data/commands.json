@@ -62,7 +62,7 @@
   {
     "id": "command-bcat",
     "name": "bcat",
-    "command": "_zsh_bcat",
+    "command": "bat --style=numbers --paging=never",
     "usage": "bcat <file>",
     "description": "Show a file with syntax colors",
     "type": "alias",
@@ -750,7 +750,7 @@
     "type": "function",
     "category": "files",
     "source": "lib/functions-files.zsh",
-    "availability": "Available when bat or cat is installed",
+    "availability": "Available when bat, batcat or sed is installed",
     "dependencies": "bat, batcat, or sed",
     "examples": [
       "peek README.md"

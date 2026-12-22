@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, aliasExpansion, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
+const commandData = (name) => readData('commands').find((command) => command.name === name);
 
 test('capability requirements preserve all/any semantics without shell expressions', () => {
   assert.equal(describeCommandCondition('if (( $+commands[pacman] && $+commands[checkupdates] && $+commands[fakeroot] )); then'), 'Available when pacman, checkupdates, and fakeroot are installed');
@@ -133,4 +134,24 @@ test('global aliases and their tips give the setting that starts them', () => {
   });
   const tips = readData('tips').filter((tip) => /\bNUL\b|\bG, L\b|global alias/.test(tip.text));
   assert.deepEqual(tips.map((tip) => tip.availability), [setting, setting, setting]);
+});
+
+test('peek names the viewers that it uses', () => {
+  assert.equal(commandData('peek').availability, 'Available when bat, batcat or sed is installed');
+});
+
+test('an alias of a private function shows the command that the function runs', () => {
+  assert.equal(commandData('bcat').command, 'bat --style=numbers --paging=never');
+  const source = [
+    '  typeset -g _VIEWER=less',
+    '  _zsh_view() {',
+    '    if [[ $1 == -e ]]; then',
+    '      command cat "$@"',
+    '    fi',
+    '    command "$_VIEWER" --quiet "$@"',
+    '  }',
+  ].join('\n');
+  assert.equal(aliasExpansion('_zsh_view', source), 'less --quiet');
+  assert.equal(aliasExpansion('cd ..', source), 'cd ..');
+  assert.throws(() => aliasExpansion('_zsh_other', source), /private function _zsh_other/);
 });

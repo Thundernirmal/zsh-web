@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -139,7 +139,7 @@ const FZF_MIN_LABEL = `fzf ${FZF_MIN_VERSION}+`;
 const HELP_CHECK_AVAILABILITY = {
   zoxide: 'Available when zoxide is installed',
   'zoxide-fzf': `Available when zoxide is installed and ${FZF_MIN_LABEL} is ready`,
-  peek: 'Available when bat or cat is installed',
+  peek: 'Available when bat, batcat or sed is installed',
   disk: 'Available when GNU find and du are installed',
   'file-search': 'Available when fd, fdfind, or GNU find is installed',
   'text-search': 'Available when ripgrep or grep is installed',
@@ -591,8 +591,9 @@ function extractFunctionDocumentation(name, definition, docIndex) {
 
 function extractAliases() {
   const aliases = [];
+  const source = readSource(ALIASES_SOURCE);
 
-  for (const rawLine of readSource(ALIASES_SOURCE).split('\n')) {
+  for (const rawLine of source.split('\n')) {
     const line = rawLine.trim();
     const match = line.match(/^alias(?:\s+--)?\s+([^=]+)=(['"])(.*)\2$/);
 
@@ -602,7 +603,7 @@ function extractAliases() {
 
     aliases.push({
       name: match[1].trim(),
-      command: match[3],
+      command: aliasExpansion(match[3], source),
       type: 'alias',
       source: ALIASES_SOURCE,
     });

@@ -20,6 +20,17 @@ export function describeCommandCondition(condition) {
   return `Available when ${joined} ${any || names.length === 1 ? 'is' : 'are'} installed`;
 }
 
+// The site shows public commands. If an alias runs a private function, give the
+// tool and the options that the function runs in the usual case.
+export function aliasExpansion(command, source) {
+  if (!/^_\w+$/.test(command)) return command;
+  const start = source.indexOf(`${command}() {`);
+  const call = start === -1 ? null : source.slice(start).match(/^\s*command "\$(\w+)" (.+) "\$@"$/m);
+  const tool = call && source.match(new RegExp(String.raw`^\s*typeset -g ${call[1]}=([\w-]+)$`, 'm'))?.[1];
+  if (!tool) throw new Error(`Could not read the command that the private function ${command} runs`);
+  return `${tool} ${call[2]}`;
+}
+
 export function parseShellWords(line) {
   const words = [];
   let current = '';

@@ -452,7 +452,7 @@
     "text": "Run peek <file> to see its first 200 lines",
     "category": "viewing",
     "source": "core",
-    "availability": "Available when bat or cat is installed",
+    "availability": "Available when bat, batcat or sed is installed",
     "commandId": "command-peek",
     "commandName": "peek",
     "example": "peek <file>"
