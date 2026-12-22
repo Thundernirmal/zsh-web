@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Conventions for AI agents working here that the code alone doesn't reveal. `README.md` owns architecture, commands, and quality checks — read it first.
+These are the rules for AI agents that the code alone does not show. `README.md` contains the architecture, the commands and the quality checks. Read it first.
 
 ## Shared UI across Blog, Shell and Portfolio
 
@@ -14,66 +14,135 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 
 ## Shell site UI
 
-- Chrome: `src/layouts/Layout.astro`, `src/components/layout/Header.astro` and `Footer.astro`, with `src/lib/theme.ts` (stored Latte/Mocha choice) and `src/lib/nav-underline.ts` (active-section underline). Tokens live in `src/styles/tokens.css` and `global.css`. `global.css` also has the shared component rules, and imports the rules of each page area after them, in the `components` layer: `terminal.css`, `commands.css`, `command-details.css`, `setup.css` and `prose.css` (Markdown). Keep the imports at that position and in that sequence, because later rules override earlier ones. `src/styles/docs.css` has the layout of the Guide pages.
-- Layout: `.content-shell` is a 1600px frame with a `--gutter` inset, as on Portfolio. Page titles use `.page-title` (34px on phones to 68px on desktops) with the introduction directly below, section names `.section-title`, and lists are hairline rows rather than cards. This is a reference, so keep sections to 24px of padding on phones and 48px on desktops, and cap lists and detail pages with `.reading-width`. `.field` is the neutral ground behind a terminal; tint it only where the colour means something, as on the 404 page. Keep every grid track `minmax(0, 1fr)` so text at 200% wraps instead of scrolling the page sideways.
-- Home: `src/pages/index.astro` with `src/styles/home.css`, which only that page loads. From 960px the name, introduction and actions stand beside the terminal at the same height, with the name at 76–88px. Keep it short on phones, with category colours and the closing green Install section as its only strong colours. The command index, the folded "What they change" lists and the terminal are built from the synced data, so never hard-code them or write command output by hand. The Install section repoints the colour tokens for its green ground; style anything inside it through tokens.
-- Commands: `src/pages/commands.astro`, `src/pages/commands/[slug].astro`, `SearchCommands.tsx`, `CommandDetails.tsx`, `CopyButton.tsx`. Tips: `src/pages/tips.astro`, `TipsExplorer.tsx`, `TipRoulette.astro`. Docs: `src/layouts/DocsLayout.astro`, `src/pages/docs/[...slug].astro`, `src/components/docs/` (topic nav, mobile guide layout, search, history). Keyboard search: `/` and Ctrl/Cmd+K focus search through `src/hooks/useSlashFocus.ts` (which also owns j/k and arrow-key list navigation) and `src/components/docs/search.ts`.
-- Controls: show focus with `outline-hidden` and a 3px ring in the full `--ring` color. Do not use `outline-none` or `ring-ring/50`, because `outline-hidden` keeps an outline in forced-colors mode. Use compact control sizes only with `(pointer: fine)`. A touch device gets a minimum of 44px at all widths. Some current controls do not obey these two rules yet.
-- Motion: use `--motion-fast` (150ms) for a change of state, `--motion-base` (200ms) for a control that opens or turns, and `--motion-enter` (300ms) for content that enters. Each chevron turns 180 degrees in `--motion-base`.
-- Command names: show `commandLabel(command)` from `src/lib/shell-docs.ts`, not `command.name`. An action has an ID such as `cgm-check`, but the user types `cgm check`.
-- Regressions to avoid: the phone header growing past two compact rows or scrolling out of view; the underline leaving the header or jumping across Back, Forward, resize or rapid navigation; anchors or focus hidden under the sticky header; horizontal scroll at 320px; touch devices advertising the `/` shortcut; eager docs search payload; hydration-directive changes bundled with other work; exceeded payload or DOM budgets.
-- Tests: `npm run verify` (includes `npm run budget`) and `npm run test:e2e`. The folder in `tests/e2e/` shows the area: `shell/` (header, underline, footer, theme, motion), `lists/` (commands and tips), `details/` (a command and its copy controls), `guide/` (topics and search), `home/` (home, 404 and setup pages), `data/` (extracted data) and `shared/`. The suffix of a file selects its projects: `.core` (all four), `.desktop`, `.mobile`, `.a11y`, `.build` or `.performance`; a file without a suffix runs nowhere. Put a test that visits pages of more than one area in `shared/`, and do not check page text there; use `expectRoute` and `headerLink` from `tests/e2e/helpers.ts`.
+### Files
+
+- **All pages:** `src/layouts/Layout.astro`, and `Header.astro` and `Footer.astro` in `src/components/layout/`. `src/lib/theme.ts` keeps the selected theme, and `src/lib/nav-underline.ts` moves the line below the current section.
+- **Styles:** the tokens are in `src/styles/tokens.css`. `global.css` has the base styles and the rules of shared components. After those rules, it imports one file for each area in the `components` layer: `terminal.css`, `commands.css`, `command-details.css`, `setup.css` and `prose.css` (Markdown). Keep the imports at that position and in that sequence, because a later rule replaces an earlier rule. `docs.css` has the layout of the Guide pages. `print.css` loads with `media="print"`, and paper always shows Latte.
+- **Home:** `src/pages/index.astro` with `src/styles/home.css`. Only the home page and the 404 page load that file.
+- **Commands:** `src/pages/commands.astro`, `src/pages/commands/[slug].astro`, `SearchCommands.tsx`, `CommandDetails.tsx` and `CopyButton.tsx`. `src/lib/command-search.ts` finds and ranks the results.
+- **Tips:** `src/pages/tips.astro`, `TipsExplorer.tsx` and `TipRoulette.astro`.
+- **State of the two lists:** `src/hooks/useListState.ts` keeps the filters in the URL, and the number of rows and the position in the history entry. `src/hooks/list-bootstrap.ts` is an inline script that hides the list and records the position before the search code loads.
+- **Guide:** `src/layouts/DocsLayout.astro`, `src/pages/docs/[...slug].astro` and `src/components/docs/`. That directory has the topic navigation, the layout for phones, the search, its ranking (`match.ts`) and its history.
+
+### Layout
+
+- `.content-shell` is a frame of 1600px with a `--gutter` at each side, as on Portfolio.
+- Page titles use `.page-title`, from 34px on phones to 68px on desktops. The introduction is directly below the title. Section names use `.section-title`.
+- Lists are rows with a thin line between them, not cards.
+- This site is a reference. Keep the padding of a section to 24px on phones and 48px on desktops. Limit the width of lists and detail pages with `.reading-width`.
+- `.field` is the neutral ground behind a terminal. Give it a color only if the color has a meaning, as on the 404 page.
+- Make each grid column `minmax(0, 1fr)`. Then text at 200% goes to the next line, and the page does not scroll to the side.
+
+### Home page
+
+- From 960px, the name, the introduction and the buttons are beside the terminal and have the same height. The name has a size of 76px to 88px.
+- Keep the page short on phones. Its only strong colors are the category colors and the green Install section at the end.
+- The command index, the closed "What they change" lists and the terminal come from the synced data. Do not write their content or command output by hand.
+- The Install section gives different values to the color tokens for its green ground. Style its content with tokens.
+
+### Command text
+
+- Show `commandLabel(command)` from `src/lib/shell-docs.ts`, not `command.name`. A subcommand has an ID such as `cgm-check`, but the user types `cgm check`.
+- `src/lib/command-cautions.ts` has one caution for each command that is not read-only. If you change a caution, compare it with the code of the command. A test fails if a caution is missing.
+
+### Controls and motion
+
+- Show focus with `focus-visible:outline-hidden` and a 3px ring in the full `--ring` color. Do not use `outline-none` or `ring-ring/50`. In forced-colors mode, `outline-hidden` draws an outline. Without `focus-visible:`, each control thus has an outline at all times.
+- Use compact control sizes only with `(pointer: fine)`. A touch device gets a minimum of 44px at all widths.
+- Use `--motion-fast` (150ms) for a change of state and `--motion-base` (200ms) for a control that opens or turns. Use `--motion-enter` (300ms) for content that enters. Each chevron turns 180 degrees in `--motion-base`.
+- Scrolls are instant. Only a click on a link to a near place on the same page moves smoothly (`Header.astro`). Do not set `scroll-behavior` in CSS, because Back and reload then show a movement.
+- `/`, Ctrl+K and Command+K move the focus to the search. In a list, `j`, `k` and the arrow keys move between the rows. The down arrow goes from the search field to the first row. `src/hooks/useSlashFocus.ts` and `src/components/docs/search.ts` contain these keys.
+
+### Regressions to prevent
+
+- The phone header has more than two compact rows, or it scrolls out of view.
+- The underline leaves the header, or it jumps after Back, Forward, a resize or fast navigation.
+- The sticky header covers a heading or the focused control.
+- A page scrolls to the side at 320px.
+- A touch device shows the `/` shortcut.
+- The Guide index loads before a query.
+- Back or reload loses the filters, the open row or the position of a list.
+- A page is larger than its budget.
+- A change of a hydration directive is in the same commit as other work.
+
+### Tests
+
+Run `npm run verify`, which includes `npm run budget`, and `npm run test:e2e`.
+
+The directory in `tests/e2e/` shows the area:
+
+| Directory | Area |
+| --- | --- |
+| `shell/` | Header, underline, footer, theme, motion, print and host headers |
+| `lists/` | Commands and tips |
+| `details/` | One command and its copy controls |
+| `guide/` | Topics and search |
+| `home/` | Home page, 404 page and setup pages |
+| `data/` | Extracted data |
+| `shared/` | Pages of more than one area |
+
+The suffix of a file selects its projects: `.core` (all four), `.desktop`, `.mobile`, `.a11y`, `.build` or `.performance`. A file without a suffix does not run. Do not check page text in `shared/`. Use `expectRoute` and `headerLink` from `tests/e2e/helpers.ts`.
 
 ## Writing standard
 
 Write all text that a user can read in ASD-STE100 Simplified Technical English. This includes page text, labels, accessible names, status text, documents, commit messages and pull requests. `docs/style/ste100.md` gives the rules and the names of items. It is a copy of the file in the shell repository: change only its last section, "Rules for the site". When a shell release changes the other sections, copy them again.
 
-## Toolchain versions move as one unit
+## Versions of Node.js and npm
 
-Node/npm versions live in four places: `.nvmrc`, `.node-version`, `package.json#engines`, and the requirements line in `README.md`. Bump all four in the same commit. CI installs Node from `.nvmrc`, and `.npmrc` sets `engine-strict=true`, so an out-of-sync engines field breaks installs for everyone downstream of you.
+The versions are in four places: `.nvmrc`, `.node-version`, `package.json#engines` and "Local development" in `README.md`. Change all four in the same commit. CI installs Node.js from `.nvmrc`. `.npmrc` sets `engine-strict=true`, so an incorrect `engines` field stops each installation.
 
-## One commit, one concern
+## One subject for each commit
 
-A commit message describes every behavior change the commit makes — reversions included. Before committing, diff the staged work against your intent so a fix doesn't silently restore older values (an icon-swap commit once reverted a hydration directive and URL-param validation without a word in its message).
+A commit message describes each change of behavior in the commit, also a change back to an old value. Before you commit, compare the staged files with your intention. An icon commit once put back an old hydration directive and removed the validation of URL parameters. Its message did not say so.
 
-## Hydration strategy is load-bearing
+## Hydration
 
-`SearchCommands` and `TipsExplorer` hydrate with `client:visible` by design (defers JS until the island enters the viewport). Treat any hydration-directive change as a standalone perf decision: own commit, stated rationale, e2e confirmed green — the Playwright specs wait for hydration before interacting, so keep that pattern when touching them. Use `waitForSearchIsland` and, on `?command=` pages, `waitForDeepLinkedCommand` from `tests/e2e/helpers.ts`. Inside `expect.poll`, retry only idempotent actions (Ctrl/Cmd+K, reads); a retried click on a select, copy button or toggle can block on or undo the first attempt, which is how the suite became flaky on slow CI runners.
+`SearchCommands` and `TipsExplorer` use `client:visible`. Thus the browser loads their JavaScript only when the list comes into view. A change of a hydration directive is a performance decision. Put it in its own commit, give the reason, and run the browser tests.
 
-Engine-independent checks run in fewer projects (see `playwright.config.ts`): axe audits live in `*.a11y.spec.ts` (both Chromium projects) and built-output contracts in `*.build.spec.ts` (desktop Chromium). Put new tests that inspect only DOM semantics or emitted files there rather than in specs that run in every engine.
+The Playwright tests wait for hydration before they use a control. Use `waitForSearchIsland` from `tests/e2e/helpers.ts`. On pages with `?command=`, use `waitForDeepLinkedCommand`.
 
-## Budgets and coverage for interactive changes
+In `expect.poll`, repeat only an action that is safe to do two times, for example Ctrl+K or a read. A second click on a select, a copy button or a toggle can cancel the first click. This made the tests unstable on slow CI runners.
 
-`npm run budget` gates payload and DOM size in `npm run verify`; CI enforces it too. Raising a limit in `scripts/check-budget.mjs` is a deliberate perf decision: own commit, stated rationale. New interactive behaviors ship with e2e tests that exercise them for real — a selector that matches nothing passes typecheck, so assert on actual focus/DOM outcomes.
+Checks that do not depend on the browser engine run in fewer projects. Refer to `playwright.config.ts`. The axe tests are in `*.a11y.spec.ts` (the two Chromium projects), and the tests of the build output are in `*.build.spec.ts` (desktop Chromium). Put a new test there if it reads only DOM semantics or built files.
 
-## Category taxonomy has one source
+## Budgets and tests for interactive changes
 
-`src/lib/categories.ts` owns category order, labels, styles, icons, and CSS tokens; `categoryTokens` derives alias→token mappings from the styles themselves, so aliases stay in lockstep automatically. Consume these exports everywhere UI renders categories; register new categories there only.
+`npm run budget` limits the size and the number of elements of each page. It is part of `npm run verify`, and CI runs it also. A higher limit in `scripts/check-budget.mjs` is a performance decision. Put it in its own commit with the measured values and the reason.
 
-Astro client scripts reach the taxonomy through serialized data attributes (see `TipRoulette.astro`) because importing `categories.ts` into a script bundle would pull lucide-react into a non-React page. `src/lib/shell-docs.ts` is type-only plus pure functions and is safe to import client-side.
+Give each new interactive behavior a browser test that uses it. A selector that finds nothing passes the type check. Thus test the focus or the DOM that results. Make sure that the test fails without your change.
+
+## Categories
+
+`src/lib/categories.ts` is the only source for the sequence, labels, styles, icons and CSS tokens of the categories. `categoryTokens` gets the tokens of the aliases from the styles, so the two always agree. Use these exports in all places that show a category, and add a new category only there.
+
+Client scripts of Astro get the categories from data attributes. Refer to `TipRoulette.astro`. An import of `categories.ts` into such a script adds lucide-react to a page without React. `src/lib/shell-docs.ts` contains only types and pure functions, so a client script can import it.
 
 ## Fonts
 
-Fontsource variable-font CSS (`wght.css`) already ships `font-display: swap`; preload fonts through the imports in `Layout.astro`. Skip hand-written `@font-face` duplicates.
+The CSS of Fontsource (`wght.css`) already has `font-display: swap`. Preload fonts through the imports in `Layout.astro`, and do not add `@font-face` rules for the same fonts. The fallback `@font-face` rules in `tokens.css` are not duplicates. They give the system fonts the measured dimensions of the web fonts, so text does not move when the web fonts load. Measure them again if a font changes.
 
 ## Pull requests
 
-The PR body lists every user-facing change the diff ships, so a reviewer can map each body line to commits and back. Features beyond the stated goal get their own bullet or their own PR.
+The PR body lists each change that a user can see. A reviewer must be able to find the commit for each line. Give a feature that is not part of the goal its own line or its own PR.
 
-## Before pushing
+## Before you push
 
-Run `npm run verify` for static checks and `npm run test:e2e` for UI changes.
+Run `npm run verify` for the static checks. For a UI change, run also `npm run test:e2e`.
 
 ## Guide snapshots and documentation
 
-`GUIDE.md` in the [companion Zsh repository](https://github.com/Thundernirmal/zsh) owns guide content. `src/lib/guide-topics.mjs` owns topic order, titles, descriptions, and section assignments. Adding, renaming, removing, or duplicating a source `##` section requires a coordinated map update; unknown or missing sections deliberately fail sync. Keep shell behavior authoritative when adjusting extraction.
+`GUIDE.md` in the [shell repository](https://github.com/Thundernirmal/zsh) contains the text of the Guide. `src/lib/guide-topics.mjs` contains the sequence, titles, descriptions and sections of the topics. If a `##` section of the source is new, changes its name, goes away or occurs two times, change the map also. The sync stops if a section is unknown or missing. When you change the extraction, the behavior of the shell has priority.
 
-The site documents the latest release tag of the shell repository, not a newer commit of `master`. Drafts and prereleases do not count as a release. Regenerate with `npm run sync` from a clean clone of the release tag, and set `ZSH_CONFIG_DIR` to that clone. Do not use or change `~/.config/zsh`: it is the live shell configuration of the owner. Sync stops if the source has no release tag or has changes that are not in a commit. If the shell needs a repair, it needs a new release first. Then sync again. Review generated commands, tips, topic Markdown, heading mappings, search index, and source metadata together; never hand-edit generated files or only advance the source SHA. CI checks out the exact `commit` of `source.json` and verifies its `release` tag, so publish the release before CI fetches it. Only a new release changes the snapshot. A new commit does not change it, also if the commit changes only documents.
+The site documents the latest release tag of the shell repository, not a newer commit of `master`. Drafts and prereleases do not count as a release. Run `npm run sync` from a clean clone of the release tag, and set `ZSH_CONFIG_DIR` to that clone. Do not use or change `~/.config/zsh`: it is the live shell configuration of the owner. Sync stops if the source has no release tag or has changes that are not in a commit. If the shell needs a repair, it needs a new release first. Then sync again.
 
-Agents run snapshot updates through the `shell-sync` skill (`.claude/skills/shell-sync/SKILL.md`, linked for Codex at `.agents/skills/shell-sync`). It covers sync, review, all checks, manual UI review, and small local commits, and it pushes or opens a PR only after the user confirms.
+Examine the commands, tips, topic files, heading map, search index and source metadata together. Do not change a generated file by hand, and do not change only the source SHA. CI checks out the exact `commit` of `source.json` and verifies its `release` tag, so publish the release before CI fetches it. Only a new release changes the snapshot. A new commit does not change it, also if the commit changes only documents.
 
-Old `/docs/#heading` links use the current guide's generated mappings, not a history of renamed anchors. Heading renames or duplicate-heading reordering require explicit compatibility handling if old public links must remain usable. Sync does not validate every link: inspect cross-topic anchors, repository file links, and image targets when changing guide structure or formatting.
+The help text of a command supplies its options and subcommands. `FUNCTION_DOC_HELPERS` in `scripts/extract.mjs` lists the functions that print this text. Add a command to that list when a release gives it such a function. If a command name contains only symbols, `SYMBOL_NAMES` in `scripts/extract-semantics.mjs` makes its URL, for example `dot-dot`. If the URL of a command changes, add a 301 redirect to `public/_redirects`.
 
-Docs use `Layout.astro`, `PageHeader.astro`, the shared theme tokens, and existing Markdown styles. Keep navigation and search keyboard-accessible. The search index loads only for a nonempty query and is cached between topic pages; preserve this behavior and its separate payload budget. Avoid adding a framework or eager search payload without a stated performance rationale and appropriate browser coverage.
+Agents update the snapshot with the `shell-sync` skill (`.claude/skills/shell-sync/SKILL.md`, with a link for Codex at `.agents/skills/shell-sync`). It includes the sync, the review, all checks, the manual UI review and small local commits. It pushes or opens a PR only after the user confirms.
 
-Before pushing a guide or extraction update, run `npm run verify` and `npm run test:e2e`, and manually review affected docs at mobile widths, search results, heading navigation, and code/table overflow. New parser syntax, command categories, availability checks, moved source files, or tip formats also need extraction-output review and appropriate regression coverage.
+Old `/docs/#heading` links use the headings of the current Guide. There is no history of old heading names. If a heading changes its name, or if equal headings change their sequence, the old link stops. Add a rule if the old link must continue to operate. Sync does not check each link. When you change the structure of the Guide, check the links between topics, the links to repository files and the images.
+
+The Guide pages use `Layout.astro`, `PageHeader.astro`, the shared tokens and the Markdown styles. Make sure that the keyboard can operate the navigation and the search. The index loads only for a query, stays in the cache between topics and has its own budget. Do not add a framework or load the index earlier without a performance reason and browser tests.
+
+Before you push a change of the Guide or the extraction, run `npm run verify` and `npm run test:e2e`. Then look at the changed pages on a phone width. Check the search results, the links to headings, and wide code and tables. Also examine the output and add tests for new parser syntax, categories, availability checks, tip formats or moved source files.

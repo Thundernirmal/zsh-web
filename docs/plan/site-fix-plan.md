@@ -100,7 +100,7 @@ These agreements let the packages work at the same time.
 | `source.json` has a new string field `release`, for example `v2026.12.23`. The `commit` field stays. | W0 | W1, W4, W5 |
 | `commandLabel(command)` in `src/lib/shell-docs.ts` gives the name that a user can type. For an action, it gives the real command, for example `cgm check`. For all other types, it gives `command.name`. | W0 | W2, W3, W5 |
 | `tokens.css` has `--motion-fast: 150ms`, `--motion-base: 200ms` and `--motion-enter: 300ms`. All chevrons turn 180 degrees in `--motion-base`. | W0 | W1 to W5 |
-| Focus style: `outline-hidden` with a 3px ring in the full `--ring` color. Do not use `outline-none` or `ring-ring/50`. `outline-hidden` keeps an outline in forced-colors mode. | W0 records it. Each package applies it in its own files. | W1 to W5 |
+| Focus style: `focus-visible:outline-hidden` with a 3px ring in the full `--ring` color. Do not use `outline-none` or `ring-ring/50`. In forced-colors mode, `outline-hidden` draws an outline. | W0 records it. Each package applies it in its own files. | W1 to W5 |
 | Compact control sizes apply only with `(pointer: fine)`. A touch device gets a minimum of 44px at all widths. | W0 records it. Each package applies it in its own files. | W1 to W5 |
 | `HighlightText`, `SyntaxCode`, `CopyButton`, `CommandDetails`, `CategoryBadge` and `PageHeader` keep their current props. New props must be optional. | Owner of the file | All |
 | `src/lib/copy.ts`, `src/lib/command-search.ts`, `src/lib/categories.ts` and `src/lib/guide-topics.mjs` keep their current exports. | Owner of the file | All |
