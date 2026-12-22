@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, commandSlug, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -139,7 +139,7 @@ const FZF_MIN_LABEL = `fzf ${FZF_MIN_VERSION}+`;
 const HELP_CHECK_AVAILABILITY = {
   zoxide: 'Available when zoxide is installed',
   'zoxide-fzf': `Available when zoxide is installed and ${FZF_MIN_LABEL} is ready`,
-  peek: 'Available when bat or cat is installed',
+  peek: 'Available when bat, batcat or sed is installed',
   disk: 'Available when GNU find and du are installed',
   'file-search': 'Available when fd, fdfind, or GNU find is installed',
   'text-search': 'Available when ripgrep or grep is installed',
@@ -160,12 +160,20 @@ const HELP_CHECK_AVAILABILITY = {
   tail: 'Available when tail is installed',
 };
 
+// The function that prints the help text of a command.
 const FUNCTION_DOC_HELPERS = {
   upkg: '_upkg_usage',
   npkg: '_npkg_usage',
   cgm: '_cgm_usage',
   ztheme: '_ztheme_usage',
   zhelp: '_zsh_help_usage',
+  ff: '_ff_usage',
+  ft: '_ft_usage',
+  extract: '_extract_usage',
+  fkill: '_fkill_usage',
+  zdoctor: '_zdoctor_usage',
+  zmachine: '_zmachine_usage',
+  zwork: 'zwork',
 };
 
 function ensureDataDir() {
@@ -199,15 +207,6 @@ function ensureSourceFilesAvailable() {
 
 function serializeJson(data) {
   return `${JSON.stringify(data, null, 2)}\n`;
-}
-
-function slugify(value) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    || 'item';
 }
 
 function hashString(value) {
@@ -330,50 +329,6 @@ function validateGuideCoverage(catalogue) {
   }
 }
 
-function cleanDocItem(text) {
-  const trimmed = text.trim();
-  if (trimmed.startsWith('--')) {
-    return trimmed;
-  }
-
-  return trimmed.replace(/^(?:[-*]\s+|\d+\.\s+)/, '').trim();
-}
-
-function parsePrintedSections(body) {
-  const sections = new Map();
-  let currentSection = null;
-
-  for (const rawLine of body.split('\n')) {
-    const line = rawLine.trim();
-    const match = line.match(/^print\s+(['"])(.*)\1$/);
-
-    if (!match) {
-      continue;
-    }
-
-    const text = match[2];
-
-    if (!text.trim()) {
-      currentSection = null;
-      continue;
-    }
-
-    if (/^[A-Z][A-Za-z /-]+:$/.test(text)) {
-      currentSection = text.slice(0, -1).toLowerCase();
-      if (!sections.has(currentSection)) {
-        sections.set(currentSection, []);
-      }
-      continue;
-    }
-
-    if (currentSection && sections.has(currentSection)) {
-      sections.get(currentSection).push(cleanDocItem(text));
-    }
-  }
-
-  return sections;
-}
-
 function conditionHasCommand(condition, command) {
   return condition.includes(`command -v ${command}`) || condition.includes(`$+commands[${command}]`);
 }
@@ -461,9 +416,8 @@ function describeCondition(condition) {
     return 'Available when fzf is installed in an interactive shell';
   }
 
-  const globalAliasMatch = condition.match(/\$\{\+\s*galiases\[([A-Za-z])\]\s*\}/);
-  if (globalAliasMatch) {
-    return `Available when the ${globalAliasMatch[1]} global alias is defined`;
+  if (/\$\{\+\s*galiases\[[A-Za-z]+\]\s*\}/.test(condition)) {
+    return GLOBAL_ALIAS_AVAILABILITY;
   }
 
   if (condition.includes('alias lt')) {
@@ -558,26 +512,21 @@ function extractFunctionDefinitions(content) {
 function extractFunctionDocumentation(name, definition, docIndex) {
   const helperName = FUNCTION_DOC_HELPERS[name];
   const helper = helperName ? docIndex.get(helperName) : undefined;
-  const helperSections = helper ? parsePrintedSections(helper.body) : new Map();
+  const help = parseHelpText(helper?.body ?? '');
+  if (helperName && help.commands.length + help.options.length === 0) {
+    throw new Error(`${name}: no commands or options found in the help text of ${helperName}`);
+  }
   const inspectedBody = [definition.body, helper?.body].filter(Boolean).join('\n');
   const dependencies = inferFunctionDependencies(inspectedBody);
-  const features = [
-    ...(helperSections.get('commands') ?? []),
-    ...(helperSections.get('options') ?? []),
-  ];
-  const notes = [
-    ...(helperSections.get('flags') ?? []).map((entry) => `Flag: ${entry}`),
-    ...(helperSections.get('supported manager ids') ?? []).map((entry) => `Manager: ${entry}`),
-    ...(helperSections.get('notes') ?? []),
-  ];
+  const notes = [...help.options.map((entry) => `Flag: ${entry}`), ...help.notes];
 
   if (name === 'gitcount') {
     notes.push('Alias gcount points to gitcount for compatibility');
   }
 
   return {
-    examples: maybeList(helperSections.get('examples') ?? []),
-    features: maybeList(features),
+    examples: maybeList(help.examples),
+    features: maybeList(help.commands),
     notes: maybeList(notes),
     requires: maybeList(dependencies.requires),
     optional: maybeList(dependencies.optional),
@@ -592,8 +541,9 @@ function extractFunctionDocumentation(name, definition, docIndex) {
 
 function extractAliases() {
   const aliases = [];
+  const source = readSource(ALIASES_SOURCE);
 
-  for (const rawLine of readSource(ALIASES_SOURCE).split('\n')) {
+  for (const rawLine of source.split('\n')) {
     const line = rawLine.trim();
     const match = line.match(/^alias(?:\s+--)?\s+([^=]+)=(['"])(.*)\2$/);
 
@@ -603,7 +553,7 @@ function extractAliases() {
 
     aliases.push({
       name: match[1].trim(),
-      command: match[3],
+      command: aliasExpansion(match[3], source),
       type: 'alias',
       source: ALIASES_SOURCE,
     });
@@ -791,7 +741,9 @@ function buildCommands(catalogue) {
       type: implementation.type,
       category: help.category,
       source: implementation.source,
-      availability: HELP_CHECK_AVAILABILITY[help.check],
+      availability: implementation.type === 'global_alias'
+        ? globalAliasAvailability(help.check === 'none' ? undefined : help.check)
+        : HELP_CHECK_AVAILABILITY[help.check],
       dependencies: help.dependencies === 'none' ? undefined : help.dependencies,
       examples,
       features: docs.features,
@@ -926,8 +878,7 @@ function main() {
   const contentCommands = [...commands]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((command) => {
-      const base = slugify(command.name);
-      const slug = base === 'item' ? `item-${hashString(command.name).slice(0, 6)}` : base;
+      const slug = commandSlug(command.name);
       let id = `command-${slug}`;
       let suffix = 2;
       while (seenCommandIds.has(id)) {
@@ -955,7 +906,7 @@ function main() {
       };
     });
 
-  const manifest = { ...SOURCE_REVISION, schemaVersion: 10, fzfMinimum: FZF_MIN_VERSION };
+  const manifest = { ...SOURCE_REVISION, schemaVersion: 11, fzfMinimum: FZF_MIN_VERSION };
   const guide = rewriteGuideLinks(readSource(GUIDE_SOURCE), manifest.repository, manifest.commit);
   const guidePages = generateGuideDocs(guide);
   const outputs = [
