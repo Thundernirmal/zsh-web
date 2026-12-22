@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, aliasExpansion, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, aliasExpansion, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 const commandData = (name) => readData('commands').find((command) => command.name === name);
@@ -154,4 +154,68 @@ test('an alias of a private function shows the command that the function runs', 
   assert.equal(aliasExpansion('_zsh_view', source), 'less --quiet');
   assert.equal(aliasExpansion('cd ..', source), 'cd ..');
   assert.throws(() => aliasExpansion('_zsh_other', source), /private function _zsh_other/);
+});
+
+test('help text gives subcommands, options and notes without a lost line', () => {
+  const help = parseHelpText([
+    "  if (( $# == 0 )); then",
+    "    print 'Before the help text'",
+    '  fi',
+    "  print 'Usage: demo [--pick] <name>'",
+    "  print 'Find an item. The search ignores letter case.'",
+    "  print ''",
+    "  print 'Commands:'",
+    "  print '  list         Show the items (default)'",
+    "  print -r -- '  save NAME    Save an item'",
+    '  print',
+    "  print 'Flags:'",
+    "  print '  -k, --keep <dir>  Keep the item'",
+    "  print ''",
+    "  print 'Options:'",
+    "  print '  --pick       Select an item and open it'",
+    "  print -r -- '               in $VISUAL or $EDITOR'",
+    "  print '  --           End the options'",
+    "  print ''",
+    "  print 'demo examines these items:'",
+    "  print '  - The names'",
+    "  print '  - The paths of'",
+    "  print '    all items'",
+    "  print ''",
+    "  print 'Notes:'",
+    "  print '  - It writes no files'",
+    "  print ''",
+    "  print 'The exit status is 1'",
+    "  print 'if there is no match.'",
+    '  return 0',
+    "  print 'After the help text'",
+  ].join('\n'));
+  assert.deepEqual(help, {
+    commands: ['list         Show the items (default)', 'save NAME    Save an item'],
+    options: ['--pick       Select an item and open it in $VISUAL or $EDITOR', '--           End the options', '-k, --keep <dir>  Keep the item'],
+    examples: [],
+    notes: [
+      'It writes no files',
+      'demo examines these items: The names; The paths of all items',
+      'The search ignores letter case.',
+      'The exit status is 1 if there is no match.',
+    ],
+  });
+  assert.deepEqual(parseHelpText("print 'No help text'"), { commands: [], options: [], examples: [], notes: [] });
+});
+
+test('each command with options in its help text lists them one time', () => {
+  const options = (name) => (commandData(name).notes ?? [])
+    .filter((note) => note.startsWith('Flag: '))
+    .map((note) => note.slice(6).split(/\s{2,}/)[0]);
+  assert.deepEqual(options('ff'), ['--hidden', '--no-hidden', '--no-ignore', '--follow', '--no-follow', '--pick', '-h, --help', '--']);
+  assert.deepEqual(options('ft'), ['--hidden', '--no-ignore', '--follow', '-F, --fixed-strings', '-i, --ignore-case', '-w, --word-regexp', '--pick', '-h, --help', '--']);
+  assert.deepEqual(options('extract'), ['-k, --keep, --keep-input', '-C, --destination, --dest <dir>', '-h, --help', '--']);
+  assert.deepEqual(options('fkill'), ['-a, --all', '-h, --help']);
+  assert.deepEqual(options('zdoctor'), ['--network', '--secrets', '-h, --help']);
+  assert.deepEqual(options('zmachine'), ['-h, --help']);
+  assert.deepEqual(options('zhelp'), ['--all', '--plain', '-h, --help']);
+  assert.ok(commandData('ft').notes.some((note) => note.endsWith('open the file at that line in $VISUAL or $EDITOR')));
+  const subcommands = (name) => commandData(name).features.map((feature) => feature.split(/\s{2,}/)[0]);
+  assert.deepEqual(subcommands('zwork'), ['list', '--pick [query ...]', 'go NAME', 'path NAME', 'run NAME COMMAND [ARG...]', 'save NAME', 'check', '-h, --help']);
+  assert.deepEqual(subcommands('zmachine'), ['show', 'snapshot', 'compare FILE']);
 });

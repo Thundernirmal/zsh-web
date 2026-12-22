@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -160,12 +160,20 @@ const HELP_CHECK_AVAILABILITY = {
   tail: 'Available when tail is installed',
 };
 
+// The function that prints the help text of a command.
 const FUNCTION_DOC_HELPERS = {
   upkg: '_upkg_usage',
   npkg: '_npkg_usage',
   cgm: '_cgm_usage',
   ztheme: '_ztheme_usage',
   zhelp: '_zsh_help_usage',
+  ff: '_ff_usage',
+  ft: '_ft_usage',
+  extract: '_extract_usage',
+  fkill: '_fkill_usage',
+  zdoctor: '_zdoctor_usage',
+  zmachine: '_zmachine_usage',
+  zwork: 'zwork',
 };
 
 function ensureDataDir() {
@@ -328,50 +336,6 @@ function validateGuideCoverage(catalogue) {
   if (missing.length > 0) {
     throw new Error(`${GUIDE_SOURCE}: missing command documentation for ${missing.join(', ')}`);
   }
-}
-
-function cleanDocItem(text) {
-  const trimmed = text.trim();
-  if (trimmed.startsWith('--')) {
-    return trimmed;
-  }
-
-  return trimmed.replace(/^(?:[-*]\s+|\d+\.\s+)/, '').trim();
-}
-
-function parsePrintedSections(body) {
-  const sections = new Map();
-  let currentSection = null;
-
-  for (const rawLine of body.split('\n')) {
-    const line = rawLine.trim();
-    const match = line.match(/^print\s+(['"])(.*)\1$/);
-
-    if (!match) {
-      continue;
-    }
-
-    const text = match[2];
-
-    if (!text.trim()) {
-      currentSection = null;
-      continue;
-    }
-
-    if (/^[A-Z][A-Za-z /-]+:$/.test(text)) {
-      currentSection = text.slice(0, -1).toLowerCase();
-      if (!sections.has(currentSection)) {
-        sections.set(currentSection, []);
-      }
-      continue;
-    }
-
-    if (currentSection && sections.has(currentSection)) {
-      sections.get(currentSection).push(cleanDocItem(text));
-    }
-  }
-
-  return sections;
 }
 
 function conditionHasCommand(condition, command) {
@@ -557,26 +521,21 @@ function extractFunctionDefinitions(content) {
 function extractFunctionDocumentation(name, definition, docIndex) {
   const helperName = FUNCTION_DOC_HELPERS[name];
   const helper = helperName ? docIndex.get(helperName) : undefined;
-  const helperSections = helper ? parsePrintedSections(helper.body) : new Map();
+  const help = parseHelpText(helper?.body ?? '');
+  if (helperName && help.commands.length + help.options.length === 0) {
+    throw new Error(`${name}: no commands or options found in the help text of ${helperName}`);
+  }
   const inspectedBody = [definition.body, helper?.body].filter(Boolean).join('\n');
   const dependencies = inferFunctionDependencies(inspectedBody);
-  const features = [
-    ...(helperSections.get('commands') ?? []),
-    ...(helperSections.get('options') ?? []),
-  ];
-  const notes = [
-    ...(helperSections.get('flags') ?? []).map((entry) => `Flag: ${entry}`),
-    ...(helperSections.get('supported manager ids') ?? []).map((entry) => `Manager: ${entry}`),
-    ...(helperSections.get('notes') ?? []),
-  ];
+  const notes = [...help.options.map((entry) => `Flag: ${entry}`), ...help.notes];
 
   if (name === 'gitcount') {
     notes.push('Alias gcount points to gitcount for compatibility');
   }
 
   return {
-    examples: maybeList(helperSections.get('examples') ?? []),
-    features: maybeList(features),
+    examples: maybeList(help.examples),
+    features: maybeList(help.commands),
     notes: maybeList(notes),
     requires: maybeList(dependencies.requires),
     optional: maybeList(dependencies.optional),
@@ -957,7 +916,7 @@ function main() {
       };
     });
 
-  const manifest = { ...SOURCE_REVISION, schemaVersion: 10, fzfMinimum: FZF_MIN_VERSION };
+  const manifest = { ...SOURCE_REVISION, schemaVersion: 11, fzfMinimum: FZF_MIN_VERSION };
   const guide = rewriteGuideLinks(readSource(GUIDE_SOURCE), manifest.repository, manifest.commit);
   const guidePages = generateGuideDocs(guide);
   const outputs = [

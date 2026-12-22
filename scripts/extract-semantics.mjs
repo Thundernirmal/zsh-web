@@ -109,6 +109,63 @@ export function parseShellWords(line) {
   return words;
 }
 
+// Reads the help text of a command: the lines that a usage function prints, from
+// `Usage:` to the first statement that prints nothing. A line that is more
+// indented than the items of its section continues the item before it.
+export function parseHelpText(body) {
+  const sections = new Map();
+  const paragraphs = [];
+  let started = false;
+  let block;
+
+  for (const line of body.split('\n')) {
+    const match = line.match(/^\s*print(?:\s+-r\s+--)?(?:\s+(['"])(.*)\1)?\s*$/);
+    if (!started) {
+      started = Boolean(match?.[2]?.startsWith('Usage:'));
+      continue;
+    }
+    if (!match) break;
+    const text = match[2] ?? '';
+    const indent = text.search(/\S/);
+    if (indent === -1) {
+      block = undefined;
+    } else if (indent === 0 && text.endsWith(':')) {
+      block = { items: [] };
+      sections.set(text.slice(0, -1), block.items);
+    } else if (!block) {
+      // The first paragraph starts with a summary, which the registry also has.
+      const isIntroduction = sections.size === 0 && paragraphs.length === 0;
+      block = { items: paragraphs };
+      paragraphs.push(isIntroduction ? text.replace(/^.+?\.(?:\s+|$)/, '') : text);
+    } else if (block.items === paragraphs || indent > block.indent) {
+      block.items.push(`${block.items.pop() ?? ''} ${text.trim()}`.trim());
+    } else {
+      block.indent = indent;
+      block.items.push(text.trim().replace(/^(?:[-*]|\d+\.)\s+/, ''));
+    }
+  }
+
+  const take = (title) => {
+    const items = sections.get(title) ?? [];
+    sections.delete(title);
+    return items;
+  };
+  return {
+    commands: take('Commands'),
+    options: [...take('Options'), ...take('Flags')],
+    examples: take('Examples'),
+    // A section that has no field of its own becomes one note. In its items, a
+    // wide space separates a term from its explanation.
+    notes: [
+      ...take('Notes'),
+      ...[...sections].map(([title, items]) => `${title}: ${items
+        .map((item, index) => item.replace(/\s{2,}/, ': ') + (index === items.length - 1 || /[.!?]$/.test(item) ? '' : ';'))
+        .join(' ')}`),
+      ...paragraphs.filter(Boolean),
+    ],
+  };
+}
+
 export function validateCommandSemantics(commands, fzfMinimum) {
   for (const command of commands) {
     for (const field of ['availability', 'dependencies']) {
