@@ -11,7 +11,7 @@ test('setup and troubleshooting are reachable from the homepage', async ({ page 
 	await expect(page.getByRole('heading', { name: 'Install the configuration' })).toBeVisible();
 	await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition', /.+/);
 	await page.locator('main').getByRole('link', { name: 'Troubleshooting', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Secret Service is unavailable' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Secret Service does not respond' })).toBeVisible();
 });
 
 test('homepage actions and guide content follow the site motion preference', async ({ page }) => {
