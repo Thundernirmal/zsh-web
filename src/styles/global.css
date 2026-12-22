@@ -46,6 +46,15 @@
     @apply inline-block max-w-full rounded-md border bg-background px-1.5 py-0.5 text-[0.875em] leading-[1.35] text-category-git;
   }
 
+  /* The code and the punctuation after it (code-punctuation-plugin.mjs). The code itself can break. */
+  .code-end {
+    white-space: nowrap;
+
+    code {
+      white-space: normal;
+    }
+  }
+
   /* An inline-block does not get the underline of its link. */
   a > code {
     text-decoration: inherit;
