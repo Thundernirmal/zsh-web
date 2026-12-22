@@ -2,7 +2,43 @@
 
 /* Same theme switch as nirmalkatariya.com: data-theme="latte" | "mocha" on <html>,
    set before first paint by the inline script in Layout.astro. */
-@custom-variant dark (&:where([data-theme="mocha"], [data-theme="mocha"] *));
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="mocha"], [data-theme="mocha"] *) {
+      @slot;
+    }
+  }
+}
+
+/* Arial with the metrics of Instrument Sans, so text does not move when the web font arrives. The
+   widths come from the text of this site, set in the two real fonts: normal text is 2.3% wider than
+   Arial, and condensed display titles (font-stretch: 92%) are 4% narrower. The ascent (0.97em) and
+   the descent (0.25em) of Instrument Sans are divided by size-adjust. */
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 102.3%;
+  ascent-override: 94.8%;
+  descent-override: 24.4%;
+}
+
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  font-stretch: 92%;
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 96%;
+  ascent-override: 101%;
+  descent-override: 26%;
+}
+
+/* All characters of JetBrains Mono, Courier New and Liberation Mono are 0.6em wide. local() takes
+   a font by its exact name. A plain family name can give a different font, from a system alias. */
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("JetBrains Mono"), local("Courier New"), local("Liberation Mono");
+  ascent-override: 102%;
+  descent-override: 30%;
+}
 
 @theme inline {
   --font-heading: var(--font-display);
@@ -27,19 +63,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-terminal-background: var(--terminal-background);
   --color-terminal-toolbar: var(--terminal-toolbar);
   --color-category-navigation: var(--category-navigation);
@@ -70,6 +93,7 @@
 :root[data-theme="latte"] {
   /* Catppuccin Latte */
   color-scheme: light;
+  --theme-name: "Latte";
   --ctp-rosewater: #dc8a78;
   --ctp-flamingo: #dd7878;
   --ctp-pink: #ea76cb;
@@ -127,11 +151,13 @@
   --terminal-toolbar: var(--ctp-crust);
 }
 
-/* Without a stored choice (or without JavaScript) the system preference decides. */
-@media (prefers-color-scheme: dark) {
+/* Without a stored choice (or without JavaScript) the system preference decides. Paper always
+   uses Latte, so Mocha is only for screens. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="latte"]) {
     /* Catppuccin Mocha */
     color-scheme: dark;
+    --theme-name: "Mocha";
     --ctp-rosewater: #f5e0dc;
     --ctp-flamingo: #f2cdcd;
     --ctp-pink: #f5c2e7;
@@ -187,61 +213,64 @@
   }
 }
 
-:root[data-theme="mocha"] {
-  /* Catppuccin Mocha */
-  color-scheme: dark;
-  --ctp-rosewater: #f5e0dc;
-  --ctp-flamingo: #f2cdcd;
-  --ctp-pink: #f5c2e7;
-  --ctp-mauve: #cba6f7;
-  --ctp-red: #f38ba8;
-  --ctp-maroon: #eba0ac;
-  --ctp-peach: #fab387;
-  --ctp-yellow: #f9e2af;
-  --ctp-green: #a6e3a1;
-  --ctp-teal: #94e2d5;
-  --ctp-sky: #89dceb;
-  --ctp-sapphire: #74c7ec;
-  --ctp-blue: #89b4fa;
-  --ctp-lavender: #b4befe;
-  --ctp-text: #cdd6f4;
-  --ctp-subtext1: #bac2de;
-  --ctp-subtext0: #a6adc8;
-  --ctp-overlay2: #9399b2;
-  --ctp-overlay1: #7f849c;
-  --ctp-overlay0: #6c7086;
-  --ctp-surface2: #585b70;
-  --ctp-surface1: #45475a;
-  --ctp-surface0: #313244;
-  --ctp-base: #1e1e2e;
-  --ctp-mantle: #181825;
-  --ctp-crust: #11111b;
+@media screen {
+  :root[data-theme="mocha"] {
+    /* Catppuccin Mocha */
+    color-scheme: dark;
+    --theme-name: "Mocha";
+    --ctp-rosewater: #f5e0dc;
+    --ctp-flamingo: #f2cdcd;
+    --ctp-pink: #f5c2e7;
+    --ctp-mauve: #cba6f7;
+    --ctp-red: #f38ba8;
+    --ctp-maroon: #eba0ac;
+    --ctp-peach: #fab387;
+    --ctp-yellow: #f9e2af;
+    --ctp-green: #a6e3a1;
+    --ctp-teal: #94e2d5;
+    --ctp-sky: #89dceb;
+    --ctp-sapphire: #74c7ec;
+    --ctp-blue: #89b4fa;
+    --ctp-lavender: #b4befe;
+    --ctp-text: #cdd6f4;
+    --ctp-subtext1: #bac2de;
+    --ctp-subtext0: #a6adc8;
+    --ctp-overlay2: #9399b2;
+    --ctp-overlay1: #7f849c;
+    --ctp-overlay0: #6c7086;
+    --ctp-surface2: #585b70;
+    --ctp-surface1: #45475a;
+    --ctp-surface0: #313244;
+    --ctp-base: #1e1e2e;
+    --ctp-mantle: #181825;
+    --ctp-crust: #11111b;
 
-  /* Mocha accents are light enough to read as text on every surface as-is. */
-  --tone-rosewater: var(--ctp-rosewater);
-  --tone-flamingo: var(--ctp-flamingo);
-  --tone-pink: var(--ctp-pink);
-  --tone-mauve: var(--ctp-mauve);
-  --tone-red: var(--ctp-red);
-  --tone-maroon: var(--ctp-maroon);
-  --tone-peach: var(--ctp-peach);
-  --tone-yellow: var(--ctp-yellow);
-  --tone-green: var(--ctp-green);
-  --tone-teal: var(--ctp-teal);
-  --tone-sky: var(--ctp-sky);
-  --tone-sapphire: var(--ctp-sapphire);
-  --tone-blue: var(--ctp-blue);
-  --tone-lavender: var(--ctp-lavender);
+    /* Mocha accents are light enough to read as text on every surface as-is. */
+    --tone-rosewater: var(--ctp-rosewater);
+    --tone-flamingo: var(--ctp-flamingo);
+    --tone-pink: var(--ctp-pink);
+    --tone-mauve: var(--ctp-mauve);
+    --tone-red: var(--ctp-red);
+    --tone-maroon: var(--ctp-maroon);
+    --tone-peach: var(--ctp-peach);
+    --tone-yellow: var(--ctp-yellow);
+    --tone-green: var(--ctp-green);
+    --tone-teal: var(--ctp-teal);
+    --tone-sky: var(--ctp-sky);
+    --tone-sapphire: var(--ctp-sapphire);
+    --tone-blue: var(--ctp-blue);
+    --tone-lavender: var(--ctp-lavender);
 
-  --ink: var(--ctp-text);
-  --ink-muted: var(--ctp-subtext0);
-  --on-accent: var(--ctp-crust);
-  --surface-muted: var(--ctp-surface0);
-  --surface-accent: var(--ctp-surface1);
-  --rule: var(--ctp-surface0);
-  --rule-strong: var(--ctp-surface1);
-  --terminal-background: color-mix(in srgb, var(--ctp-crust) 78%, var(--ctp-mantle));
-  --terminal-toolbar: var(--ctp-mantle);
+    --ink: var(--ctp-text);
+    --ink-muted: var(--ctp-subtext0);
+    --on-accent: var(--ctp-crust);
+    --surface-muted: var(--ctp-surface0);
+    --surface-accent: var(--ctp-surface1);
+    --rule: var(--ctp-surface0);
+    --rule-strong: var(--ctp-surface1);
+    --terminal-background: color-mix(in srgb, var(--ctp-crust) 78%, var(--ctp-mantle));
+    --terminal-toolbar: var(--ctp-mantle);
+  }
 }
 
 :root {
@@ -259,9 +288,9 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Same families as nirmalkatariya.com: one sans for display and body, plus the mono. */
-  --font-display: "Instrument Sans Variable", "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Instrument Sans Variable", "Instrument Sans", "Instrument Sans Fallback", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-body: var(--font-display);
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, monospace;
 
   /* shadcn semantic tokens, shared by both themes */
   --background: var(--ctp-base);
@@ -283,21 +312,8 @@
   --border: var(--rule);
   --input: var(--rule-strong);
   --ring: var(--tone-mauve);
-  --chart-1: var(--tone-blue);
-  --chart-2: var(--tone-peach);
-  --chart-3: var(--tone-green);
-  --chart-4: var(--tone-pink);
-  --chart-5: var(--tone-mauve);
   /* nirmalkatariya.com is built from square edges and hairline rules. */
   --radius: 0rem;
-  --sidebar: var(--ctp-mantle);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--tone-mauve);
-  --sidebar-primary-foreground: var(--on-accent);
-  --sidebar-accent: var(--surface-muted);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--rule);
-  --sidebar-ring: var(--tone-mauve);
 
   /* Named domain accents */
   --category-navigation: var(--tone-blue);

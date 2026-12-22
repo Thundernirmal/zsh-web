@@ -46,7 +46,7 @@ test('the header toggle switches, persists, and carries the theme across navigat
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 	await expect(html).not.toHaveClass(/theme-switching/);
 	expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('mocha');
-	await page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true }).click();
+	await page.locator('[data-site-header]').getByRole('link', { name: 'Guide', exact: true }).click();
 	await expectRoute(page, '/docs/');
 	await expect(html).toHaveAttribute('data-theme', 'mocha');
 	const swappedToggle = page.locator('[data-site-header]').getByRole('button', { name: 'Dark theme', exact: true });
@@ -97,4 +97,18 @@ test('without a stored theme, a live system scheme change switches the theme', a
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'latte');
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'mocha');
+});
+
+test('a theme choice goes to a second open tab without a reload', async ({ page, context }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const second = await context.newPage();
+	await second.emulateMedia({ colorScheme: 'light' });
+	await second.goto('/get-started/');
+	await expect(second.locator('html')).toHaveAttribute('data-theme', 'latte');
+	await page.bringToFront();
+	await page.locator('[data-theme-toggle]').click();
+	await expect(second.locator('html')).toHaveAttribute('data-theme', 'mocha');
+	await expect(second.locator('[data-theme-toggle]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(second.locator('html')).not.toHaveClass(/theme-switching/);
 });

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import printStyles from '../styles/print.css?url';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { ClientRouter } from 'astro:transitions';
@@ -11,10 +12,11 @@ interface Props {
 	description?: string;
 }
 
-const defaultDescription = "A living guide to aliases, functions, tips, and workflows from Nirmal Katariya's shell environment.";
+const defaultDescription = "A reference for the aliases, functions and tips of Nirmal Katariya's Zsh configuration for GNU/Linux.";
 const { title, description = defaultDescription } = Astro.props;
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/';
+const isNotFound = currentPath.startsWith('/404');
 const pageTitle = isHome ? "Nirmal's Shell" : `${title} | Nirmal's Shell`;
 const canonicalUrl = new URL(currentPath, Astro.site ?? Astro.url);
 const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
@@ -45,15 +47,17 @@ const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />
-		<meta property="og:url" content={canonicalUrl} />
+		{!isNotFound && <meta property="og:url" content={canonicalUrl} />}
 		<meta property="og:site_name" content="Nirmal's Shell" />
 		<meta property="og:image" content={ogImageUrl} />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="Nirmal's Shell — terminal guide to aliases and functions" />
+		<meta property="og:image:alt" content="Nirmal's Shell. A Zsh configuration for GNU/Linux." />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImageUrl} />
-		<link rel="canonical" href={canonicalUrl} />
+		{/* The host sends the 404 page for each unknown URL, so it has no URL of its own. */}
+		{isNotFound ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalUrl} />}
+		<link rel="stylesheet" href={printStyles} media="print" />
 		<title>{pageTitle}</title>
 		<ClientRouter />
 	</head>
@@ -64,8 +68,6 @@ const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
 			<main
 				id="main-content"
 				tabindex="-1"
-				transition:name="page-content"
-				transition:animate="fade"
 				class="content-shell grid grid-cols-[minmax(0,1fr)] flex-1 content-start gap-5 py-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-7 sm:py-10"
 			>
 				<slot />

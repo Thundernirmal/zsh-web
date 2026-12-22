@@ -1,0 +1,85 @@
+/* Print only: Layout.astro loads this file with media="print". Paper always shows Latte, because
+   tokens.css applies Mocha only to screens. */
+@page {
+  margin: 14mm;
+}
+
+/* The change to print can start an entrance again, and the paper then shows its first frames. */
+* {
+  animation: none !important;
+}
+
+/* Navigation, search and controls have no use on paper. A command row is a button too, but its text
+   is content. */
+.skip-link,
+.site-header,
+.footer-top,
+footer > div > :first-child,
+footer span:has(> .footer-theme-name),
+main :is(form, [data-slot="input-group"], .command-reference-link, .home-actions),
+main button:not([data-slot="accordion-trigger"]),
+main button svg,
+main .invisible,
+main :is(.docs-breadcrumb, .docs-sidebar, .docs-search, .docs-pagination, .heading-anchor) {
+  display: none !important;
+}
+
+/* Browsers cut or overlap grid rows at a page break, so the text goes in blocks. */
+#top,
+main.content-shell,
+main :is(.grid:not([class*="hidden"]), .docs-grid, .docs-reading, .markdown-doc, .command-page, .command-page-aside),
+main .steps > section,
+main .steps > section > div {
+  display: block;
+}
+
+main.content-shell > * + *,
+main :is(.grid, .docs-reading, .markdown-doc, .steps > section, .steps > section > div) > * + * {
+  margin-top: 0.75rem;
+}
+
+main :is(.markdown-doc > :is(h2, .heading-group), .command-page-aside, .command-page-aside > * + *) {
+  margin-top: 1.5rem;
+}
+
+main :is(.markdown-doc, .steps > section > div, .reading-width) {
+  max-width: none;
+}
+
+main :is(h1, h2, h3, h4):not([data-command] *) {
+  break-after: avoid;
+}
+
+main :is(tr, li, dt, pre, figure, div:has(> pre), [data-shell-snippet], [data-command], [data-slot="item"], .docs-topic-card) {
+  break-inside: avoid;
+}
+
+/* The closed lists of the home page are content, and its green section keeps its ground and light text. */
+main details::details-content {
+  block-size: auto;
+  content-visibility: visible;
+}
+
+main .home-install {
+  print-color-adjust: exact;
+}
+
+/* Nothing can scroll on paper, so wide tables and code go to the next line. */
+main :is(pre, code) {
+  overflow: visible;
+  overflow-wrap: break-word;
+  white-space: pre-wrap !important;
+}
+
+main .markdown-doc table {
+  display: table;
+  overflow: visible;
+}
+
+main .markdown-doc pre:not([data-copy-ready]) {
+  border-top-width: 1px;
+}
+
+main [data-slot="table-container"] {
+  overflow: visible;
+}

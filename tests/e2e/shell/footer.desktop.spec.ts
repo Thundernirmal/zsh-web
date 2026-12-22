@@ -15,7 +15,7 @@ test('footer keeps the shared "$ Back to top" convention', async ({ page }) => {
 		});
 		expect(style, colorScheme).toEqual({ font: expect.stringContaining('JetBrains Mono'), size: '14px', prompt: '$', promptGreen: true, arrow: [14, 14] });
 		// The external source link trails the same 14px ArrowUpRight as the header's GitHub link.
-		const source = page.getByRole('contentinfo').getByRole('link', { name: 'Source Config (opens in a new tab)', exact: true });
+		const source = page.getByRole('contentinfo').getByRole('link', { name: 'Shell repository (opens in a new tab)', exact: true });
 		expect(await source.locator('svg').evaluate((svg) => svg.getBoundingClientRect().width)).toBe(14);
 	}
 });

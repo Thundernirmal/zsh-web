@@ -23,8 +23,16 @@ test('the footer wraps its links on phones without stray separator dots', async 
 		});
 		expect(rows.join('\n'), `${width}px`).not.toContain('·');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-		for (const name of ['Source Config (opens in a new tab)', 'Get Started', 'Docs', 'Troubleshooting']) {
+		for (const name of ['Shell repository (opens in a new tab)', 'Get started', 'Guide', 'Troubleshooting']) {
 			await expect(footer.getByRole('link', { name, exact: true })).toBeVisible();
 		}
+	}
+});
+
+test('footer links keep a 44px touch target on a tablet', async ({ page }) => {
+	await page.setViewportSize({ width: 820, height: 1180 });
+	await page.goto('/troubleshooting/');
+	for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {
+		expect((await link.boundingBox())!.height, await link.textContent() ?? '').toBeGreaterThanOrEqual(44);
 	}
 });
