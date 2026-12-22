@@ -63,6 +63,8 @@ test('the chevron turns, the panel fades, and reduced motion stops both', async 
 		await waitForSearchIsland(page);
 		await trigger(page, 'fbr').click();
 		await expect(page.locator('[data-command="fbr"] [data-slot="accordion-content"]')).toBeAttached();
+		// Before the URL has the row, the next visit is a reload of the same address, which keeps the row open.
+		await expect(page).toHaveURL(/command=/);
 		return page.locator('[data-command="fbr"]').evaluate((row) => {
 			const icon = getComputedStyle(row.querySelector('[data-slot="accordion-trigger-icon"]')!);
 			const panel = getComputedStyle(row.querySelector('[data-slot="accordion-content"] > div')!);

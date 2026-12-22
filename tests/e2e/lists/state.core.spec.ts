@@ -135,6 +135,38 @@ async function waitForReady(page: Page) {
 	await page.waitForTimeout(400);
 }
 
+test('Back before the search of the next page is ready keeps the position', async ({ page }) => {
+	await page.goto('/commands/?command=function%3Aupkg');
+	await expect(trigger(page, 'upkg')).toBeFocused();
+	await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => Math.round((history.state as { scrollY: number }).scrollY))).toBe(400);
+
+	const releaseIsland = await holdIsland(page);
+	await headerLink(page, '/tips/').evaluate((element) => element.focus({ preventScroll: true }));
+	await page.keyboard.press('Enter');
+	await expect(page.locator('#tips-search')).toBeVisible();
+	let releasePage = () => {};
+	const released = new Promise<void>((resolve) => { releasePage = resolve; });
+	await page.route('**/commands/?command=*', async (route) => {
+		await released;
+		await route.continue();
+	});
+	await page.goBack();
+	// The router writes a late scroll of the tips into the entry of the commands.
+	await page.evaluate(() => window.scrollTo({ top: 50, behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => (history.state as { scrollY: number }).scrollY)).toBe(50);
+	// The search of the tips starts while the address is already the address of the commands.
+	releaseIsland();
+	await expect(page.locator('#tips-search')).toBeAttached();
+	await expect(page.locator('[data-search-page] astro-island[ssr]')).toHaveCount(0);
+	releasePage();
+
+	await expect(opened(page)).toBeVisible();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 400)).toBeLessThanOrEqual(24);
+	await expect(page).toHaveURL(/command=function%3Aupkg$/);
+});
+
 test('Back keeps the number of tips and the position', async ({ page }) => {
 	await page.goto('/tips/');
 	await waitForSearchIsland(page);

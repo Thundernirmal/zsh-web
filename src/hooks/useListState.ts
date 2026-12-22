@@ -110,11 +110,15 @@ export function useListState<T extends ListValues>(
     // If a smooth scroll of the router is in progress, Chromium adds its last step to the new
     // position. The second call removes that step.
     requestAnimationFrame(move);
+    // The entry can have the position of the page before it had all its rows. A reload would use it.
+    try { window.history.replaceState({ ...window.history.state, scrollX, scrollY }, ''); } catch { /* The router writes it later. */ }
   }, [state]);
 
   useLayoutEffect(() => {
     const page = searchRef.current?.closest<HTMLElement>('[data-search-page]');
     const path = window.location.pathname;
+    // The user left before this code ran. The address and its position are for the page that opens.
+    if (page?.dataset.path && page.dataset.path !== path) return;
     const apply = (values: T, isNew = false) => {
       current.current = clean(values);
       setView({ state: current.current, arrival: isNew ? current.current : undefined });
