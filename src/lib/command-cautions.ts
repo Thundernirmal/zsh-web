@@ -13,8 +13,8 @@ const cautions: Readonly<Record<string, string>> = {
   gpr: 'Gets the remote commits and puts your local commits on top of them. This can give your local commits new IDs. If there is a conflict, `git rebase --abort` restores your branch.',
   gun: 'Removes the last commit from the current branch. Its changes stay staged, and your files do not change. If the commit is already on a remote, use `git revert HEAD` and not `gun`.',
   mkcd: 'Makes the directory and all missing parent directories. Then it changes the current directory of this shell.',
-  npkg: '`add` and `find` install packages, `remove` removes them, and `upgrade` replaces them. With no names, `upgrade` upgrades all packages. The other subcommands do not change the profile. `nix profile rollback` restores the previous profile.',
-  'npkg-remove': 'Removes the packages from the Nix profile without a confirmation. With no names, it opens a picker first. `nix profile rollback` restores the previous profile.',
+  npkg: '`add` and `find` install packages, `remove` removes them, and `upgrade` replaces them. With no names, `upgrade` upgrades all packages. The other subcommands do not change the profile. `nix --extra-experimental-features nix-command profile rollback` restores the previous profile.',
+  'npkg-remove': 'Removes the packages from the Nix profile without a confirmation. With no names, it opens a picker first. `nix --extra-experimental-features nix-command profile rollback` restores the previous profile.',
   upkg: '`upgrade` installs updates. `clean` removes unused packages and caches. The other subcommands do not change packages. Add `--dry-run` to see the changes first.',
   zwork: '`save` adds the current directory to `workspaces.local.conf`. `run` runs your command in the workspace, so that command can change files. `go` and `--pick` change the current directory. The other subcommands change nothing.',
   // Commands that change only this shell session.
