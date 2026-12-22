@@ -74,7 +74,7 @@
     padding-block-start: env(safe-area-inset-top);
   }
 
-  .site-header:has([data-navigation-status]:not(:empty))::after {
+  .site-header:has([data-line]:not(:empty))::after {
     content: "";
     position: absolute;
     inset: auto 0 -1px;
@@ -85,7 +85,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .site-header:has([data-navigation-status]:not(:empty))::after {
+    .site-header:has([data-line]:not(:empty))::after {
       animation: navigation-progress 8s ease-out forwards;
     }
   }
