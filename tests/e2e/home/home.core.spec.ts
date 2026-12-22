@@ -76,6 +76,8 @@ test('homepage introduction reads as one spaced sentence', async ({ page }) => {
 });
 
 test('the committed shell guide is reachable from the homepage', async ({ page }) => {
+	// The entrance animation makes Playwright scroll again, and smooth scrolling then moves the link during the click.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	const docsAction = page.locator('main').getByRole('link', { name: 'Read Docs', exact: true });
 	await expect(docsAction).toHaveAttribute('href', '/docs/');
@@ -129,6 +131,8 @@ test('the full-width Install ground reaches both edges without an oversized surf
 });
 
 test('category names on the homepage are underlined links to their filtered list', async ({ page }) => {
+	// The entrance animation makes Playwright scroll again, and smooth scrolling then moves the link during the click.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	const category = page.locator('[data-command-index] dt').getByRole('link', { name: 'Git', exact: true });
 	expect(await category.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');

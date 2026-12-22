@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { expectRoute, headerLink } from '../helpers';
 
 test('setup and troubleshooting are reachable from the homepage', async ({ page }) => {
+	// The entrance animation makes Playwright scroll again, and smooth scrolling then moves the link during the click.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	await page.evaluate(() => document.fonts.ready);
 	await page.locator('main').getByRole('link', { name: 'Get Started', exact: true }).click();
