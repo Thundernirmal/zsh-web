@@ -1,7 +1,7 @@
 // One navigation/section map shared by extraction and the custom documentation.
 export const guideOverview = {
   slug: 'index', title: 'Guide', navigationTitle: 'Overview',
-  description: 'How to install and use the configuration, and how its commands operate.',
+  description: 'How to install the configuration and use its commands.',
 };
 
 export function guideUrl(slug) {
