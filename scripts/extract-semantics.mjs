@@ -1,3 +1,11 @@
+// The global aliases exist only with this setting: 70-globals.zsh tests it when
+// init.zsh loads. The tool check of the registry is a second condition.
+export const GLOBAL_ALIAS_AVAILABILITY = 'Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.';
+
+export function globalAliasAvailability(tool) {
+  return tool ? `${GLOBAL_ALIAS_AVAILABILITY} The tool ${tool} must also be installed.` : GLOBAL_ALIAS_AVAILABILITY;
+}
+
 export function describeCommandCondition(condition) {
   const expression = condition.trim()
     .replace(/^if\s+\(\(\s*/, '')
@@ -10,6 +18,17 @@ export function describeCommandCondition(condition) {
     : names.length === 2 ? names.join(any ? ' or ' : ' and ')
       : `${names.slice(0, -1).join(', ')}, ${any ? 'or' : 'and'} ${names.at(-1)}`;
   return `Available when ${joined} ${any || names.length === 1 ? 'is' : 'are'} installed`;
+}
+
+// The site shows public commands. If an alias runs a private function, give the
+// tool and the options that the function runs in the usual case.
+export function aliasExpansion(command, source) {
+  if (!/^_\w+$/.test(command)) return command;
+  const start = source.indexOf(`${command}() {`);
+  const call = start === -1 ? null : source.slice(start).match(/^\s*command "\$(\w+)" (.+) "\$@"$/m);
+  const tool = call && source.match(new RegExp(String.raw`^\s*typeset -g ${call[1]}=([\w-]+)$`, 'm'))?.[1];
+  if (!tool) throw new Error(`Could not read the command that the private function ${command} runs`);
+  return `${tool} ${call[2]}`;
 }
 
 export function parseShellWords(line) {
@@ -88,6 +107,63 @@ export function parseShellWords(line) {
 
   pushCurrent();
   return words;
+}
+
+// Reads the help text of a command: the lines that a usage function prints, from
+// `Usage:` to the first statement that prints nothing. A line that is more
+// indented than the items of its section continues the item before it.
+export function parseHelpText(body) {
+  const sections = new Map();
+  const paragraphs = [];
+  let started = false;
+  let block;
+
+  for (const line of body.split('\n')) {
+    const match = line.match(/^\s*print(?:\s+-r\s+--)?(?:\s+(['"])(.*)\1)?\s*$/);
+    if (!started) {
+      started = Boolean(match?.[2]?.startsWith('Usage:'));
+      continue;
+    }
+    if (!match) break;
+    const text = match[2] ?? '';
+    const indent = text.search(/\S/);
+    if (indent === -1) {
+      block = undefined;
+    } else if (indent === 0 && text.endsWith(':')) {
+      block = { items: [] };
+      sections.set(text.slice(0, -1), block.items);
+    } else if (!block) {
+      // The first paragraph starts with a summary, which the registry also has.
+      const isIntroduction = sections.size === 0 && paragraphs.length === 0;
+      block = { items: paragraphs };
+      paragraphs.push(isIntroduction ? text.replace(/^.+?\.(?:\s+|$)/, '') : text);
+    } else if (block.items === paragraphs || indent > block.indent) {
+      block.items.push(`${block.items.pop() ?? ''} ${text.trim()}`.trim());
+    } else {
+      block.indent = indent;
+      block.items.push(text.trim().replace(/^(?:[-*]|\d+\.)\s+/, ''));
+    }
+  }
+
+  const take = (title) => {
+    const items = sections.get(title) ?? [];
+    sections.delete(title);
+    return items;
+  };
+  return {
+    commands: take('Commands'),
+    options: [...take('Options'), ...take('Flags')],
+    examples: take('Examples'),
+    // A section that has no field of its own becomes one note. In its items, a
+    // wide space separates a term from its explanation.
+    notes: [
+      ...take('Notes'),
+      ...[...sections].map(([title, items]) => `${title}: ${items
+        .map((item, index) => item.replace(/\s{2,}/, ': ') + (index === items.length - 1 || /[.!?]$/.test(item) ? '' : ';'))
+        .join(' ')}`),
+      ...paragraphs.filter(Boolean),
+    ],
+  };
 }
 
 export function validateCommandSemantics(commands, fzfMinimum) {
@@ -192,6 +268,17 @@ function guardBranch(body, guardIndex) {
 // `git` or `gitcount` as a command word in tip text. A `.git` directory path
 // mentions the word without being a git command.
 export const GIT_COMMAND_WORD = String.raw`(?<!\.)\bgit(?:count)?\b`;
+
+const SYMBOL_NAMES = { '.': 'dot', '-': 'dash' };
+
+// The part of a page URL that names the command. A name without letters or
+// digits, such as `..`, uses the names of its symbols.
+export function commandSlug(name) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    || [...name].map((symbol) => SYMBOL_NAMES[symbol]).join('-');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`The command ${name} has no slug. Add its symbols to SYMBOL_NAMES`);
+  return slug;
+}
 
 // The first matching rule wins; text no rule recognizes is a general utility tip.
 const TIP_CATEGORY_RULES = [
