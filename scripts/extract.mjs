@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, commandSlug, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -207,15 +207,6 @@ function ensureSourceFilesAvailable() {
 
 function serializeJson(data) {
   return `${JSON.stringify(data, null, 2)}\n`;
-}
-
-function slugify(value) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    || 'item';
 }
 
 function hashString(value) {
@@ -887,8 +878,7 @@ function main() {
   const contentCommands = [...commands]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((command) => {
-      const base = slugify(command.name);
-      const slug = base === 'item' ? `item-${hashString(command.name).slice(0, 6)}` : base;
+      const slug = commandSlug(command.name);
       let id = `command-${slug}`;
       let suffix = 2;
       while (seenCommandIds.has(id)) {

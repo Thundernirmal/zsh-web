@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, aliasExpansion, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, aliasExpansion, commandSlug, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 const commandData = (name) => readData('commands').find((command) => command.name === name);
@@ -218,4 +218,14 @@ test('each command with options in its help text lists them one time', () => {
   const subcommands = (name) => commandData(name).features.map((feature) => feature.split(/\s{2,}/)[0]);
   assert.deepEqual(subcommands('zwork'), ['list', '--pick [query ...]', 'go NAME', 'path NAME', 'run NAME COMMAND [ARG...]', 'save NAME', 'check', '-h, --help']);
   assert.deepEqual(subcommands('zmachine'), ['show', 'snapshot', 'compare FILE']);
+});
+
+test('each command has a readable slug', () => {
+  assert.equal(commandSlug('cgm-check'), 'cgm-check');
+  assert.equal(commandSlug('G'), 'g');
+  assert.throws(() => commandSlug('@'), /no slug/);
+  const commands = readData('commands');
+  const slugs = Object.fromEntries(commands.map((command) => [command.name, command.id.replace(/^command-/, '')]));
+  assert.deepEqual([slugs['..'], slugs['...'], slugs['....'], slugs['-']], ['dot-dot', 'dot-dot-dot', 'dot-dot-dot-dot', 'dash']);
+  assert.equal(new Set(Object.values(slugs)).size, commands.length);
 });

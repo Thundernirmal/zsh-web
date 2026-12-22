@@ -269,6 +269,17 @@ function guardBranch(body, guardIndex) {
 // mentions the word without being a git command.
 export const GIT_COMMAND_WORD = String.raw`(?<!\.)\bgit(?:count)?\b`;
 
+const SYMBOL_NAMES = { '.': 'dot', '-': 'dash' };
+
+// The part of a page URL that names the command. A name without letters or
+// digits, such as `..`, uses the names of its symbols.
+export function commandSlug(name) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    || [...name].map((symbol) => SYMBOL_NAMES[symbol]).join('-');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`The command ${name} has no slug. Add its symbols to SYMBOL_NAMES`);
+  return slug;
+}
+
 // The first matching rule wins; text no rule recognizes is a general utility tip.
 const TIP_CATEGORY_RULES = [
   { category: 'security', pattern: /\bcgm\b|credential|secret service/ },

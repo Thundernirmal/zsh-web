@@ -1,6 +1,6 @@
 [
   {
-    "id": "command-item-280c94",
+    "id": "command-dash",
     "name": "-",
     "command": "cd -",
     "usage": "-",
@@ -15,7 +15,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-a3d4a7",
+    "id": "command-dot-dot",
     "name": "..",
     "command": "cd ..",
     "usage": "..",
@@ -30,7 +30,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-0ac31c",
+    "id": "command-dot-dot-dot",
     "name": "...",
     "command": "cd ../..",
     "usage": "...",
@@ -45,7 +45,7 @@
     "mutation": "session"
   },
   {
-    "id": "command-item-28256a",
+    "id": "command-dot-dot-dot-dot",
     "name": "....",
     "command": "cd ../../..",
     "usage": "....",
