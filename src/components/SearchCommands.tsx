@@ -38,8 +38,10 @@ import { categoryLabels, categoryOrder, type Category } from '@/lib/categories';
 import {
   commandId,
   matchingDetailSections,
-  matchesQuery,
+  matchesTerms,
+  matchRank,
   searchableText,
+  searchTerms,
   suggestQuery,
 } from '@/lib/command-search';
 import { commandHref, formatLabel, type ShellCommand } from '@/lib/shell-docs';
@@ -72,10 +74,10 @@ function RemovableFilter({
       variant="secondary"
       onClick={onRemove}
       aria-label={removeLabel}
-      className="h-11 cursor-pointer gap-1 px-3 hover:bg-destructive/20 sm:h-5 sm:px-2"
+      className="h-auto min-h-11 max-w-full shrink cursor-pointer gap-1 px-3 text-left wrap-anywhere whitespace-normal hover:bg-destructive/20 sm:min-h-5 sm:px-2"
     >
-      {children}
-      <XIcon className="size-3" aria-hidden="true" />
+      <span className="min-w-0">{children}</span>
+      <XIcon className="size-3 shrink-0" aria-hidden="true" />
     </Badge>
   );
 }
@@ -96,6 +98,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     () => new Map(commands.map((c) => [commandId(c), searchableText(c)])),
     [commands],
   );
+  const texts = useMemo(() => [...corpus.values()], [corpus]);
 
   const clean = useCallback((next: State, previous?: State): State => {
     if (!validFilters.has(next.type)) next = { ...next, type: 'all' };
@@ -104,13 +107,13 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     if (!open) return { ...next, command: '' };
     const type = next.type === 'all' || next.type === open.type;
     const cat = next.cat === 'all' || next.cat === open.category;
-    const q = matchesQuery(corpus.get(next.command) ?? '', next.q);
+    const q = matchesTerms(corpus.get(next.command) ?? '', searchTerms(next.q, texts));
     if (type && cat && q) return next;
     // The user set a filter that hides the open row, so the row closes. In a link, the row has
     // priority, and the filters that hide it are removed.
     if (previous) return { ...next, command: '' };
     return { ...next, type: type ? next.type : 'all', cat: cat ? next.cat : 'all', q: q ? next.q : '' };
-  }, [availableCategories, commands, corpus]);
+  }, [availableCategories, commands, corpus, texts]);
   const { state: { q: query, type: filter, cat: category, command: openId }, update, arrival } = useListState(initialState, clean, searchRef);
   const expanded = useMemo(() => (openId ? [openId] : []), [openId]);
 
@@ -142,15 +145,23 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
+  const terms = useMemo(() => searchTerms(normalizedQuery, texts), [normalizedQuery, texts]);
+  // All commands that match the text. The counts and the results filter this same list.
+  const matches = useMemo(
+    () => commands.filter((command) => matchesTerms(corpus.get(commandId(command)) ?? '', terms)),
+    [commands, corpus, terms],
+  );
+
   const filteredCommands = useMemo(() => {
-    return commands.filter((command) => {
-      if (filter !== 'all' && command.type !== filter) return false;
-      if (category !== 'all' && command.category !== category) return false;
-      if (normalizedQuery.length === 0) return true;
-      const text = corpus.get(commandId(command)) ?? '';
-      return matchesQuery(text, normalizedQuery);
-    }).sort((a, b) => Number(b.name.toLowerCase() === normalizedQuery) - Number(a.name.toLowerCase() === normalizedQuery));
-  }, [category, commands, corpus, filter, normalizedQuery]);
+    const visible = matches.filter((command) => (
+      (filter === 'all' || command.type === filter) && (category === 'all' || command.category === category)
+    ));
+    if (!normalizedQuery) return visible;
+    return visible
+      .map((command) => ({ command, rank: matchRank(command, terms) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ command }) => command);
+  }, [category, filter, matches, normalizedQuery, terms]);
 
   // Only computed for an empty result: offer a typo-corrected query that
   // matches under the current type and category filters.
@@ -163,37 +174,24 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
   }, [category, commands, corpus, filter, filteredCommands.length, normalizedQuery]);
 
   const counts = useMemo(() => {
-    const acc = { all: 0, alias: 0, global_alias: 0, function: 0, action: 0 } as Record<Filter, number> & {
-      all: number;
-    };
-    for (const command of commands) {
+    const acc: Record<Filter, number> = { all: 0, alias: 0, global_alias: 0, function: 0, action: 0 };
+    for (const command of matches) {
       if (category !== 'all' && command.category !== category) continue;
-      if (normalizedQuery.length > 0) {
-        const text = corpus.get(commandId(command)) ?? '';
-        if (!matchesQuery(text, normalizedQuery)) continue;
-      }
       acc.all += 1;
-      acc[command.type as Filter] = (acc[command.type as Filter] ?? 0) + 1;
+      acc[command.type] += 1;
     }
     return acc;
-  }, [category, commands, corpus, normalizedQuery]);
+  }, [category, matches]);
 
   const categoryCounts = useMemo(() => {
     const acc: Record<string, number> = { all: 0 };
-    for (const cat of availableCategories) acc[cat] = 0;
-    for (const command of commands) {
+    for (const command of matches) {
       if (filter !== 'all' && command.type !== filter) continue;
-      if (normalizedQuery.length > 0) {
-        const text = corpus.get(commandId(command)) ?? '';
-        if (!matchesQuery(text, normalizedQuery)) continue;
-      }
       acc.all += 1;
-      if (command.category) {
-        acc[command.category] = (acc[command.category] ?? 0) + 1;
-      }
+      if (command.category) acc[command.category] = (acc[command.category] ?? 0) + 1;
     }
     return acc;
-  }, [availableCategories, commands, corpus, filter, normalizedQuery]);
+  }, [filter, matches]);
 
   const categorySelectItems = [
     { value: 'all', label: `All Categories (${categoryCounts.all})` },
@@ -347,7 +345,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                     <SelectItem
                       key={item.value}
                       value={item.value}
-                      disabled={categoryCounts[item.value] === 0 && category !== item.value}
+                      disabled={!categoryCounts[item.value] && category !== item.value}
                     >
                       <CategoryIcon category={item.value} className="text-muted-foreground size-3.5" />
                       <span className="flex-1">{item.label}</span>
@@ -411,6 +409,12 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             <EmptyDescription>
               No commands match {query ? <>“{query}”</> : 'the selected filter'}. Clear the search and
               filters to see every command.
+              {query.trim() && (
+                <>
+                  {' '}You can also search for this text <a href={`/docs/?q=${encodeURIComponent(query.trim())}`}>in the Guide</a>
+                  {' '}or <a href={`/tips/?q=${encodeURIComponent(query.trim())}`}>in the tips</a>.
+                </>
+              )}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>

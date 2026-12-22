@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/select';
 import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
-import { matchesQuery } from '@/lib/command-search';
+import { matchesTerms, searchTerms } from '@/lib/command-search';
 import { commandHref, formatLabel, tipSourceLabel, type ShellTip } from '@/lib/shell-docs';
 
 const PAGE_SIZE = 24;
@@ -117,36 +117,25 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
 
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
-  const corpus = useMemo(() => new Map(tips.map((t) => [`${t.category}:${t.text}`, tipSearchText(t)])), [tips]);
+  const texts = useMemo(() => tips.map(tipSearchText), [tips]);
+  // All tips that match the text. The counts and the results filter this same list.
+  const matches = useMemo(() => {
+    const terms = searchTerms(normalizedQuery, texts);
+    return tips.filter((_, index) => matchesTerms(texts[index], terms));
+  }, [normalizedQuery, texts, tips]);
 
-  const filteredTips = useMemo(() => {
-    const nq = normalizedQuery;
-    return tips.filter((tip) => {
-      if (filter !== 'all' && tip.category !== filter) return false;
-      if (!nq) return true;
-      const text = corpus.get(`${tip.category}:${tip.text}`) ?? '';
-      return matchesQuery(text, nq);
-    });
-  }, [corpus, filter, normalizedQuery, tips]);
+  const filteredTips = useMemo(
+    () => (filter === 'all' ? matches : matches.filter((tip) => tip.category === filter)),
+    [filter, matches],
+  );
 
   const visibleTips = useMemo(() => filteredTips.slice(0, visibleCount), [filteredTips, visibleCount]);
 
   const counts = useMemo(() => {
-    const acc: Record<string, number> = { all: 0 };
-    for (const cat of availableCategories) acc[cat] = 0;
-    if (!normalizedQuery) {
-      acc.all = tips.length;
-      for (const tip of tips) acc[tip.category] = (acc[tip.category] ?? 0) + 1;
-      return acc;
-    }
-    for (const tip of tips) {
-      const text = corpus.get(`${tip.category}:${tip.text}`) ?? '';
-      if (!matchesQuery(text, normalizedQuery)) continue;
-      acc.all += 1;
-      acc[tip.category] = (acc[tip.category] ?? 0) + 1;
-    }
+    const acc: Record<string, number> = { all: matches.length };
+    for (const tip of matches) acc[tip.category] = (acc[tip.category] ?? 0) + 1;
     return acc;
-  }, [availableCategories, corpus, normalizedQuery, tips]);
+  }, [matches]);
 
   const selectItems = [
     { value: 'all', label: `All Categories (${counts.all})` },
@@ -155,6 +144,8 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
       label: `${categoryLabels[category] ?? formatLabel(category)} (${counts[category] ?? 0})`,
     })),
   ];
+
+  const categoryLabel = categoryLabels[filter] ?? formatLabel(filter);
 
   const clearSearch = () => {
     setFilters({ q: '', cat: 'all' });
@@ -217,7 +208,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                   <SelectItem
                     key={item.value}
                     value={item.value}
-                    disabled={counts[item.value] === 0 && filter !== item.value}
+                    disabled={!counts[item.value] && filter !== item.value}
                   >
                     <CategoryIcon category={item.value} className="text-muted-foreground" />
                     <span className="flex-1">{item.label}</span>
@@ -239,11 +230,23 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               <h2>No Tips Found</h2>
             </EmptyTitle>
             <EmptyDescription>
-              No tips match {query ? <>“{query}”</> : 'the selected category'}. Clear the search and category to
-              see every tip.
+              {matches.length > 0
+                ? <>No tip in the category “{categoryLabel}” matches “{query}”. {matches.length} {matches.length === 1 ? 'tip' : 'tips'} in other categories {matches.length === 1 ? 'matches' : 'match'}.</>
+                : <>No tip matches “{query}”. Clear the search to see all tips.</>}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
+            {matches.length > 0 && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setFilters({ cat: 'all' });
+                  searchRef.current?.focus();
+                }}
+              >
+                Search all categories
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={clearSearch}>
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
               Clear Search
