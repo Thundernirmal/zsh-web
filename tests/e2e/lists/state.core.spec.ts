@@ -80,6 +80,20 @@ test('a filter that hides the open row removes it from the URL, and the search s
 	}
 });
 
+test('a reload directly after one paste keeps the text', async ({ page }) => {
+	for (const route of ['/commands/', '/tips/']) {
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		// The time since the last history update is longer than the interval between updates.
+		await page.waitForTimeout(700);
+		await page.getByRole('searchbox').fill('croot');
+		await page.reload();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('croot');
+		await expect(page).toHaveURL(/q=croot$/);
+	}
+});
+
 test('a reload directly after a key press keeps all the text', async ({ page }) => {
 	for (const route of ['/commands/', '/tips/']) {
 		await page.goto(route);

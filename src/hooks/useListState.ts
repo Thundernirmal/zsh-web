@@ -64,21 +64,21 @@ function writeEntry<T extends ListValues>(state: T, initial: T) {
   window.history.replaceState({ index: 0, scrollX, scrollY, ...window.history.state, list }, '', url);
 }
 
-// A browser ignores a history update while the page closes. A reload directly after a key press thus
-// needs a second location for the changes that are not in the URL yet.
+// A browser ignores a history update while the page closes, but the code cannot see that. A reload
+// directly after a change thus needs a second location for the state.
 const DRAFT_KEY = 'list-draft';
 
 function saveDraft(state: ListValues) {
-  if (!pending) return;
-  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify([window.location.href, state])); } catch { /* Storage can be disabled. */ }
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify([window.location.pathname, state])); } catch { /* Storage can be disabled. */ }
 }
 
-/** The changes that were not in the URL when the page closed. Only the next page can use them. */
+/** The state when the page closed, if this is a reload of the same page. The draft is for one use. */
 function takeDraft(): object | undefined {
   try {
-    const [href, state] = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '[]') as [string?, object?];
+    const [path, state] = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '[]') as [string?, object?];
     sessionStorage.removeItem(DRAFT_KEY);
-    return href === window.location.href ? state : undefined;
+    const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    return navigation?.type === 'reload' && path === window.location.pathname ? state : undefined;
   } catch { return undefined; }
 }
 
@@ -124,9 +124,9 @@ export function useListState<T extends ListValues>(
       setView({ state: current.current, arrival: isNew ? current.current : undefined });
     };
 
-    const seen = Boolean(window.history.state?.list);
     const draft = takeDraft();
-    const values = { ...readEntry(initial), ...(seen ? draft : undefined) };
+    const seen = Boolean(draft || window.history.state?.list);
+    const values = { ...readEntry(initial), ...draft };
     // The user can type before this code runs. That text is newer than the URL.
     apply({ ...values, q: searchRef.current?.value || values.q }, !seen && !window.location.hash);
     if (page?.dataset.scroll) scrollTarget.current = poppedTop ?? Number(page.dataset.scroll);
