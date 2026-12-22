@@ -8,7 +8,7 @@ const commands = [
   { id: 'command-upkg-plan', name: 'upkg-plan', type: 'action', command: 'upkg plan [--only <list>]' },
   { id: 'command-ll', name: 'll', type: 'alias', command: 'lsd -l' },
   { id: 'command-cat', name: 'cat', type: 'alias', command: 'bat' },
-  { id: 'command-item-a3d4a7', name: '..', type: 'alias', command: 'cd ..' },
+  { id: 'command-dot-dot', name: '..', type: 'alias', command: 'cd ..' },
   { id: 'command-g', name: 'G', type: 'global_alias', command: '| grep' },
 ];
 

@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// `.text-link`, `.footer-link` and `buttonVariants` get their focus style from global.css and button.tsx.
-// The tests of those files examine them.
-const sharedControls = '.text-link, .footer-link, [class*="group/button"]';
-
-test('each control on the home and setup pages that this area styles has a visible focus outline in forced colors', async ({ page }) => {
+test('each control on the home and setup pages has a visible focus outline in forced colors', async ({ page }) => {
 	await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
 	for (const route of ['/', '/get-started/', '/troubleshooting/', '/404.html']) {
 		await page.goto(route);
@@ -14,10 +10,9 @@ test('each control on the home and setup pages that this area styles has a visib
 		const missing: string[] = [];
 		for (;;) {
 			await page.keyboard.press('Tab');
-			const focused = await page.evaluate((shared) => {
+			const focused = await page.evaluate(() => {
 				const element = document.activeElement as HTMLElement;
 				if (!element.closest('main *')) return null;
-				if (element.matches(shared)) return { name: '', outlined: true };
 				// The search form shows the outline for its field.
 				const outlined = [element, element.closest('form')].some((target) => {
 					if (!target) return false;
@@ -25,7 +20,7 @@ test('each control on the home and setup pages that this area styles has a visib
 					return outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2;
 				});
 				return { name: element.outerHTML.slice(0, 120), outlined };
-			}, sharedControls);
+			});
 			if (!focused) break;
 			if (!focused.outlined) missing.push(focused.name);
 		}
