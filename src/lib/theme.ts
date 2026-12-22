@@ -36,6 +36,7 @@ function applyTheme(theme: Theme, doc: Document = document): void {
 }
 
 let activeTransition: ViewTransition | undefined;
+let pageTransition: ViewTransition | undefined;
 let requestedTheme: Theme | undefined;
 
 /**
@@ -106,14 +107,35 @@ export function initTheme(): void {
   applyTheme(currentTheme());
 
   // ClientRouter copies the incoming page's <html> attributes, which carry no theme.
-  document.addEventListener('astro:before-swap', (event) => applyTheme(requestedTheme ?? currentTheme(), event.newDocument));
+  document.addEventListener('astro:before-swap', (event) => {
+    pageTransition = event.viewTransition;
+    applyTheme(requestedTheme ?? currentTheme(), event.newDocument);
+  });
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
     if (!storedTheme()) setTheme(event.matches ? 'mocha' : 'latte', null, false);
   });
 
+  // During a view transition, its snapshots cover the page, and <html> gets each click. Stop the
+  // transition when the button goes down. Then send the click to the element at that position. The
+  // snapshots can stay for a moment, thus wait for the end if there is no such element.
+  const transitions = () => [activeTransition, pageTransition];
+  document.addEventListener('pointerdown', ({ target }) => {
+    if (target === root) transitions().forEach((transition) => transition?.skipTransition());
+  });
+
   // Delegated so the toggle in each swapped-in header works without rebinding.
   document.addEventListener('click', (event) => {
+    if (event.target === root && event.isTrusted) {
+      const send = () => {
+        const element = document.elementFromPoint(event.clientX, event.clientY);
+        if (element === root) return false;
+        element?.dispatchEvent(new MouseEvent('click', event));
+        return true;
+      };
+      if (!send()) Promise.allSettled(transitions().map((transition) => transition?.finished)).then(send);
+      return;
+    }
     const toggle = event.target instanceof Element ? event.target.closest('[data-theme-toggle]') : null;
     if (!toggle) return;
     haptic('toggle');

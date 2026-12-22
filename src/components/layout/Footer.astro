@@ -10,7 +10,7 @@ const sourceDay = source.sourceDate.slice(0, 10);
 const sourceDateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${sourceDay}T00:00:00Z`));
 ---
 
-<footer class:list={['w-full', isHome && 'footer-home']} transition:name="site-footer" transition:animate="none">
+<footer class:list={['w-full', isHome && 'footer-home']}>
 	{!isHome && <Separator />}
 	<div class="content-shell grid gap-2 py-6 text-sm leading-6 text-muted-foreground">
 		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">

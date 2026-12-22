@@ -64,8 +64,6 @@ const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
 			<main
 				id="main-content"
 				tabindex="-1"
-				transition:name="page-content"
-				transition:animate="fade"
 				class="content-shell grid grid-cols-[minmax(0,1fr)] flex-1 content-start gap-5 py-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-7 sm:py-10"
 			>
 				<slot />

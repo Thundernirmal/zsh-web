@@ -425,6 +425,13 @@ html.theme-switching *::after {
   view-transition-name: none !important;
 }
 
+/* On a page change the header keeps its own snapshot, and all other content fades in place. A
+   snapshot of a full page would also move from the old scroll position to the new one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
 html.theme-switching::view-transition-old(root),
 html.theme-switching::view-transition-new(root) {
   animation: none;
