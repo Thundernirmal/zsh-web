@@ -1,36 +1,68 @@
 import { expect, test } from '@playwright/test';
-import { guideTopics } from '../../src/lib/guide-topics.mjs';
 
-test('guide sidebar keeps every keyboard-focused topic visible in a short viewport', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 500 });
-  await page.goto('/docs/maintenance/');
+test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
+  const indexRequests: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/docs-search.json')) indexRequests.push(request.url()); });
+  await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
-  await expect(navigation.locator('[data-topic-link]')).toHaveCount(guideTopics.length + 1);
-  // The active topic's sections are listed in place, so Tab visits them in DOM order too.
-  await expect(navigation.getByRole('list', { name: 'On This Page', exact: true })).toBeVisible();
-  const links = navigation.getByRole('link');
-  for (const fontSize of ['100%', '200%']) {
-    await page.locator('html').evaluate((element, value) => { element.style.fontSize = value; }, fontSize);
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    // Let the shared header's ResizeObserver publish its new sticky offset.
-    await expect.poll(() => page.locator('[data-site-header]').evaluate((header) =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-height')) === Math.round(header.getBoundingClientRect().height),
-    )).toBe(true);
-    await links.first().focus();
-    for (let index = 0; index < await links.count(); index += 1) {
-      const link = links.nth(index);
-      await expect(link).toBeFocused();
-      await expect.poll(() => link.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        const header = document.querySelector('[data-site-header]')!.getBoundingClientRect();
-        return box.top >= header.bottom && box.bottom <= innerHeight;
-      }), { message: `Topic ${index} at ${fontSize} text size stays in view` }).toBe(true);
-      if (index + 1 < await links.count()) await page.keyboard.press('Tab');
-    }
-    expect(await page.locator('.docs-sidebar').evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  }
+  expect(indexRequests).toHaveLength(0);
+  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  await page.keyboard.press('/');
+  await expect(input).toBeFocused();
+  await input.fill('fakeroot');
+  await expect(page).toHaveURL(/\?q=fakeroot$/);
+  const results = page.getByRole('list', { name: 'Guide search results', exact: true });
+  const installation = results.getByRole('link', { name: /^Installation and Requirements/ });
+  await expect(installation).toBeVisible();
+  expect(indexRequests).toHaveLength(1);
+  await input.press('Escape');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await expect(results).not.toBeVisible();
+  expect(new URL(page.url()).searchParams.has('q')).toBe(false);
+  await input.fill('not-a-real-guide-topic');
+  await expect(page.getByRole('status')).toContainText('No matches');
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  await expect(input).toBeFocused();
+  await input.fill('fakeroot');
+  await expect(installation).toBeVisible();
+  expect(indexRequests).toHaveLength(1);
+  await installation.click();
+  await expect(page).toHaveURL(/\/docs\/installation\//);
+  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(input).toHaveValue('fakeroot');
+  await expect(installation).toBeVisible();
+  expect(indexRequests).toHaveLength(1);
+  await page.goForward();
+  await expect(page.getByRole('heading', { name: 'Installation and Requirements', level: 1 })).toBeVisible();
+  await expect(input).toHaveValue('');
+});
+
+test('docs search reports a load failure and retries without losing the query', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/docs-search.json?*', async (route) => {
+    requests += 1;
+    if (requests === 1) await route.abort();
+    else await route.continue();
+  });
+  await page.goto('/docs/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
+  await input.fill('fakeroot');
+  await expect(page.getByRole('alert')).toContainText('Couldn’t load guide search');
+  await expect(input).toHaveValue('fakeroot');
+  const retry = page.getByRole('button', { name: 'Retry search', exact: true });
+  await retry.focus();
+  await retry.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await expect(page.getByRole('alert')).not.toBeVisible();
+  await input.press('Tab');
+  await expect(page.getByRole('button', { name: 'Clear search', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('list', { name: 'Guide search results' }).getByRole('link').first()).toBeFocused();
+  expect(requests).toBe(2);
 });
 
 test('guide search restores URL queries on reload and clears without dropping other URL state', async ({ page }) => {
@@ -52,43 +84,6 @@ test('guide search restores URL queries on reload and clears without dropping ot
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await expect(input).toHaveValue('');
   expect(requests).toHaveLength(2);
-});
-
-test('custom docs topic layouts reflow from 320px to 1440px', async ({ page }) => {
-  // Load each topic once and resize through the widths; layout is CSS-driven.
-  for (const topic of guideTopics) {
-    await page.goto(`/docs/${topic.slug}/`);
-    for (const width of [320, 390, 667, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      const layout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, content: document.querySelector('.markdown-doc')?.getBoundingClientRect().width ?? 0 }));
-      expect(layout.document, `${topic.slug} at ${width}px`).toBeLessThanOrEqual(layout.viewport);
-      expect(layout.content).toBeGreaterThan(0);
-      expect(layout.content).toBeLessThanOrEqual(800);
-    }
-  }
-});
-
-test('guide navigation has its final responsive state with JavaScript disabled', async ({ browser, baseURL }) => {
-  for (const width of [390, 1440]) {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
-    try {
-      const page = await context.newPage();
-      await page.goto(new URL('/docs/', baseURL).href);
-      await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).not.toBeVisible();
-      await expect(page.getByText('Guide search requires JavaScript. Browse the guide topics.', { exact: true })).toBeVisible();
-      const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
-      if (width < 1024) {
-        await expect(navigation).not.toBeVisible();
-        const summary = page.locator('[data-docs-menu] summary');
-        await summary.focus();
-        await summary.press('Enter');
-      }
-      await expect(navigation).toBeVisible();
-      await expect(navigation.locator('[data-topic-link]')).toHaveCount(guideTopics.length + 1);
-      await navigation.getByRole('link', { name: /Nix Profiles and Pickers/ }).click();
-      await expect(page.getByRole('heading', { name: 'Nix Profiles and Pickers', level: 1 })).toBeVisible();
-    } finally { await context.close(); }
-  }
 });
 
 test('sustained typing keeps search responsive and history writes bounded', async ({ page }) => {
@@ -172,21 +167,6 @@ test('forced colors retain an actual search focus outline', async ({ page, brows
   await page.getByRole('searchbox', { name: 'Search docs', exact: true }).focus();
   const outline = await page.locator('.docs-search-field').evaluate((element) => ({ width: getComputedStyle(element).outlineWidth, style: getComputedStyle(element).outlineStyle }));
   expect(outline).toEqual({ width: '2px', style: 'solid' });
-});
-
-test('narrow guide tables preserve copy-sensitive identifiers and scroll by keyboard', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/docs/shell-basics/');
-  await page.evaluate(() => document.fonts.ready);
-  const table = page.locator('.markdown-doc table').filter({ hasText: 'INTERACTIVE_COMMENTS' });
-  await expect(table).toHaveAttribute('tabindex', '0');
-  const code = table.locator('code').filter({ hasText: /^INTERACTIVE_COMMENTS$/ });
-  const dimensions = await code.evaluate((element) => ({ height: element.getBoundingClientRect().height, line: parseFloat(getComputedStyle(element).lineHeight) }));
-  expect(dimensions.height).toBeLessThan(dimensions.line * 1.5);
-  expect(await table.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  await table.focus();
-  await table.press('ArrowRight');
-  await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
 
 test('immediate reload and history traversal restore the complete pending query', async ({ page }) => {
@@ -529,17 +509,6 @@ test('docs command shortcuts accept either case and select the existing query', 
   }
 });
 
-test('snapshot commit links have a descriptive name and a visible link affordance', async ({ page }) => {
-  await page.goto('/docs/');
-  const source = page.getByRole('complementary', { name: 'Documentation source' });
-  const commit = source.getByRole('link', { name: /^Source commit [a-f0-9]{8}$/ });
-  await expect(commit).toHaveAttribute('href', /\/tree\/[a-f0-9]{40}$/);
-  expect(await commit.evaluate((link) => getComputedStyle(link).textDecorationLine)).toContain('underline');
-  await commit.focus();
-  await expect(commit).toBeFocused();
-  await expect(source.getByRole('link', { name: 'View GUIDE.md source' })).toBeVisible();
-});
-
 test('partial search initialization keeps the native reload recovery available', async ({ page }) => {
   await page.clock.install();
   await page.route('**/docs/', async (route) => {
@@ -557,117 +526,6 @@ test('partial search initialization keeps the native reload recovery available',
   await reload.click();
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await expect(page.getByRole('searchbox', { name: 'Search docs', exact: true })).toBeEnabled();
-});
-
-test('guide prose links command mentions to their static references', async ({ page }) => {
-  await page.goto('/docs/commands/');
-  const article = page.locator('.markdown-doc');
-  const zhelp = article.locator('a[href="/commands/zhelp/"]').first();
-  await expect(zhelp).toHaveText('zhelp');
-  await expect(zhelp.locator('code')).toHaveCount(1);
-  await expect(article.locator('pre a')).toHaveCount(0);
-  await expect(article.locator(':is(h1, h2, h3, h4) a[href^="/commands/"]')).toHaveCount(0);
-  await zhelp.click();
-  await expect(page).toHaveURL(/\/commands\/zhelp\/$/);
-  await expect(page.getByRole('heading', { name: 'zhelp', level: 1 })).toBeVisible();
-
-  // Subcommand mentions reach the action page, and a command links once per section.
-  await page.goto('/docs/credentials/');
-  await expect(page.locator('.markdown-doc a[href="/commands/cgm-check/"]').first()).toHaveText(/^cgm check/);
-  const perSection = await page.locator('.markdown-doc').evaluate((root) => {
-    const counts: number[] = [];
-    let current = new Map<string, number>();
-    for (const element of root.querySelectorAll('h2, a[href^="/commands/"]')) {
-      if (element.tagName === 'H2') { counts.push(...current.values()); current = new Map(); continue; }
-      const href = element.getAttribute('href') ?? '';
-      current.set(href, (current.get(href) ?? 0) + 1);
-    }
-    return Math.max(0, ...counts, ...current.values());
-  });
-  expect(perSection).toBe(1);
-});
-
-test('guide headings expose shareable section links', async ({ page }) => {
-  await page.goto('/docs/packages/');
-  const heading = page.getByRole('heading', { name: 'Detection', exact: true, level: 3 });
-  const anchor = page.getByRole('link', { name: 'Link to section: Detection', exact: true });
-  await expect(anchor).toHaveAttribute('href', '#detection');
-  // The self-link sits beside the heading, so its accessible name is untouched.
-  await expect(heading.getByRole('link')).toHaveCount(0);
-  if (await page.evaluate(() => matchMedia('(hover: none)').matches)) {
-    // Touch screens cannot hover, so the mark stays faintly visible.
-    await expect(anchor).toHaveCSS('opacity', '0.6');
-  } else {
-    await expect(anchor).toHaveCSS('opacity', '0');
-    await heading.hover();
-    await expect(anchor).toHaveCSS('opacity', '1');
-    await page.mouse.move(0, 0);
-  }
-  await anchor.focus();
-  await expect(anchor).toHaveCSS('opacity', '1');
-  await anchor.click();
-  await expect(page).toHaveURL(/\/docs\/packages\/#detection$/);
-  await expect(heading).toBeInViewport();
-  await expect(page.locator('.markdown-doc :is(h2, h3, h4)')).toHaveCount(await page.locator('.markdown-doc .heading-anchor').count());
-});
-
-test('guide code blocks copy their exact contents and report failures', async ({ page }) => {
-  await page.addInitScript(() => {
-    const writes: string[] = [];
-    Object.defineProperty(window, '__clipboardWrites', { value: writes });
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => {
-      if (document.documentElement.dataset.clipboardFails) throw new Error('blocked');
-      writes.push(text);
-    } } });
-  });
-  await page.goto('/docs/finders/');
-  const block = page.locator('.markdown-doc .code-block').first();
-  const button = block.getByRole('button', { name: 'Copy code', exact: true });
-  await expect(button).toBeVisible();
-  const expected = (await block.locator('pre').textContent())?.replace(/\n$/, '');
-  expect(expected).toContain('z projects');
-  await button.click();
-  await expect(block.getByRole('button', { name: 'Copied to clipboard' })).toHaveText('Copied');
-  await expect(block.getByRole('status')).toHaveText('Copied to clipboard');
-  expect(await page.evaluate(() => (window as unknown as { __clipboardWrites: string[] }).__clipboardWrites)).toEqual([expected]);
-
-  // The button lives in a toolbar above the code, never over it.
-  await expect(block.locator('.code-block-bar')).toContainText('zsh');
-  const [buttonBox, preBox] = await Promise.all([button.boundingBox(), block.locator('pre').boundingBox()]);
-  expect((buttonBox?.y ?? 0) + (buttonBox?.height ?? 0)).toBeLessThanOrEqual((preBox?.y ?? 0) + 0.5);
-  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-    expect(buttonBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(buttonBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  }
-
-  await page.evaluate(() => { document.documentElement.dataset.clipboardFails = 'true'; });
-  await block.getByRole('button', { name: /^Cop/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Clipboard unavailable. Copy this code manually.' });
-  await expect(dialog.getByRole('textbox')).toHaveValue(expected ?? '');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(block.getByRole('status')).toHaveText('');
-  await expect(block.getByRole('button', { name: 'Copy code', exact: true })).toBeFocused();
-});
-
-test('section links land just below the header on pages with code blocks above the target', async ({ page }) => {
-  // Copy toolbars above the heading must not push it down after the router has scrolled. The
-  // scroll padding allows for a taller header until the real one is measured, hence the range.
-  const gap = () => page.locator('#general-helpers').evaluate((heading) =>
-    Math.round(heading.getBoundingClientRect().top - document.querySelector('[data-site-header]')!.getBoundingClientRect().bottom));
-  const landed = async () => {
-    await expect(page).toHaveURL(/\/docs\/commands\/#general-helpers$/);
-    await expect(page.locator('.markdown-doc pre:not([data-copy-ready])')).toHaveCount(0);
-    await expect.poll(gap).toBeGreaterThanOrEqual(0);
-    await expect.poll(gap).toBeLessThanOrEqual(48);
-  };
-  await page.goto('/docs/commands/#general-helpers');
-  await landed();
-  await page.goto('/commands/zwork/');
-  await page.getByRole('link', { name: 'General helpers', exact: true }).click();
-  await landed();
-  await page.goto('/docs/#general-helpers');
-  await landed();
 });
 
 test('guide search results open the matching section, labelled with its topic', async ({ page }) => {
@@ -737,35 +595,6 @@ test('search readiness does not shift guide content', async ({ page }) => {
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('[data-search-status]')).toHaveText('Search across the whole guide.');
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(0.5);
-});
-
-test('guide copy buttons stay clear of long code lines at every scroll position', async ({ page }) => {
-  const long = 'upkg search ripgrep --only=apt,dnf,pacman,brew,flatpak,nix,npm --skip=paru --dry-run';
-  await page.route('**/docs/finders/', async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/<article[^>]*>/, `$&<pre data-long-fixture><code class="language-zsh">${long}\n${long} --sudo\nshort</code></pre>`);
-    await route.fulfill({ response, body });
-  });
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/docs/finders/');
-    const pre = page.locator('pre[data-long-fixture]');
-    const button = page.locator('.code-block', { has: pre }).getByRole('button', { name: 'Copy code', exact: true });
-    await expect(button).toBeVisible();
-    expect(await pre.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    for (const position of ['start', 'middle', 'end']) {
-      await pre.evaluate((element, where) => {
-        const max = element.scrollWidth - element.clientWidth;
-        element.scrollLeft = where === 'start' ? 0 : where === 'middle' ? max / 2 : max;
-      }, position);
-      const overlap = await pre.evaluate((element) => {
-        const code = element.getBoundingClientRect();
-        const control = element.closest('.code-block')!.querySelector('button')!.getBoundingClientRect();
-        return control.bottom > code.top + 0.5 && control.top < code.bottom;
-      });
-      expect(overlap, `${width}px at ${position}`).toBe(false);
-    }
-  }
 });
 
 for (const arrival of ['typed', 'URL']) {
@@ -847,28 +676,4 @@ test('search status stays visible until the controller is ready or has failed', 
   await expect(status).toHaveText('Couldn’t initialize guide search. Reload or browse the topics.');
   await expect(status).toBeVisible();
   expect(await height()).toBeGreaterThan(1);
-});
-
-test('guide sidebar and pagination announce loading without decorative or joined labels', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/docs/');
-  const status = page.locator('[data-navigation-status]');
-  for (const selector of ['.docs-desktop-menu a[href="/docs/installation/"]', '.docs-pagination-next']) {
-    const link = page.locator(selector);
-    const target = await link.getAttribute('href');
-    expect(target).toBeTruthy();
-    const gate = Promise.withResolvers<void>();
-    await page.route(`**${target}`, async route => {
-      await gate.promise;
-      await route.continue();
-    }, { times: 1 });
-    try {
-      await link.click();
-      await expect(status).toHaveText('Loading page…');
-    } finally {
-      gate.resolve();
-    }
-    await page.waitForURL(`**${target}`);
-    await expect(status).toBeEmpty();
-  }
 });
