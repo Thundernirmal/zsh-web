@@ -5,7 +5,7 @@
 - Site: <https://zsh.nirmalkatariya.com/> at commit `049caab`
 - Shell snapshot: `cd515399`. Latest shell release: `v2026.12.22` (`e0aa7ec`)
 - Source: a review by 13 QA agents in Chromium, Firefox and WebKit, plus three requests from the owner
-- Shell repository issues: `docs/issues/site-review-2026-12-22.md` in `Thundernirmal/zsh`
+- Shell repository issues: [`docs/issues/site-review-2026-12-22.md`](https://github.com/Thundernirmal/zsh/blob/docs/site-review-issues/docs/issues/site-review-2026-12-22.md) in `Thundernirmal/zsh`, branch `docs/site-review-issues`
 
 This plan divides all open work into packages. One agent does one package. In the parallel stage, no two packages change the same file.
 
