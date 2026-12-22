@@ -67,6 +67,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 			<form class="home-search" action="/commands/" role="search">
 				<SearchIcon aria-hidden="true" />
 				<input name="q" type="search" aria-label="Search commands" placeholder="Search commands…" autocomplete="off" spellcheck="false" />
+				<kbd class="keyboard-hint hidden bg-muted px-1.5 text-xs text-muted-foreground sm:inline" aria-hidden="true">/</kbd>
 				<button type="submit">Search</button>
 			</form>
 		</div>
@@ -166,4 +167,16 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 		index.addEventListener('focusin', show);
 	};
 	document.addEventListener('astro:page-load', setupIndex);
+
+	// "/" and Ctrl or Cmd+K focus the search, as on the other pages. Astro runs this script one time only
+	// and then changes the pages. Thus the listener looks for the field at each key press.
+	document.addEventListener('keydown', (event) => {
+		const field = document.querySelector<HTMLInputElement>('.home-opening ~ * .home-search input');
+		const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+		const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && event.target !== field;
+		if (!field || !(commandK || slash)) return;
+		event.preventDefault();
+		field.focus();
+		if (commandK) field.select();
+	});
 </script>
