@@ -115,3 +115,18 @@ test('the outline shows the section at the top of the page', async ({ page }) =>
   await outline(page).getByRole('link', { name: 'ports and myip', exact: true }).click();
   await expect(current).toHaveText('ports and myip');
 });
+
+test('each Guide page links to Get Started and Troubleshooting', async ({ page }) => {
+  for (const route of ['/docs/', '/docs/nix/']) {
+    await page.goto(route);
+    if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[data-docs-menu] summary').click();
+    const navigation = page.getByRole('navigation', { name: 'Guide navigation', exact: true });
+    await expect(navigation.getByRole('link', { name: 'Get Started', exact: true })).toHaveAttribute('href', '/get-started/');
+    await expect(navigation.getByRole('link', { name: 'Troubleshooting', exact: true })).toHaveAttribute('href', '/troubleshooting/');
+  }
+  // On the overview, both links come before the text that names the README on GitHub.
+  await page.goto('/docs/');
+  const links = await page.locator('.docs-reading a').evaluateAll((elements) => elements.map((element) => element.getAttribute('href')));
+  expect(links.indexOf('/get-started/')).toBeGreaterThanOrEqual(0);
+  expect(links.indexOf('/troubleshooting/')).toBeLessThan(links.findIndex((href) => href?.endsWith('README.md')));
+});

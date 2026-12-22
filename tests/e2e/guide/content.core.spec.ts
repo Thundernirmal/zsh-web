@@ -131,3 +131,14 @@ test('forced colors show an outline on each focused Guide control', async ({ pag
     expect(outline[1], selector).not.toBe('rgba(0, 0, 0, 0)');
   }
 });
+
+test('Guide chevrons and the Copy button keep to the shared motion and size', async ({ page }) => {
+  await page.goto('/docs/finders/');
+  await expect(page.locator('.docs-menu-chevron').first()).toHaveCSS('transition-duration', '0.2s');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } }));
+  const button = page.locator('.code-copy').first();
+  const before = (await button.boundingBox())!.width;
+  await button.click();
+  await expect(button).toHaveText('Copied');
+  expect((await button.boundingBox())!.width).toBe(before);
+});
