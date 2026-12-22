@@ -28,7 +28,7 @@
 
 ## UI conventions
 
-- Reuse the checked-in shadcn components and semantic tokens in `src/styles/tokens.css`; global.css owns shared base and Markdown styles.
+- Reuse the checked-in shadcn components and semantic tokens in `src/styles/tokens.css`; `global.css` owns the shared base styles and imports one file for each page area, for example `prose.css` for Markdown.
 - Preserve URL parameters: commands use `q`, `type`, and `command`; tips use `q` and `cat`.
 - Do not nest page landmarks inside the layout's `<main>`.
 - Keep keyboard focus visible, controls labeled, counts tabular and baseline-aligned, identifiers marked `translate="no"`, and reduced-motion behavior intact.

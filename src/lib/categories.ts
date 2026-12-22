@@ -21,7 +21,7 @@ import {
 /**
  * Canonical category taxonomy — single source of truth for:
  *  - Zod enum validation
- *  - CSS variable mapping (global.css)
+ *  - CSS variable mapping (tokens.css)
  *  - UI labels / icons / badge styles
  *  - Extraction (scripts/extract.mjs mirrors this list; keep in sync)
  */
