@@ -26,6 +26,8 @@ jobs:
           repository: Thundernirmal/zsh
           ref: ${{ steps.shell.outputs.commit }}
           path: .zsh-config
+          # Get the tags, so that sync:check can verify the recorded release tag.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:

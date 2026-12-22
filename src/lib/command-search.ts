@@ -91,9 +91,9 @@ export function buildFeatureDetails(command: ShellCommand) {
     examples: [],
   }));
   const unmatchedExamples: string[] = [];
-  const defaultFeature = command.notes
-    ?.map((note) => note.match(/\bdefaults to ([A-Za-z0-9_-]+)/i)?.[1])
-    .find(Boolean);
+  // The help text marks the subcommand that runs when none is given, for
+  // example "outdated    Show the available updates (default)".
+  const defaultIndex = features.findIndex((feature) => /\(default\)$/i.test(feature.description));
 
   for (const example of command.examples ?? []) {
     const args = exampleArguments(command, example);
@@ -106,11 +106,7 @@ export function buildFeatureDetails(command: ShellCommand) {
         bestScore = score;
       }
     });
-    if (bestIndex === -1 && defaultFeature) {
-      bestIndex = features.findIndex(
-        (feature) => literalUsageTokens(feature.usage)[0] === defaultFeature,
-      );
-    }
+    if (bestIndex === -1) bestIndex = defaultIndex;
     if (bestIndex >= 0) {
       const feature = features[bestIndex];
       if (!isRedundantFeatureExample(command, feature.usage, example)) {

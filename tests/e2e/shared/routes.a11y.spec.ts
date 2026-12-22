@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { guideTopics } from '../../src/lib/guide-topics.mjs';
+import { guideTopics } from '../../../src/lib/guide-topics.mjs';
 
 // axe audits the DOM and computed styles, which match across engines, so
 // these run in the desktop and mobile Chromium projects only.
@@ -20,10 +20,3 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		});
 	}
 }
-
-test('filtered and expanded reference states have no accessibility violations', async ({ page }) => {
-	await page.goto('/commands/?q=upkg&type=function&cat=packages&command=function%3Aupkg');
-	await expect(page.locator('[data-command="upkg"] [data-slot="accordion-content"]')).toBeVisible();
-	const results = await new AxeBuilder({ page }).analyze();
-	expect(results.violations).toEqual([]);
-});

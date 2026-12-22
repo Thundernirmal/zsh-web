@@ -1,0 +1,19 @@
+/* Setup and troubleshooting: what it is about on the left, what to do on the right. */
+.steps > section {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 border-t py-6 leading-7 wrap-anywhere sm:py-8 sm:text-[1.0625rem];
+}
+
+.steps > section > div {
+  @apply grid min-w-0 max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-3.5;
+}
+
+.steps-note {
+  @apply border-t pt-6 leading-7 text-muted-foreground;
+}
+
+@media (min-width: 64rem) {
+  .steps > section {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+}
