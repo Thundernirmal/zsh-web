@@ -1,5 +1,5 @@
-/* The home page only. Section names, spacing and dividers follow nirmalkatariya.com; green is the
-   colour that site gives this one. */
+/* The home page. The 404 page uses its search field and links. Section names, spacing and dividers follow
+   nirmalkatariya.com; green is the colour that site gives this one. */
 main:has(> .home-opening) {
   gap: 0;
   padding-block: 0;
@@ -166,7 +166,7 @@ main:has(> .home-opening) {
 
 .home-search button {
   min-height: 2.75rem;
-  padding-inline: 1rem;
+  padding-inline: min(1rem, 4vw);
   font-weight: 600;
 }
 
