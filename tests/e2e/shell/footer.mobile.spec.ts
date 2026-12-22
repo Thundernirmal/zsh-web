@@ -23,7 +23,7 @@ test('the footer wraps its links on phones without stray separator dots', async 
 		});
 		expect(rows.join('\n'), `${width}px`).not.toContain('·');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-		for (const name of ['Shell repository (opens in a new tab)', 'Get Started', 'Guide', 'Troubleshooting']) {
+		for (const name of ['Shell repository (opens in a new tab)', 'Get started', 'Guide', 'Troubleshooting']) {
 			await expect(footer.getByRole('link', { name, exact: true })).toBeVisible();
 		}
 	}
