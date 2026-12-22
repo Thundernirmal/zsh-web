@@ -116,6 +116,12 @@ export function initTheme(): void {
     if (!storedTheme()) setTheme(event.matches ? 'mocha' : 'latte', null, false);
   });
 
+  // A choice in one tab applies to all open tabs.
+  addEventListener('storage', ({ key }) => {
+    const theme = storedTheme();
+    if (key === 'theme' && theme) setTheme(theme, null, false);
+  });
+
   // During a view transition, its snapshots cover the page, and <html> gets each click. Stop the
   // transition when the button goes down. Then send the click to the element at that position. The
   // snapshots can stay for a moment, thus wait for the end if there is no such element.

@@ -98,3 +98,17 @@ test('without a stored theme, a live system scheme change switches the theme', a
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'mocha');
 });
+
+test('a theme choice goes to a second open tab without a reload', async ({ page, context }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const second = await context.newPage();
+	await second.emulateMedia({ colorScheme: 'light' });
+	await second.goto('/get-started/');
+	await expect(second.locator('html')).toHaveAttribute('data-theme', 'latte');
+	await page.bringToFront();
+	await page.locator('[data-theme-toggle]').click();
+	await expect(second.locator('html')).toHaveAttribute('data-theme', 'mocha');
+	await expect(second.locator('[data-theme-toggle]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(second.locator('html')).not.toHaveClass(/theme-switching/);
+});
