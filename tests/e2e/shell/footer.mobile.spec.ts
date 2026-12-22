@@ -28,3 +28,11 @@ test('the footer wraps its links on phones without stray separator dots', async 
 		}
 	}
 });
+
+test('footer links keep a 44px touch target on a tablet', async ({ page }) => {
+	await page.setViewportSize({ width: 820, height: 1180 });
+	await page.goto('/troubleshooting/');
+	for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {
+		expect((await link.boundingBox())!.height, await link.textContent() ?? '').toBeGreaterThanOrEqual(44);
+	}
+});

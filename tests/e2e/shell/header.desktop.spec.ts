@@ -20,11 +20,11 @@ test('desktop navigation exposes the full header and remains visible while scrol
 	await expect(page.getByRole('link', { name: 'Commands', exact: true })).toHaveAttribute('aria-current', 'page');
 	const docsLink = page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true });
 	await expect(docsLink).toBeVisible();
-	await expect(docsLink).not.toHaveAttribute('aria-current', 'page');
+	await expect(docsLink).not.toHaveAttribute('aria-current');
 	await docsLink.click();
 	await expectRoute(page, '/docs/');
 	await page.goto('/docs/finders/');
-	await expect(page.locator('[data-site-header]').getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('[data-site-header]').getByRole('link', { name: 'Guide', exact: true })).toHaveAttribute('aria-current', 'true');
 	await page.goto('/commands/');
 
 	await page.evaluate(() => window.scrollTo(0, 600));

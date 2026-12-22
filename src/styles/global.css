@@ -11,7 +11,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html {
@@ -67,6 +67,17 @@
     z-index: 60;
   }
 
+  /* Focus: a 3px ring in the full ring color. In forced-colors mode, which removes the ring,
+     outline-hidden draws an outline. It is for the focused control only, or each control gets one. */
+  .skip-link,
+  .site-header :is(a, button),
+  .text-link,
+  .footer-link,
+  .footer-top,
+  .manual-copy :is(textarea, button) {
+    @apply focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring;
+  }
+
   .content-shell {
     @apply mx-auto w-full max-w-[1600px];
     padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
@@ -117,7 +128,7 @@
 
   .text-link,
   .footer-link {
-    @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+    @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary;
   }
 
   /* Footer links stay quiet like the portfolio's, but keep an underline so they read as links. */
@@ -136,7 +147,7 @@
   }
 
   .footer-link {
-    @apply inline-flex min-h-11 items-center text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:min-h-6;
+    @apply inline-flex min-h-11 items-center font-normal text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:pointer-fine:min-h-6;
   }
 
   /* Joins "Source updated" to the commit with a dot from sm up; on phones it starts its own row. */
@@ -150,7 +161,7 @@
   }
 
   .footer-top {
-    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+    @apply inline-flex min-h-11 items-center sm:pointer-fine:min-h-6 gap-1.5 rounded-sm font-mono text-sm text-muted-foreground hover:text-foreground;
   }
 
   /* --tone-green is Catppuccin green darkened in Latte until it holds contrast on the base. */
@@ -185,13 +196,13 @@
   }
 
   .manual-copy textarea {
-    @apply w-full resize-none border border-input bg-terminal-background p-3 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply w-full resize-none border border-input bg-terminal-background p-3 font-mono text-sm leading-6 focus-visible:border-ring;
     field-sizing: content;
     max-height: 50dvh;
   }
 
   .manual-copy button {
-    @apply -my-2 -mr-2 inline-flex min-h-11 items-center justify-self-end px-2 text-xs font-semibold tracking-[0.14em] text-foreground uppercase outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply -my-2 -mr-2 inline-flex min-h-11 items-center justify-self-end px-2 text-xs font-semibold tracking-[0.14em] text-foreground uppercase hover:text-primary;
   }
 
   /* Typography roles shared with nirmalkatariya.com. */
@@ -257,7 +268,7 @@
 
   /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
   .site-brand {
-    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground transition-colors hover:text-primary;
   }
 
   /* On the home page the brand waits until the page title scrolls away, as the portfolio's does. */
@@ -294,7 +305,7 @@
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
+    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase select-none sm:min-w-0 sm:text-xs;
     --site-nav-tracking: 0.1em;
     letter-spacing: var(--site-nav-tracking);
     transition: color var(--motion-hover) ease;
@@ -307,7 +318,7 @@
   }
 
   .site-nav-link[aria-busy],
-  .site-nav-link[aria-current="page"] {
+  .site-nav-link[aria-current] {
     @apply text-primary;
   }
 
@@ -362,6 +373,18 @@
     pointer-events: none;
   }
 
+  /* Forced-colors mode replaces each background color, but keeps system colors. */
+  @media (forced-colors: active) {
+    .site-nav-underline,
+    .site-header::after {
+      background: Highlight !important;
+    }
+
+    .site-nav-link[aria-current] {
+      color: Highlight;
+    }
+  }
+
   .site-nav-home {
     @apply justify-start;
   }
@@ -372,23 +395,11 @@
 
   /* Theme toggle, after nirmalkatariya.com: only shown once a script can act on it. */
   .theme-toggle {
-    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-[36px];
+    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] hover:text-foreground active:scale-90 sm:-mr-2.5 sm:pointer-fine:size-[36px];
   }
 
   :root[data-theme] .theme-toggle {
     @apply inline-flex;
-  }
-
-  /* Touch tablets keep the phone's 44px target; the smaller box is for fine pointers only. */
-  @media (pointer: coarse) {
-    .theme-toggle {
-      @apply size-[44px];
-    }
-
-    .footer-link,
-    .footer-top {
-      @apply min-h-11;
-    }
   }
 
   .theme-icons {

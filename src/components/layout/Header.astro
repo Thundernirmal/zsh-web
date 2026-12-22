@@ -38,9 +38,10 @@ const links = [
 			{/* The wordmark is hidden on phones, so Lucide's ChevronRight alone links Home, on every route, and leaves room
 			    for three labelled sections. */}
 			<a href="/" aria-current={isHome ? 'page' : undefined} aria-label="Home" class="site-nav-link site-nav-home sm:hidden" data-astro-prefetch="hover"><svg class="site-nav-home-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+			{/* Only the page of a section has aria-current="page"; a page below it has "true". */}
 			{/* On Pages, prefetching search HTML also fetches React through HTTP Link headers. */}
 			{links.map(({ href, label, active, icon }) => (
-				<a href={href} aria-current={active ? 'page' : undefined} class="site-nav-link" data-astro-prefetch={href === '/docs/' ? 'hover' : 'false'}>
+				<a href={href} aria-current={currentPath === href ? 'page' : active ? 'true' : undefined} class="site-nav-link" data-astro-prefetch={href === '/docs/' ? 'hover' : 'false'}>
 					<span class="site-nav-label">
 						<svg class="site-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
 						{label}{active && <span class="site-nav-underline" aria-hidden="true" />}
