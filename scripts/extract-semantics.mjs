@@ -193,6 +193,36 @@ function guardBranch(body, guardIndex) {
 // mentions the word without being a git command.
 export const GIT_COMMAND_WORD = String.raw`(?<!\.)\bgit(?:count)?\b`;
 
+// The first matching rule wins; text no rule recognizes is a general utility tip.
+const TIP_CATEGORY_RULES = [
+  { category: 'security', pattern: /\bcgm\b|credential|secret service/ },
+  { category: 'pipe', pattern: /\bpipe\b|stderr|stdout|\bnul\b|\bne\b|wc -l/ },
+  { category: 'globbing', pattern: /glob|glob_dots|numeric_glob_sort|extended_glob|\*\(d\)|dotfiles/ },
+  { category: 'history', pattern: /\bhistory\b|hist_ignore_space|ctrl\+r/ },
+  { category: 'nix', pattern: /\bnpkg\b|\bnix\b|\bnixpkgs\b/ },
+  { category: 'packages', pattern: /\bupkg\b|package managers?|outdated packages|arch-family|aur updates?|flatpak|\bnpm\b/ },
+  { category: 'network', pattern: /\bports\b|\bmyip\b|\bweather\b|\bheaders\b|https|http/ },
+  { category: 'git', pattern: new RegExp(String.raw`${GIT_COMMAND_WORD}|\bglog\b|\bgpr\b|\bgun\b|\bgcount\b|\bcroot\b|\bfbr\b|\bgs\b|\bgd\b|\bgaa?\b|\bgco\b|\bgb\b`) },
+  { category: 'process', pattern: /\bfkill\b|process(?:es)?|sigterm|sigkill|send a signal/ },
+  { category: 'fzf', pattern: /ctrl\+t|alt\+c|\bzi\b|fuzzy|selected file path/ },
+  { category: 'navigation', pattern: /auto_cd|director(?:y|ies)|directory stack|pushd|popd|dirs -v|previous directory|\bcd\b|\bll\b|\blt\b|move up|go up|\bz\s+<|\bzwork\b/ },
+  { category: 'search', pattern: /\bff\b|\bft\b|todo|search (?:text|file contents)|find files?/ },
+  { category: 'viewing', pattern: /\bpeek\b|preview a file|file preview/ },
+  { category: 'shell', pattern: /\bzhelp\b|spell-correction|completion|case-insensitive|press tab|shell/ },
+];
+
+export function inferTipCategory(text) {
+  const lower = text.toLowerCase();
+
+  for (const rule of TIP_CATEGORY_RULES) {
+    if (rule.pattern.test(lower)) {
+      return rule.category;
+    }
+  }
+
+  return 'utility';
+}
+
 // `command -v tool` and `whence -p tool` (a PATH-only lookup that ignores
 // aliases and functions) both probe for an installed command.
 const COMMAND_PROBE = String.raw`(?:command -v|(?:builtin\s+)?whence -p)`;

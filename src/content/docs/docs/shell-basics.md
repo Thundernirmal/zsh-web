@@ -46,7 +46,7 @@ cd ~1
 popd
 ```
 
-Because `AUTO_PUSHD` is on, ordinary `cd` populates this stack automatically.
+With `AUTO_PUSHD`, ordinary `cd`, `mkcd`, `croot`, `zwork go`, `zwork --pick` and `fbr` worktree jumps keep a directory stack without duplicate paths. Use `dirs -v` to find the index, then `cd ~2` to revisit entry 2.
 
 ### History
 
@@ -79,15 +79,17 @@ Global completion styles (`50-completion.zsh`) stay intentionally minimal for sp
 
 Heavy menu selection, grouped listings, and global colored completion lists are omitted to keep Tab fast.
 
-Command-specific completions (`66-compdefs.zsh`) cover all 24 public commands:
+Command-specific completions (`66-compdefs.zsh`) cover all 26 public commands:
 
 ```zsh
 upkg      npkg       cgm        ztheme     zhelp      zdoctor
 tips      extract    peek       mkcd       ff         ft
 headers   dusage     bigfiles   fkill      fbr        croot
 path      ports      myip       weather    gitcount   fanprofile
+zwork     zmachine
 ```
 
+- `zwork` completes names with paths from both files after `go`, `path`, `run`, or `--pick` and offers commands after `run NAME`. `zmachine compare` completes filenames.
 - `npkg` and `cgm` completions register only when their commands are defined.
 - No-argument helpers (`croot`, `path`, `myip`, `weather`, `gitcount`, `fanprofile`) show a `no arguments` hint on Tab; type `-` first to complete `-h`/`--help`.
 - `upkg --only` and `--skip` offer only managers detected on this machine (marking active managers vs alternates `available via --only`).

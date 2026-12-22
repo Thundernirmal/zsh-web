@@ -135,8 +135,8 @@
     "exampleCopyable": true
   },
   {
-    "id": "tip-9d0196ba",
-    "text": "Run dirs -v to inspect the directory stack",
+    "id": "tip-ddcb5920",
+    "text": "Run dirs -v to inspect the directory stack or - to go back",
     "category": "navigation",
     "source": "core",
     "availability": "Always available"
@@ -451,19 +451,8 @@
     "example": "peek <file>"
   },
   {
-    "id": "tip-2e7d460b",
-    "text": "Run ports 8080 or ports nginx to narrow the listening sockets",
-    "category": "network",
-    "source": "core",
-    "availability": "Available when ss is installed",
-    "commandId": "command-ports",
-    "commandName": "ports",
-    "example": "ports 8080",
-    "exampleCopyable": true
-  },
-  {
-    "id": "tip-67773123",
-    "text": "Run ports to show listening sockets and their processes",
+    "id": "tip-481e1704",
+    "text": "Run ports to list listening sockets or ports 8080 to narrow the results",
     "category": "network",
     "source": "core",
     "availability": "Available when ss is installed",
@@ -659,22 +648,22 @@
     "exampleCopyable": true
   },
   {
+    "id": "tip-7235b007",
+    "text": "Run zwork --pick app to filter workspaces, then Ctrl+U to see them all",
+    "category": "navigation",
+    "source": "fzf",
+    "availability": "Available when fzf is ready in an interactive shell",
+    "commandId": "command-zwork",
+    "commandName": "zwork",
+    "example": "zwork --pick app",
+    "exampleCopyable": true
+  },
+  {
     "id": "tip-62c43d49",
     "text": "Start a command with a space to keep it out of saved history",
     "category": "history",
     "source": "core",
     "availability": "Always available"
-  },
-  {
-    "id": "tip-8b3547a2",
-    "text": "Use - to return to the previous directory",
-    "category": "navigation",
-    "source": "core",
-    "availability": "Always available",
-    "commandId": "command-item-280c94",
-    "commandName": "-",
-    "example": "-",
-    "exampleCopyable": true
   },
   {
     "id": "tip-74821806",
@@ -691,8 +680,8 @@
     "availability": "Always available"
   },
   {
-    "id": "tip-5b9deee3",
-    "text": "Use [WT] in fbr to spot branches checked out in another worktree",
+    "id": "tip-2f7cbb0f",
+    "text": "Use * in fbr to spot the current branch and [WT] for other worktrees",
     "category": "git",
     "source": "fzf",
     "availability": "Available when fzf is ready in an interactive shell"
@@ -732,14 +721,14 @@
     "example": "ft --hidden --no-ignore"
   },
   {
-    "id": "tip-e89bb01c",
-    "text": "Use ft -i to ignore case or ft -F to search literal text",
+    "id": "tip-6dc7ce27",
+    "text": "Use ft -w for whole words, -i to ignore case, or -F for literal text",
     "category": "search",
     "source": "core",
     "availability": "Available when ripgrep or grep is installed",
     "commandId": "command-ft",
     "commandName": "ft",
-    "example": "ft -i"
+    "example": "ft -w"
   },
   {
     "id": "tip-6335df34",
@@ -816,6 +805,17 @@
     "exampleCopyable": true
   },
   {
+    "id": "tip-4fe0edc0",
+    "text": "Use zmachine compare laptop.txt to check this shell against a saved snapshot",
+    "category": "shell",
+    "source": "core",
+    "availability": "Always available",
+    "commandId": "command-zmachine",
+    "commandName": "zmachine",
+    "example": "zmachine compare laptop.txt",
+    "exampleCopyable": true
+  },
+  {
     "id": "tip-55d00dd9",
     "text": "Use ZSH_FZF_LAYOUT=roomy for a larger rounded finder with extra spacing",
     "category": "utility",
@@ -838,6 +838,17 @@
     "commandId": "command-ztheme",
     "commandName": "ztheme",
     "example": "ztheme show custom",
+    "exampleCopyable": true
+  },
+  {
+    "id": "tip-9fc203f8",
+    "text": "Use zwork save app in a project, then zwork go app from anywhere",
+    "category": "navigation",
+    "source": "core",
+    "availability": "Always available",
+    "commandId": "command-zwork",
+    "commandName": "zwork",
+    "example": "zwork save app",
     "exampleCopyable": true
   }
 ]

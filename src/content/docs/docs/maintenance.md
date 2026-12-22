@@ -44,7 +44,7 @@ Heavy implementations live in fixed repo-local lazy helpers under `lib/` and `fu
 | `lib/help-catalogue.zsh` | `zhelp` command, matching, interactive palette, and live availability checks |
 | `lib/tips-catalogue.zsh` | Short, actionable reminders for user-facing actions only |
 
-Completed specs, plans, and audits live in Git history; keep current behavior here and update every affected surface when user-facing behavior changes. See [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/7c2f7618a4ab237b326adbabe830509d960505f1/AGENTS.md) for companion website (`zsh-web`) compatibility rules.
+Completed specs, plans, and audits live in Git history; keep current behavior here and update every affected surface when user-facing behavior changes. See [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/cd515399c9b1075b14c00f48dc434320ad419b08/AGENTS.md) for companion website (`zsh-web`) compatibility rules.
 
 ### Editing rules
 
@@ -74,4 +74,4 @@ python3 scripts/benchmark-workloads.py --workload parser --size 1000 --baseline-
 
 - `scripts/benchmark-startup.zsh` measures warm command and interactive startup using a temporary history file.
 - `scripts/benchmark-workloads.py` times synthetic helper and startup workloads in isolated environments (supports `--baseline-ref`, `--output`, and `--self-test`).
-- For a stable-release manual QA pass, use the gitignored `qa-features.csv` checklist described in [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/7c2f7618a4ab237b326adbabe830509d960505f1/AGENTS.md).
+- For a stable-release manual QA pass, use the gitignored `qa-features.csv` checklist described in [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/cd515399c9b1075b14c00f48dc434320ad419b08/AGENTS.md).

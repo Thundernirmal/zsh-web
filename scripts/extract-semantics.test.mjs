@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 test('capability requirements preserve all/any semantics without shell expressions', () => {
   assert.equal(describeCommandCondition('if (( $+commands[pacman] && $+commands[checkupdates] && $+commands[fakeroot] )); then'), 'Available when pacman, checkupdates, and fakeroot are installed');
@@ -106,4 +106,10 @@ test('git command word ignores .git directory paths', () => {
   const git = new RegExp(GIT_COMMAND_WORD);
   for (const text of ['run git status', 'gitcount shows totals', 'git']) assert.equal(git.test(text), true, text);
   for (const text of ['search .git and ignored files', 'gitignore', 'legit']) assert.equal(git.test(text), false, text);
+});
+
+test('named-workspace tips are filed under navigation, like the zwork command', () => {
+  assert.equal(inferTipCategory('Use zwork save app in a project, then zwork go app from anywhere'), 'navigation');
+  assert.equal(inferTipCategory('Run zwork --pick app to filter workspaces, then Ctrl+U to see them all'), 'navigation');
+  assert.equal(inferTipCategory('Use --help with any helper to see its usage'), 'utility');
 });

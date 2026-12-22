@@ -343,8 +343,8 @@
   {
     "id": "command-ft",
     "name": "ft",
-    "command": "ft [--pick] [options] <pattern> [path]",
-    "usage": "ft [--pick] [options] <pattern> [path]",
+    "command": "ft [--pick] [-w|--word-regexp] [options] <pattern> [path]",
+    "usage": "ft [--pick] [-w|--word-regexp] [options] <pattern> [path]",
     "description": "Search file contents; --pick opens a match",
     "type": "function",
     "category": "search",
@@ -1000,6 +1000,21 @@
     "mutation": "session"
   },
   {
+    "id": "command-zmachine",
+    "name": "zmachine",
+    "command": "zmachine [show|snapshot|compare FILE]",
+    "usage": "zmachine [show|snapshot|compare FILE]",
+    "description": "Compare shell setup across machines",
+    "type": "function",
+    "category": "meta",
+    "source": "lib/functions-system.zsh",
+    "examples": [
+      "zmachine show"
+    ],
+    "canonical": "zmachine",
+    "mutation": "read"
+  },
+  {
     "id": "command-ztheme",
     "name": "ztheme",
     "command": "ztheme <list|current|show|use|reset|export> [theme]",
@@ -1021,5 +1036,21 @@
     ],
     "canonical": "ztheme",
     "mutation": "session"
+  },
+  {
+    "id": "command-zwork",
+    "name": "zwork",
+    "command": "zwork [list|--pick [query ...]|check|save NAME|go NAME|path NAME|run NAME COMMAND ...]",
+    "usage": "zwork [list|--pick [query ...]|check|save NAME|go NAME|path NAME|run NAME COMMAND ...]",
+    "description": "Save, enter, or run commands in named workspaces",
+    "type": "function",
+    "category": "navigation",
+    "source": "lib/functions-files.zsh",
+    "dependencies": "fzf 0.68.0+ for --pick",
+    "examples": [
+      "zwork run shell git status"
+    ],
+    "canonical": "zwork",
+    "mutation": "mixed"
   }
 ]

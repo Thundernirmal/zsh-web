@@ -650,6 +650,26 @@ test('guide code blocks copy their exact contents and report failures', async ({
   await expect(block.getByRole('button', { name: 'Copy code', exact: true })).toBeFocused();
 });
 
+test('section links land just below the header on pages with code blocks above the target', async ({ page }) => {
+  // Copy toolbars above the heading must not push it down after the router has scrolled. The
+  // scroll padding allows for a taller header until the real one is measured, hence the range.
+  const gap = () => page.locator('#general-helpers').evaluate((heading) =>
+    Math.round(heading.getBoundingClientRect().top - document.querySelector('[data-site-header]')!.getBoundingClientRect().bottom));
+  const landed = async () => {
+    await expect(page).toHaveURL(/\/docs\/commands\/#general-helpers$/);
+    await expect(page.locator('.markdown-doc pre:not([data-copy-ready])')).toHaveCount(0);
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect.poll(gap).toBeLessThanOrEqual(48);
+  };
+  await page.goto('/docs/commands/#general-helpers');
+  await landed();
+  await page.goto('/commands/zwork/');
+  await page.getByRole('link', { name: 'General helpers', exact: true }).click();
+  await landed();
+  await page.goto('/docs/#general-helpers');
+  await landed();
+});
+
 test('guide search results open the matching section, labelled with its topic', async ({ page }) => {
   await page.goto('/docs/');
   const input = page.getByRole('searchbox', { name: 'Search docs', exact: true });
