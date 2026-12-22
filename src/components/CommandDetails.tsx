@@ -1,11 +1,13 @@
 import { Fragment } from 'react';
+import { TriangleAlertIcon } from 'lucide-react';
 import { CopyButton } from '@/components/CopyButton';
 import { highlightText } from '@/components/HighlightText';
 import { SyntaxCode } from '@/components/SyntaxCode';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { buildFeatureDetails, commandId, splitExample, splitOptionNotes, type FeatureDetail } from '@/lib/command-search';
-import { commandHref, type ShellCommand } from '@/lib/shell-docs';
+import { commandCaution } from '@/lib/command-cautions';
+import { commandHref, commandLabel, type ShellCommand } from '@/lib/shell-docs';
 import source from '@/data/source.json';
 import {
   Table,
@@ -17,6 +19,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
+/** What the command changes. A command that writes gets a warning, one that changes only the session does not. */
+function Caution({ command }: { command: ShellCommand }) {
+  const caution = commandCaution(command);
+  if (!caution) return null;
+  const session = command.mutation === 'session';
+  return (
+    <p
+      className={session ? 'detail-body border-l-2 pl-3 text-muted-foreground' : 'detail-body border-l-2 border-(--tone-yellow) pl-3'}
+      data-command-caution={session ? undefined : ''}
+    >
+      {!session && (
+        <strong className="font-medium text-(--tone-yellow)">
+          <TriangleAlertIcon className="mr-1 inline size-4 align-[-0.15em]" aria-hidden="true" />
+          Caution:{' '}
+        </strong>
+      )}
+      {caution.split('`').map((part, index) => (index % 2 ? <kbd key={index} className="inline-block max-w-full" translate="no">{part}</kbd> : part))}
+    </p>
+  );
+}
+
 function Example({ example, query }: { example: string; query: string }) {
   const { command, annotation } = splitExample(example);
   return (
@@ -27,7 +50,7 @@ function Example({ example, query }: { example: string; query: string }) {
         </pre>
         <CopyButton
           text={command}
-          label="Copy example"
+          label={`Copy example: ${command}`}
           className="size-7 shrink-0 opacity-70 group-hover/example:opacity-100 transition-opacity"
         />
       </div>
@@ -59,19 +82,9 @@ function FeatureTable({
 
   return (
     <section className="grid min-w-0 gap-2.5" aria-labelledby={`${id}-features`} data-feature-table>
-      <div
-        className="grid min-w-0 gap-0.5 sm:grid-cols-[auto_1fr] sm:items-baseline sm:gap-3"
-        data-feature-introduction
-      >
-        <h3 id={`${id}-features`} className="detail-section-heading" data-detail-section-heading>
-          {hasFeatureExamples ? 'Features & Examples' : 'Features'}
-        </h3>
-        {hasFeatureExamples && (
-          <p className="detail-body text-muted-foreground" data-detail-body>
-            Examples appear only where they add useful detail.
-          </p>
-        )}
-      </div>
+      <h3 id={`${id}-features`} className="detail-section-heading" data-detail-section-heading>
+        {hasFeatureExamples ? 'Features and examples' : 'Features'}
+      </h3>
       <dl className="grid md:hidden">
         {features.map((feature, index) => (
           <div
@@ -86,12 +99,12 @@ function FeatureTable({
                 </pre>
               </dt>
             ) : (
-              <dt className="detail-label">General Feature</dt>
+              <dt className="detail-label">General feature</dt>
             )}
             <dd className="grid min-w-0 gap-1.5">
               <p className="detail-body" data-detail-body>
                 {highlightText(feature.description, query)}
-                    {feature.aliases?.length ? <span className="block text-sm text-muted-foreground">Also known as: <span translate="no">{feature.aliases.join(', ')}</span></span> : null}
+                {feature.aliases?.length ? <span className="block text-sm text-muted-foreground">Also known as: <span translate="no">{feature.aliases.join(', ')}</span></span> : null}
               </p>
               {feature.examples.length > 0 && (
                 <div className="grid min-w-0 border-l pl-3">
@@ -126,7 +139,7 @@ function FeatureTable({
           <TableBody>
             {features.map((feature) => (
               <TableRow key={`${feature.usage}:${feature.description}`}>
-                <TableHead scope="row" className="h-auto align-top whitespace-normal py-2">
+                <TableHead scope="row" className="h-auto align-baseline whitespace-normal py-2">
                   {feature.usage ? (
                     <pre className="detail-code font-semibold">
                       <SyntaxCode code={feature.usage} query={query} />
@@ -135,12 +148,12 @@ function FeatureTable({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableHead>
-                <TableCell className="align-top whitespace-normal text-pretty leading-6">
+                <TableCell className="align-baseline whitespace-normal text-pretty leading-6">
                   {highlightText(feature.description, query)}
-                    {feature.aliases?.length ? <span className="block text-sm text-muted-foreground">Also known as: <span translate="no">{feature.aliases.join(', ')}</span></span> : null}
+                {feature.aliases?.length ? <span className="block text-sm text-muted-foreground">Also known as: <span translate="no">{feature.aliases.join(', ')}</span></span> : null}
                 </TableCell>
                 {hasFeatureExamples && (
-                  <TableCell className="align-top whitespace-normal">
+                  <TableCell className="align-baseline whitespace-normal">
                     {feature.examples.length > 0 ? (
                       <div className="grid min-w-0 gap-2">
                         {feature.examples.map((example) => (
@@ -148,7 +161,7 @@ function FeatureTable({
                         ))}
                       </div>
                     ) : (
-                      <span className="sr-only">No example documented</span>
+                      <span className="sr-only">No example</span>
                     )}
                   </TableCell>
                 )}
@@ -175,16 +188,9 @@ function ExampleList({
   if (examples.length === 0) return null;
   return (
     <section className="grid min-w-0 gap-2.5" aria-labelledby={`${id}-examples`}>
-      <div className="grid gap-0.5">
-        <h3 id={`${id}-examples`} className="detail-section-heading" data-detail-section-heading>
-          {additional ? 'Additional Examples' : 'Examples'}
-        </h3>
-        {additional && (
-          <p className="detail-body text-muted-foreground" data-detail-body>
-            General workflows that are not tied to one feature.
-          </p>
-        )}
-      </div>
+      <h3 id={`${id}-examples`} className="detail-section-heading" data-detail-section-heading>
+        {additional ? 'More examples' : 'Examples'}
+      </h3>
       <ul className="grid">
         {examples.map((example, index) => (
           <li key={example} className="grid min-w-0 gap-2 pt-2.5 first:pt-0">
@@ -212,7 +218,7 @@ function OptionsList({
       <h3 id={`${id}-options`} className="detail-section-heading" data-detail-section-heading>
         Options
       </h3>
-      <dl className="grid min-w-0 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]" data-command-options>
+      <dl className="grid min-w-0 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:items-baseline" data-command-options>
         {options.map((option) => (
           <Fragment key={option.flag}>
             <dt className="min-w-0 pt-2 first:pt-0 md:pt-0">
@@ -248,24 +254,28 @@ function NotesList({ id, notes, query }: { id: string; notes: string[]; query: s
 
 /** What a command needs to run. Its own page shows this under the name, a reference row with the details. */
 export function CommandMetadata({ command, query = "" }: { command: ShellCommand; query?: string }) {
-  const hasBadges =
-    command.interactive || command.terminalAdaptive || command.requires?.length || command.optional?.length;
-  if (!hasBadges && !command.availability && !command.dependencies) return null;
+  const hasBadges = command.interactive || command.terminalAdaptive || command.requires?.length;
+  const rows = [
+    ['Availability', command.availability],
+    ['Dependencies', command.dependencies],
+    ['Optional tools', command.optional?.join(', ')],
+  ].filter(([, value]) => value) as string[][];
+  if (!hasBadges && rows.length === 0) return null;
   return (
     <div className="grid min-w-0 gap-2" data-command-metadata>
       {hasBadges && (
         <div className="flex flex-wrap gap-1.5">
           {command.interactive && (
-            <Badge variant="metadata" title="Must run in an interactive shell">
+            <Badge variant="metadata" title="This command needs an interactive terminal">
               Interactive terminal
             </Badge>
           )}
           {command.terminalAdaptive && (
             <Badge
               variant="metadata"
-              title="Styled output when the terminal supports it; plain output otherwise"
+              title="Shows rich output if the terminal permits it. If not, shows plain output"
             >
-              Adapts to terminal
+              Adapts to the terminal
             </Badge>
           )}
           {command.requires?.map((requirement) => (
@@ -273,19 +283,14 @@ export function CommandMetadata({ command, query = "" }: { command: ShellCommand
               Requires <span className="font-mono" translate="no">{requirement}</span>
             </Badge>
           ))}
-          {command.optional?.map((dependency) => (
-            <Badge key={`${commandId(command)}:optional:${dependency}`} variant="metadata">
-              Uses <span className="font-mono" translate="no">{dependency}</span> if available
-            </Badge>
-          ))}
         </div>
       )}
-      {(command.availability || command.dependencies) && (
+      {rows.length > 0 && (
         <dl className="grid min-w-0 gap-1 text-base leading-6 sm:text-sm">
-          {[['Availability', command.availability], ['Dependencies', command.dependencies]].map(([label, value]) => value && (
+          {rows.map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-wrap gap-x-3">
               <dt className="w-28 font-medium text-muted-foreground" data-detail-label>{label}</dt>
-              <dd className="min-w-0 flex-[1_1_12rem] text-pretty text-foreground">{highlightText(value, query)}</dd>
+              <dd className="min-w-0 flex-[1_1_12rem] text-pretty text-foreground" translate={label === 'Optional tools' ? 'no' : undefined}>{highlightText(value, query)}</dd>
             </div>
           ))}
         </dl>
@@ -296,63 +301,38 @@ export function CommandMetadata({ command, query = "" }: { command: ShellCommand
 
 export default function CommandDetails({ command, query = "", metadata = true }: { command: ShellCommand; query?: string; metadata?: boolean }) {
             const detailId = commandId(command).replace(/[^A-Za-z0-9_-]/g, '-');
-            const { features, unmatchedExamples } = buildFeatureDetails(command);
-            const hasFeatures = features.length > 0;
-            // Function syntax is a placeholder template, not a runnable command:
-            // the prominent copy action must hand over a concrete example
-            // instead, and only fall back to an explicitly labeled template copy.
-            const runnableExamples = (command.examples ?? []).map((example) => splitExample(example).command);
-            const firstRunnableExample = runnableExamples[0];
-            // The highlighted example should teach something beyond the name
-            // itself; bare invocations stay in the full example list.
+            const label = commandLabel(command);
+            const { features: allFeatures, unmatchedExamples } = buildFeatureDetails(command);
+            const examples = command.examples ?? [];
+            const expands = command.type === 'alias' || command.type === 'global_alias';
+            // Placeholders such as <pattern> and [path] make a syntax a template, not a runnable command.
+            const isTemplate = /[<[]/.test(command.command ?? '');
+            // The highlighted example should teach something beyond the name itself. A template
+            // cannot be copied and run, so its example shows even if it is only the name.
             // It keeps any "# note" so moving it out of the example list loses nothing.
-            const featuredExample = (command.examples ?? []).find((example) => splitExample(example).command.trim() !== command.name);
+            const featuredExample = examples.find((example) => splitExample(example).command !== label)
+              ?? (expands || !isTemplate ? undefined : examples[0]);
             // "Try an example" already shows the featured example; don't list it again below.
-            const displayExamples = unmatchedExamples.filter((example) => example !== featuredExample);
+            const isNew = (example: string) => example !== featuredExample;
+            const features = allFeatures.map((feature) => ({ ...feature, examples: feature.examples.filter(isNew) }));
+            const displayExamples = unmatchedExamples.filter(isNew);
+            const hasFeatures = features.length > 0;
             const { options, remaining: notes } = splitOptionNotes(command.notes ?? []);
             const hasReferenceDetails =
               hasFeatures || displayExamples.length > 0 || notes.length > 0 || options.length > 0;
-            const syntaxDetails: Array<{
-              label: string;
-              value: string;
-              copyText: string;
-              copyLabel: string;
-            }> = [];
+            const syntaxDetails: Array<{ label: string; value: string; copyLabel?: string }> = [];
             if (command.command) {
-              if ((command.type === 'function' || command.type === 'action')) {
-                syntaxDetails.push({
-                  label: 'Syntax',
-                  value: command.command,
-                  copyText: firstRunnableExample ?? command.command,
-                  copyLabel: firstRunnableExample
-                    ? `Copy example: ${firstRunnableExample}`
-                    : 'Copy syntax template',
-                });
-              } else {
-                syntaxDetails.push({
-                  label: 'Expands To',
-                  value: command.command,
-                  copyText: command.command,
-                  copyLabel: 'Copy expansion',
-                });
-              }
+              syntaxDetails.push(expands
+                ? { label: 'Expands to', value: command.command, copyLabel: 'expansion' }
+                : { label: 'Syntax', value: command.command, copyLabel: isTemplate ? undefined : 'syntax' });
             }
             if (command.usage && command.usage !== command.command) {
-              syntaxDetails.push({
-                label: 'Usage',
-                value: command.usage,
-                copyText: command.usage,
-                copyLabel: 'Copy usage',
-              });
+              syntaxDetails.push({ label: 'Usage', value: command.usage, copyLabel: 'usage' });
             }
 
- const caution = command.mutation === 'write'
-   ? 'Changes files, packages, Git history or running processes. Review the arguments before running.'
-   : command.mutation === 'mixed'
-   ? 'Some subcommands change stored data or packages. Check the selected operation before running.'
-   : command.mutation === 'session' ? 'Changes the current shell session or working directory.' : undefined;
  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-      {featuredExample && <section className="grid min-w-0 gap-2" aria-label="Runnable example">
+      <Caution command={command} />
+      {featuredExample && <section className="grid min-w-0 gap-2" aria-label="Try an example">
         <h3 className="detail-section-heading" data-detail-section-heading>Try an example</h3>
         <Example example={featuredExample} query={query} />
       </section>}
@@ -369,11 +349,13 @@ export default function CommandDetails({ command, query = "", metadata = true }:
                             <pre className="detail-code flex-1 font-semibold" data-detail-code>
                               <SyntaxCode code={detail.value} query={query} />
                             </pre>
-                            <CopyButton
-                              text={detail.copyText}
-                              label={detail.copyLabel}
-                              className="size-7 shrink-0"
-                            />
+                            {detail.copyLabel && (
+                              <CopyButton
+                                text={detail.value}
+                                label={`Copy ${detail.copyLabel}: ${detail.value}`}
+                                className="size-7 shrink-0"
+                              />
+                            )}
                           </div>
                         </div>
                       </Fragment>
@@ -382,15 +364,6 @@ export default function CommandDetails({ command, query = "", metadata = true }:
 
                   {metadata && <CommandMetadata command={command} query={query} />}
 
-                  {caution && (
-                    <p
-                      className="border-l-2 border-primary pl-3 text-sm leading-6 text-muted-foreground"
-                      data-command-caution
-                    >
-                      {caution}
-                    </p>
-                  )}
-
                   {hasReferenceDetails && (
                     <div className="grid min-w-0 gap-5">
                       <OptionsList id={detailId} options={options} query={query} />
@@ -398,7 +371,7 @@ export default function CommandDetails({ command, query = "", metadata = true }:
                       {hasFeatures && (
                         <FeatureTable
                           id={detailId}
-                          commandName={command.name}
+                          commandName={label}
                           features={features}
                           query={query}
                         />
@@ -417,7 +390,7 @@ export default function CommandDetails({ command, query = "", metadata = true }:
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {command.source && <a className="footer-link break-all" href={`${source.repository}/blob/${source.commit}/${command.source}`}>{command.source}</a>}
-        <CopyButton text={`https://zsh.nirmalkatariya.com${commandHref(command)}`} icon="link" label={`Copy link to ${command.name}`} />
+        <CopyButton text={`https://zsh.nirmalkatariya.com${commandHref(command)}`} icon="link" label={`Copy link to ${label}`} />
       </div>
 </div>;
 }

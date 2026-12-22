@@ -44,3 +44,19 @@ test('copy controls meet touch target dimensions in expanded references', async 
 		expect(box?.width).toBeGreaterThanOrEqual(44);
 	}
 });
+
+test('copy controls keep 44px targets on touch tablets', async ({ page }) => {
+	for (const width of [820, 1180]) {
+		await page.setViewportSize({ width, height: 820 });
+		await page.goto('/commands/upkg/');
+		const buttons = page.locator('main button').filter({ visible: true });
+		expect(await buttons.count()).toBeGreaterThan(2);
+		for (const button of await buttons.all()) {
+			const box = await button.boundingBox();
+			expect(box?.height, `${width}px`).toBeGreaterThanOrEqual(44);
+			expect(box?.width, `${width}px`).toBeGreaterThanOrEqual(44);
+		}
+		const links = page.locator('main').locator('[data-command-badges] a, [data-guide-mentions] > li > a, [data-related-commands] a');
+		for (const link of await links.all()) expect((await link.boundingBox())?.height, `${width}px`).toBeGreaterThanOrEqual(44);
+	}
+});
