@@ -1,0 +1,32 @@
+/* A command's page: the reference, then where else to look beside it. */
+.command-page {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-8 border-t pt-6;
+}
+
+.command-page-aside {
+  @apply grid min-w-0 content-start gap-8;
+}
+
+@media (min-width: 64rem) {
+  .command-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    column-gap: clamp(2.5rem, 4vw, 4rem);
+  }
+}
+
+/* Reading roles: 12px remains reserved for badges, counts, and keyboard hints. */
+.detail-section-heading {
+  @apply text-pretty font-heading text-lg leading-7 font-medium tracking-[-0.01em] text-foreground;
+}
+
+.detail-label {
+  @apply text-base leading-6 font-semibold text-muted-foreground md:text-sm md:leading-5;
+}
+
+.detail-body {
+  @apply text-pretty text-base leading-6 md:text-sm;
+}
+
+.detail-code {
+  @apply min-w-0 whitespace-pre-wrap break-words font-mono text-base leading-6 font-medium text-foreground md:text-sm md:leading-5;
+}

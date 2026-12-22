@@ -1,0 +1,146 @@
+.markdown-doc a {
+  @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+.markdown-doc {
+  @apply grid w-full min-w-0 max-w-[68ch] grid-cols-[minmax(0,1fr)] gap-4 text-base leading-7 text-foreground;
+}
+
+.markdown-doc h1 {
+  @apply text-pretty text-4xl leading-none font-medium tracking-[-0.03em];
+}
+
+.markdown-doc h2 {
+  @apply mt-8 text-pretty text-2xl leading-tight font-medium tracking-[-0.025em] sm:text-3xl;
+}
+
+/* A topic opens right below its search field. */
+.markdown-doc > :is(h2, .heading-group):first-child {
+  @apply mt-0!;
+}
+
+.markdown-doc h3 {
+  @apply mt-5 text-pretty text-xl leading-snug font-medium tracking-[-0.015em];
+}
+
+.markdown-doc h4 {
+  @apply mt-3 text-pretty text-lg leading-snug font-semibold;
+}
+
+/* Headings with a self-link sit in a wrapper so the link stays out of the
+   heading's accessible name; the wrapper takes over spacing. */
+.markdown-doc .heading-group {
+  @apply flex min-w-0 items-baseline gap-2;
+}
+
+.markdown-doc .heading-group > :is(h2, h3, h4) {
+  @apply mt-0 min-w-0;
+}
+
+.markdown-doc .heading-group:has(> h2) {
+  @apply mt-8;
+}
+
+.markdown-doc .heading-group:has(> h3) {
+  @apply mt-5;
+}
+
+.markdown-doc .heading-group:has(> h4) {
+  @apply mt-3;
+}
+
+/* Self-links appear on hover/focus; touch screens without hover keep a faint mark. */
+.markdown-doc .heading-anchor {
+  @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-base font-normal text-muted-foreground no-underline opacity-0 transition-opacity before:content-['#'] hover:text-primary focus-visible:opacity-100;
+}
+
+.markdown-doc .heading-group:hover .heading-anchor {
+  @apply opacity-100;
+}
+
+@media (hover: none) {
+  .markdown-doc .heading-anchor {
+    @apply opacity-60;
+  }
+}
+
+.markdown-doc :where(p, li) {
+  @apply text-pretty wrap-break-word;
+}
+
+.markdown-doc :where(ul, ol) {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-2 pl-6;
+}
+
+.markdown-doc ul {
+  @apply list-disc;
+}
+
+.markdown-doc ol {
+  @apply list-decimal;
+}
+
+.markdown-doc li > :where(ul, ol) {
+  @apply mt-2;
+}
+
+.markdown-doc pre {
+  @apply max-w-full overflow-x-auto rounded-lg border bg-terminal-background p-4 text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+.markdown-doc pre code {
+  @apply border-0 bg-transparent p-0 text-inherit;
+}
+
+.markdown-doc :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+/* Linked code must read as a link, not as plain inline code. */
+.markdown-doc a > code {
+  @apply border-primary/45 text-primary transition-colors;
+}
+
+.markdown-doc a:hover > code {
+  @apply bg-primary/10 text-foreground;
+}
+
+.markdown-doc table code {
+  white-space: nowrap;
+}
+
+.markdown-doc table {
+  @apply block w-full max-w-full overflow-x-auto border-separate border-spacing-0 text-left text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+.markdown-doc th {
+  @apply border-y bg-card px-3 py-2 text-sm font-semibold whitespace-nowrap;
+}
+
+.markdown-doc th:first-child {
+  @apply border-l;
+}
+
+.markdown-doc th:last-child {
+  @apply border-r;
+}
+
+.markdown-doc td {
+  @apply border-b px-3 py-2 align-top;
+}
+
+.markdown-doc td:first-child {
+  @apply border-l;
+}
+
+.markdown-doc td:last-child {
+  @apply border-r;
+}
+
+.markdown-doc blockquote {
+  @apply grid gap-3 border-l-2 border-category-git pl-4 text-muted-foreground;
+}
+
+.markdown-doc hr {
+  @apply my-4 border-border;
+}

@@ -1,0 +1,52 @@
+.command-reference-link {
+  @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-[15px] sm:h-7;
+}
+
+/* A command in the reference: name and kind on one line with the description below, then three
+   aligned columns once there is room. */
+.command-row {
+  @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 pr-2;
+}
+
+.command-row-name {
+  @apply font-mono text-lg leading-7 font-medium tracking-[-0.03em] text-foreground;
+}
+
+.command-row-meta {
+  @apply flex flex-wrap items-center gap-x-3;
+}
+
+.command-row-text {
+  @apply basis-full text-pretty text-base leading-6 font-normal text-muted-foreground;
+}
+
+/* Container rems follow enlarged text, so the columns give way to the stacked row when it needs the room. */
+@container (min-width: 58rem) {
+  .command-row {
+    @apply grid items-baseline gap-x-6;
+    grid-template-columns: 14rem minmax(0, 1fr) 17rem;
+  }
+
+  .command-row-text {
+    @apply leading-7;
+    grid-area: 1 / 2;
+  }
+
+  .command-row-meta {
+    @apply grid;
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+  }
+
+  /* A label that wraps before its font loads leaves WebKit a two-line row, so labels never wrap here. */
+  .command-row-meta > * {
+    @apply whitespace-nowrap!;
+  }
+
+  .command-row-meta > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-command]:hover .command-row-name {
+  @apply text-primary;
+}
