@@ -3,38 +3,99 @@ import Layout from '@/layouts/Layout.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
 import source from '@/data/source.json';
-const guide = `${source.repository}/blob/${source.commit}/GUIDE.md`;
+
+const sections = [
+  ['before-you-start', 'Before you start'],
+  ['install', 'Install'],
+  ['check', 'Check the setup'],
+  ['first-command', 'Find a command'],
+  ['theme', 'Select a theme'],
+  ['update', 'Update'],
+  ['remove', 'Remove'],
+];
+const git = 'git -C "$HOME/.config/zsh"';
 ---
-<Layout title="Get Started" description="Install the GNU/Linux-focused Zsh configuration, check dependencies and find your first command.">
-  <PageHeader title="Get Started"><p>A GNU/Linux-focused layer for your own Zsh setup.</p></PageHeader>
-  <div class="steps motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
-    <section>
-      <h2 class="section-title">Install the shared configuration</h2>
+<Layout title="Get started" description="Install the Zsh configuration on GNU/Linux, check the setup, find a first command, and update or remove the configuration.">
+  <PageHeader title="Get started">
+    <p>Install a Zsh configuration for GNU/Linux. Your own <code translate="no">~/.zshrc</code> loads it.</p>
+    <nav slot="meta" class="flex flex-wrap gap-x-4" aria-label="Sections of this page">
+      {sections.map(([id, label]) => <a class="footer-link" href={`#${id}`}>{label}</a>)}
+    </nav>
+  </PageHeader>
+  <div class="steps reading-width motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-(--motion-enter)">
+    <section id="before-you-start">
+      <h2 class="section-title">Before you start</h2>
       <div>
-      <p>Your machine-local <code>~/.zshrc</code> owns Oh My Zsh, Starship, PATH and completion initialization. The shared modules load from <code>~/.config/zsh</code>. Clone into an empty target directory:</p>
-      <ShellSnippet code={'git clone https://github.com/Thundernirmal/zsh.git "$HOME/.config/zsh"'} copyLabel="Copy clone command" />
-      <p>Add this to <code>~/.zshrc</code> after Oh My Zsh if the shared aliases should override framework defaults:</p>
-      <ShellSnippet code={'if [ -r "$HOME/.config/zsh/init.zsh" ]; then\n  source "$HOME/.config/zsh/init.zsh"\nfi'} copyLabel="Copy Zsh configuration" kind="config" />
-      <p>Without a framework, initialize completion before that snippet:</p>
-      <ShellSnippet code="autoload -Uz compinit && compinit -i" copyLabel="Copy completion command" />
+      <ul class="grid list-disc gap-1.5 pl-5">
+        <li>The configuration operates only on GNU/Linux. It does not support macOS or BSD.</li>
+        <li>The pickers must have fzf {source.fzfMinimum} or newer. If your distribution supplies an older version, install a version from the <a class="text-link" href="https://github.com/junegunn/fzf/releases">fzf releases</a>.</li>
+        <li>The full setup also uses <code translate="no">git</code>, <code translate="no">curl</code>, <code translate="no">ss</code>, <code translate="no">lsd</code> and <code translate="no">zoxide</code>.</li>
+        <li>The configuration replaces the aliases <code translate="no">ls</code>, <code translate="no">ll</code>, <code translate="no">la</code>, <code translate="no">lt</code>, <code translate="no">grep</code> and <code translate="no">diff</code>.</li>
+        <li>It saves the history in <code translate="no">~/.zsh_history</code>, and all open shells share it. To use a different file, set <code translate="no">ZSH_HISTFILE</code>.</li>
+      </ul>
+      <p>The Guide lists <a class="text-link" href="/docs/installation/#before-you-start">all the items that change</a>.</p>
       </div>
     </section>
-    <section>
-      <h2 class="section-title">Check your tools</h2>
+    <section id="install">
+      <h2 class="section-title">Install the configuration</h2>
       <div>
-      <p>The intended setup uses Zsh, git, curl, ss, lsd, zoxide and fzf. Every fuzzy picker requires stable fzf {source.fzfMinimum} or newer. Optional tools enable extra workflows; each command reference lists its requirements.</p>
-      <ShellSnippet code="$HOME/.config/zsh/scripts/check-deps.sh" copyLabel="Copy dependency check command" />
-      <p>Restart your shell after installing dependencies. The configuration loads heavy command domains on first use.</p>
+      <p>If <code translate="no">~/.config/zsh</code> contains your own files, move them to a different location. Then clone release {source.release}. The configuration loads only from that directory:</p>
+      <ShellSnippet code={`git clone --branch ${source.release} ${source.repository}.git "$HOME/.config/zsh"`} copyLabel="Copy clone command" />
+      <p>Add this line near the end of <code translate="no">~/.zshrc</code>. It starts Tab completion. With Oh My Zsh, do not add it, because Oh My Zsh does this for you:</p>
+      <ShellSnippet code="autoload -Uz compinit && compinit -i" copyLabel="Copy completion line" kind="config" />
+      <p>Add this block below that line. With Oh My Zsh, put the block after the line that sources <code translate="no">oh-my-zsh.sh</code>:</p>
+      <ShellSnippet code={'if [ -r "$HOME/.config/zsh/init.zsh" ]; then\n  source "$HOME/.config/zsh/init.zsh"\nfi'} copyLabel="Copy source block" kind="config" />
       </div>
     </section>
-    <section>
-      <h2 class="section-title">Find your first command</h2>
+    <section id="check">
+      <h2 class="section-title">Check the setup</h2>
       <div>
+      <p>Start the shell again. This loads the new commands:</p>
+      <ShellSnippet code="exec zsh" copyLabel="Copy restart command" />
+      <p>Find the tools that are missing:</p>
+      <ShellSnippet code="$HOME/.config/zsh/scripts/check-deps.sh" copyLabel="Copy tool check command" />
+      <p>If you install a tool, start the shell again. Then use <a class="text-link" href="/commands/zdoctor/" translate="no">zdoctor</a> to find problems in the setup. It changes nothing:</p>
       <ShellSnippet code="zdoctor" copyLabel="Copy zdoctor command" />
-      <p><a class="text-link" href="/commands/zdoctor/">zdoctor</a> diagnoses setup and integration status. Then run <code>zhelp --plain</code> to browse commands or <code>zhelp package</code> to find package workflows. The interactive palette queues an editable example.</p>
-      <p><a class="footer-link" href="/commands/">Browse Commands</a> · <a class="footer-link" href="/troubleshooting/">Troubleshooting</a></p>
+      <p>If a check fails, refer to <a class="text-link" href="/troubleshooting/">Troubleshooting</a>.</p>
       </div>
     </section>
-    <p class="steps-note">Based on the <a class="text-link" href={guide}>shell GUIDE at {source.commit.slice(0, 8)}</a>. Cloning installs the shell repository's current revision; this website documents the pinned snapshot shown in the footer.</p>
+    <section id="first-command">
+      <h2 class="section-title">Find a command</h2>
+      <div>
+      <p><a class="text-link" href="/commands/zhelp/" translate="no">zhelp</a> opens a list of the commands. Select a command to put an example on the command line. You can then edit the example. <code translate="no">zhelp</code> does not run it:</p>
+      <ShellSnippet code="zhelp" copyLabel="Copy zhelp command" />
+      <p><a class="footer-link" href="/commands/">Browse commands</a></p>
+      </div>
+    </section>
+    <section id="theme">
+      <h2 class="section-title">Select a theme</h2>
+      <div>
+      <p>The output and the pickers use the colors of your terminal. To see the other themes, run <code translate="no">ztheme list</code>. To keep a theme, add its name above the line that sources <code translate="no">init.zsh</code>:</p>
+      <ShellSnippet code="typeset -g ZSH_UI_THEME=nord" copyLabel="Copy theme setting" kind="config" />
+      <p>The Guide shows <a class="text-link" href="/docs/themes/">all themes and glyph settings</a>.</p>
+      </div>
+    </section>
+    <section id="update">
+      <h2 class="section-title">Update</h2>
+      <div>
+      <p>This site documents release {source.release}. To change to this release, fetch the tags and check it out:</p>
+      <ShellSnippet code={`${git} fetch --tags && ${git} checkout ${source.release}`} copyLabel="Copy update command" />
+      <p>Then run <code translate="no">exec zsh</code> and <code translate="no">zdoctor</code>. For a different release or the <code translate="no">master</code> branch, refer to <a class="text-link" href="/docs/installation/#update">Update in the Guide</a>.</p>
+      </div>
+    </section>
+    <section id="remove">
+      <h2 class="section-title">Remove</h2>
+      <div>
+      <ol class="grid list-decimal gap-1.5 pl-5">
+        <li>If you used <code translate="no">cgm</code>, delete the credentials that you do not want to keep. You cannot do this with <code translate="no">cgm</code> after you remove the configuration.</li>
+        <li>Copy the files that you want to keep, for example <code translate="no">workspaces.local.conf</code>. The last step deletes them.</li>
+        <li>Remove the source block and the <code translate="no">ZSH_*</code> settings from <code translate="no">~/.zshrc</code>. Then run <code translate="no">exec zsh</code>.</li>
+        <li>Delete the directory and all your changes in it:</li>
+      </ol>
+      <ShellSnippet code={'rm -rf "$HOME/.config/zsh"'} copyLabel="Copy delete command" />
+      <p>Close the other open terminals. The history and some cache files stay on your machine. For their locations, refer to <a class="text-link" href="/docs/installation/#remove">Remove in the Guide</a>.</p>
+      </div>
+    </section>
+    <p class="steps-note">This page is a short version of <a class="text-link" href="/docs/installation/">Installation in the Guide</a>.</p>
   </div>
 </Layout>

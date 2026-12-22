@@ -9,11 +9,12 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 			body: JSON.stringify([
 				{
 					text: 'Run croot to enter the Git repository root',
-                    commandId: 'command-croot',
-                    commandName: 'croot',
 					category: 'navigation',
-					source: 'globals',
+					source: 'Globals',
 					availability: 'Always available',
+					name: 'croot',
+					href: '/commands/croot/',
+					copy: 'croot',
 				},
 			]),
 		});
@@ -26,7 +27,7 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	expect(requests).toEqual([]);
 	const category = page.locator('[data-tip-category]');
 	// The card opens on a real catalogue tip with its real badges, not placeholders.
-	await expect(page.locator('[data-tip-text]')).not.toHaveText(/Choose Show Random Tip/);
+	await expect(page.locator('[data-tip-text]')).not.toBeEmpty();
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', /\S/);
 	await expect(category.locator('[data-tip-category-label]')).not.toBeEmpty();
@@ -34,10 +35,10 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 	const card = page.locator('[data-tip-roulette]');
 	const initialHeight = (await card.boundingBox())?.height;
 	const initialText = await page.locator('[data-tip-text]').textContent();
-	await page.getByRole('button', { name: 'Show Random Tip' }).click();
+	await page.getByRole('button', { name: 'Show random tip' }).click();
 	await expect.poll(() => requests.length).toBe(1);
 	await expect(page.locator('[data-tip-text]')).not.toHaveText(initialText ?? '');
-	await expect(page.locator('[data-tip-reference]')).toHaveCount(0);
+	await expect(page.locator('[data-tip-text]').getByRole('link')).toHaveText('croot');
 	await expect(category).toBeVisible();
 	await expect(category).toHaveAttribute('data-category', 'navigation');
 	// Space for the longest tip and availability note is reserved, so the swap causes no layout shift.
@@ -60,14 +61,14 @@ test('tip roulette loads its catalogue on demand and honors reduced motion', asy
 		};
 	});
 	expect(categoryLayout).toEqual({ display: 'flex', labelInsideBadge: true });
-	await expect(page.getByRole('button', { name: 'Show Random Tip' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Show random tip' })).toBeEnabled();
 });
 
-test('homepage introduction reads as one spaced sentence', async ({ page }) => {
+test('homepage introduction gives the type and the platform in spaced sentences', async ({ page }) => {
 	await page.goto('/');
 	const intro = page.locator('#home-page-header p');
 	await expect(intro).toHaveText(
-		'A living guide to aliases, functions, tips, and workflows, extracted directly from the Thundernirmal/zsh (opens in a new tab) repository.',
+		'A Zsh configuration for GNU/Linux that you can install. Find its commands, tips and workflows here. The source is in the Thundernirmal/zsh (opens in a new tab) repository.',
 	);
 	await expect(intro.getByRole('link', { name: 'Thundernirmal/zsh (opens in a new tab)' })).toHaveAttribute(
 		'href',
@@ -79,7 +80,7 @@ test('the committed shell guide is reachable from the homepage', async ({ page }
 	// The entrance animation makes Playwright scroll again, and smooth scrolling then moves the link during the click.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
-	const docsAction = page.locator('main').getByRole('link', { name: 'Read Docs', exact: true });
+	const docsAction = page.locator('main').getByRole('link', { name: 'Read the Guide', exact: true });
 	await expect(docsAction).toHaveAttribute('href', '/docs/');
 	await docsAction.click();
 	await expectRoute(page, '/docs/');
@@ -98,7 +99,7 @@ test('home search opens the command reference with the query applied', async ({ 
 
 test('what commands change stays folded until it is opened from the keyboard', async ({ page }) => {
 	await page.goto('/');
-	const section = page.getByRole('region', { name: 'What they change' });
+	const section = page.getByRole('region', { name: 'What the commands change' });
 	const names = section.locator('.effect-names').first();
 	await expect(section.getByText(/^\d+ of \d+ commands only read/)).toBeVisible();
 	await expect(names).toBeHidden();

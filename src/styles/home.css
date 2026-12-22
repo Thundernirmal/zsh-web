@@ -1,5 +1,5 @@
-/* The home page only. Section names, spacing and dividers follow nirmalkatariya.com; green is the
-   colour that site gives this one. */
+/* The home page. The 404 page uses its search field and links. Section names, spacing and dividers follow
+   nirmalkatariya.com; green is the colour that site gives this one. */
 main:has(> .home-opening) {
   gap: 0;
   padding-block: 0;
@@ -22,14 +22,13 @@ main:has(> .home-opening) {
   overflow-wrap: anywhere;
 }
 
-/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width,
-   enlarged text included. */
+/* Fills a phone, then stops at 88px. The container cap keeps it on one line at every width, enlarged
+   text included. With more space between the letters, it wraps. */
 .home-offer h1 {
   margin-left: -0.05em;
-  font-size: min(18.6cqi, 5.5rem);
+  font-size: min(18cqi, 5.5rem);
   line-height: 1;
   letter-spacing: -0.035em;
-  white-space: nowrap;
 }
 
 .home-offer > p {
@@ -49,7 +48,7 @@ main:has(> .home-opening) {
   }
 
   .home-offer h1 {
-    font-size: min(18.6cqi, clamp(4.75rem, 6vw, 5.5rem));
+    font-size: min(18.4cqi, clamp(4.75rem, 6vw, 5.5rem));
   }
 
   .home-terminal,
@@ -94,19 +93,22 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .home-link:hover {
   text-decoration-color: currentColor;
 }
 
+/* An outline, because forced colors remove a ring that is a shadow. */
 .home-link:focus-visible,
 .command-index a:focus-visible,
 .guide-list a:focus-visible,
+.effects :is(summary, a):focus-visible,
+.home-search:has(input:focus-visible),
 .home-search button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .home-section {
@@ -137,11 +139,6 @@ main:has(> .home-opening) {
   border: 1px solid var(--input);
 }
 
-.home-search:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 1px var(--ring);
-}
-
 .home-search svg {
   flex: none;
   width: 1.125rem;
@@ -167,7 +164,7 @@ main:has(> .home-opening) {
 
 .home-search button {
   min-height: 2.75rem;
-  padding-inline: 1rem;
+  padding-inline: min(1rem, 4vw);
   font-weight: 600;
 }
 
@@ -198,14 +195,15 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .command-index dt a:hover {
   text-decoration-color: currentColor;
 }
 
-.command-index dd {
+.command-index dd,
+.effect-names {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.25rem;
@@ -213,7 +211,8 @@ main:has(> .home-opening) {
 }
 
 /* The names are the picture: the whole catalogue, set large in its own category colours. */
-.command-index dd a {
+.command-index dd a,
+.effect-names a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -328,11 +327,6 @@ main:has(> .home-opening) {
   display: none;
 }
 
-.effects summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-
 .effects summary:hover .effect-claim {
   color: var(--foreground);
 }
@@ -341,7 +335,7 @@ main:has(> .home-opening) {
   grid-area: 1 / 2;
   width: 1.25rem;
   color: var(--muted-foreground);
-  transition: rotate var(--motion-hover) ease;
+  transition: rotate var(--motion-base) ease;
 }
 
 .effects[open] summary svg {
@@ -389,21 +383,23 @@ main:has(> .home-opening) {
   text-wrap: pretty;
 }
 
-.effect-list .effect-names {
-  margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  white-space: pre-wrap;
+.effect-names a {
+  font-size: inherit;
+  letter-spacing: 0;
   color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 0.3em;
+}
+
+.effect-names a:hover {
+  text-decoration-color: currentColor;
 }
 
 @media (min-width: 64rem) {
   .effect-list > div {
     grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 6fr);
     align-items: baseline;
-  }
-
-  .effect-list .effect-names {
-    margin-top: 0;
   }
 }
 
@@ -456,7 +452,7 @@ main:has(> .home-opening) {
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--motion-hover) ease;
+  transition: text-decoration-color var(--motion-fast) ease;
 }
 
 .guide-list a:hover {

@@ -44,3 +44,11 @@ test('homepage terminal keeps example comments beside their command', async ({ p
 		expect(Math.abs(lines.commentTop - lines.commandTop)).toBeLessThanOrEqual(2);
 	}
 });
+
+test('a phone shows the terminal text at 13px and a desktop shows it at 14px', async ({ page }) => {
+	for (const route of ['/', '/404.html']) {
+		await page.goto(route);
+		const phone = (page.viewportSize()?.width ?? 0) < 640;
+		await expect(page.locator('.terminal-body')).toHaveCSS('font-size', phone ? '13px' : '14px');
+	}
+});
