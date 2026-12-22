@@ -9,8 +9,9 @@ interface Props {
 const { title, id, translate } = Astro.props;
 ---
 
-{/* The introduction sits right under the title. Anything that identifies the page goes in the meta slot below it. */}
-<header id={id} class="page-header motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+{/* No entrance animation: it delays the largest paint, and a page change already fades the page.
+    The introduction sits right under the title. Anything that identifies the page goes in the meta slot below it. */}
+<header id={id} class="page-header">
   <h1 translate={translate} class="display page-title text-balance text-foreground">{title}</h1>
   <div class="max-w-[44rem] text-pretty text-base leading-6 text-muted-foreground sm:text-lg sm:leading-7">
     <slot />

@@ -10,6 +10,36 @@
   }
 }
 
+/* Arial with the metrics of Instrument Sans, so text does not move when the web font arrives. The
+   widths come from the text of this site, set in the two real fonts: normal text is 2.3% wider than
+   Arial, and condensed display titles (font-stretch: 92%) are 4% narrower. The ascent (0.97em) and
+   the descent (0.25em) of Instrument Sans are divided by size-adjust. */
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 102.3%;
+  ascent-override: 94.8%;
+  descent-override: 24.4%;
+}
+
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  font-stretch: 92%;
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 96%;
+  ascent-override: 101%;
+  descent-override: 26%;
+}
+
+/* All characters of JetBrains Mono, Courier New and Liberation Mono are 0.6em wide. local() takes
+   a font by its exact name. A plain family name can give a different font, from a system alias. */
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("JetBrains Mono"), local("Courier New"), local("Liberation Mono");
+  ascent-override: 102%;
+  descent-override: 30%;
+}
+
 @theme inline {
   --font-heading: var(--font-display);
   --font-sans: var(--font-body);
@@ -258,9 +288,9 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Same families as nirmalkatariya.com: one sans for display and body, plus the mono. */
-  --font-display: "Instrument Sans Variable", "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Instrument Sans Variable", "Instrument Sans", "Instrument Sans Fallback", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-body: var(--font-display);
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, monospace;
 
   /* shadcn semantic tokens, shared by both themes */
   --background: var(--ctp-base);

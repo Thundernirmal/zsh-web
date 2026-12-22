@@ -30,6 +30,9 @@ export default defineConfig({
 	vite: {
 		plugins: [tailwindcss()],
 		build: {
+			// Vite puts files of less than 4 KB into the CSS. For a font subset, each page then has to
+			// load it before the first paint, also if the page has no character of that subset.
+			assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
 			rolldownOptions: {
 				output: {
 					// A shared chunk makes controller caching structural: Astro cannot
