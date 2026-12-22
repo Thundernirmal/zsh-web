@@ -20,7 +20,7 @@
 }
 
 /* The script in the page head sets the theme before the first paint. Without it, the copy buttons, the
-   random tip button and the shortcut hint have no effect, so they are not visible. */
-:root:not([data-theme]) :is([data-copy-button], [data-copy-control], [data-tip-action], .keyboard-hint) {
+   random tip button, the shortcut hint and the searches that open /commands/ have no effect, so they are not visible. */
+:root:not([data-theme]) :is([data-copy-button], [data-copy-control], [data-tip-action], .keyboard-hint, .home-search) {
   display: none !important;
 }
