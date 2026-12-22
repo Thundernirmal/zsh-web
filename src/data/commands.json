@@ -369,7 +369,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when grep is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool grep must also be installed.",
     "dependencies": "grep",
     "examples": [
       "git log --oneline G fix"
@@ -490,7 +490,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when head is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool head must also be installed.",
     "dependencies": "head",
     "examples": [
       "git log --oneline H"
@@ -524,7 +524,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when less is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool less must also be installed.",
     "dependencies": "less",
     "examples": [
       "git diff L"
@@ -638,6 +638,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.",
     "examples": [
       "optional-command NE"
     ],
@@ -717,6 +718,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.",
     "examples": [
       "noisy-command NUL"
     ],
@@ -787,7 +789,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when tail is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool tail must also be installed.",
     "dependencies": "tail",
     "examples": [
       "git log --oneline T"
@@ -894,7 +896,7 @@
     "type": "global_alias",
     "category": "meta",
     "source": "70-globals.zsh",
-    "availability": "Available when wc is installed",
+    "availability": "Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh. The tool wc must also be installed.",
     "dependencies": "wc",
     "examples": [
       "git log --oneline W"

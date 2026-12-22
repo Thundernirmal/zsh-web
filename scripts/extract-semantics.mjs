@@ -1,3 +1,11 @@
+// The global aliases exist only with this setting: 70-globals.zsh tests it when
+// init.zsh loads. The tool check of the registry is a second condition.
+export const GLOBAL_ALIAS_AVAILABILITY = 'Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.';
+
+export function globalAliasAvailability(tool) {
+  return tool ? `${GLOBAL_ALIAS_AVAILABILITY} The tool ${tool} must also be installed.` : GLOBAL_ALIAS_AVAILABILITY;
+}
+
 export function describeCommandCondition(condition) {
   const expression = condition.trim()
     .replace(/^if\s+\(\(\s*/, '')

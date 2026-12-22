@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -461,9 +461,8 @@ function describeCondition(condition) {
     return 'Available when fzf is installed in an interactive shell';
   }
 
-  const globalAliasMatch = condition.match(/\$\{\+\s*galiases\[([A-Za-z])\]\s*\}/);
-  if (globalAliasMatch) {
-    return `Available when the ${globalAliasMatch[1]} global alias is defined`;
+  if (/\$\{\+\s*galiases\[[A-Za-z]+\]\s*\}/.test(condition)) {
+    return GLOBAL_ALIAS_AVAILABILITY;
   }
 
   if (condition.includes('alias lt')) {
@@ -791,7 +790,9 @@ function buildCommands(catalogue) {
       type: implementation.type,
       category: help.category,
       source: implementation.source,
-      availability: HELP_CHECK_AVAILABILITY[help.check],
+      availability: implementation.type === 'global_alias'
+        ? globalAliasAvailability(help.check === 'none' ? undefined : help.check)
+        : HELP_CHECK_AVAILABILITY[help.check],
       dependencies: help.dependencies === 'none' ? undefined : help.dependencies,
       examples,
       features: docs.features,

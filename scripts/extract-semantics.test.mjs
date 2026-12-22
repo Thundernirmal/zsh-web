@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+
+const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 
 test('capability requirements preserve all/any semantics without shell expressions', () => {
   assert.equal(describeCommandCondition('if (( $+commands[pacman] && $+commands[checkupdates] && $+commands[fakeroot] )); then'), 'Available when pacman, checkupdates, and fakeroot are installed');
@@ -112,4 +115,22 @@ test('named-workspace tips are filed under navigation, like the zwork command', 
   assert.equal(inferTipCategory('Use zwork save app in a project, then zwork go app from anywhere'), 'navigation');
   assert.equal(inferTipCategory('Run zwork --pick app to filter workspaces, then Ctrl+U to see them all'), 'navigation');
   assert.equal(inferTipCategory('Use --help with any helper to see its usage'), 'utility');
+});
+
+test('global aliases and their tips give the setting that starts them', () => {
+  const setting = 'Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.';
+  const availability = Object.fromEntries(readData('commands')
+    .filter((command) => command.type === 'global_alias')
+    .map((command) => [command.name, command.availability]));
+  assert.deepEqual(availability, {
+    G: `${setting} The tool grep must also be installed.`,
+    H: `${setting} The tool head must also be installed.`,
+    L: `${setting} The tool less must also be installed.`,
+    NE: setting,
+    NUL: setting,
+    T: `${setting} The tool tail must also be installed.`,
+    W: `${setting} The tool wc must also be installed.`,
+  });
+  const tips = readData('tips').filter((tip) => /\bNUL\b|\bG, L\b|global alias/.test(tip.text));
+  assert.deepEqual(tips.map((tip) => tip.availability), [setting, setting, setting]);
 });
