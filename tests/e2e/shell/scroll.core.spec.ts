@@ -86,11 +86,13 @@ test('a link to a section jumps from a different page and moves smoothly on the 
 	const top = () => heading.evaluate((element) => Math.round(element.getBoundingClientRect().top));
 	await expect.poll(top).toBeLessThan(120);
 	await page.waitForTimeout(700);
-	const target = await scrollY(page);
-	expect(target).toBeGreaterThan(200);
+	const section = await scrollY(page);
+	expect(section).toBeGreaterThan(200);
 	// Late fonts can move the heading a little, but no frame shows a position on the way to it.
-	expect((await positions()).filter((y) => y > 0 && y < target * 0.9)).toEqual([]);
+	expect((await positions()).filter((y) => y > 0 && y < section * 0.9)).toEqual([]);
 
+	// On a phone, the section is too far from the top for a smooth movement.
+	const target = await scrollAndStore(page, Math.min(section, 1200));
 	await page.evaluate(() => { (window as unknown as { positions: number[] }).positions = []; });
 	await page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true }).evaluate((link: HTMLElement) => link.click());
 	await expect.poll(() => scrollY(page)).toBe(0);
@@ -99,4 +101,17 @@ test('a link to a section jumps from a different page and moves smoothly on the 
 	expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
 	await page.goBack();
 	await expect.poll(() => scrollY(page)).toBe(target);
+});
+
+test('a link to a distant place on the same page jumps', async ({ page }) => {
+	const positions = await recordScroll(page);
+	await page.goto('/commands/');
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const end = await scrollY(page);
+	expect(end).toBeGreaterThan(3 * (await page.evaluate(() => innerHeight)));
+	await page.evaluate(() => { (window as unknown as { positions: number[] }).positions = []; });
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true }).evaluate((link: HTMLElement) => link.click());
+	await expect.poll(() => scrollY(page)).toBe(0);
+	await page.waitForTimeout(300);
+	expect((await positions()).filter((y) => y > 0 && y < end * 0.9)).toEqual([]);
 });

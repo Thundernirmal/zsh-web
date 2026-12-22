@@ -77,11 +77,13 @@ const links = [
 	initTheme();
 	initNavUnderline();
 
-	// Scrolls are instant (global.css). Only a click on a link to a place on the same page moves
+	// Scrolls are instant (global.css). Only a click on a link to a near place on the same page moves
 	// smoothly. The browser reads the value when the scroll starts, so two frames are sufficient.
 	document.addEventListener('click', ({ target }) => {
 		const link = (target as Element).closest('a');
 		if (!link?.hash || link.pathname + link.search !== location.pathname + location.search) return;
+		const place = document.getElementById(link.hash.slice(1));
+		if (!place || Math.abs(place.getBoundingClientRect().top) > 3 * innerHeight) return;
 		const { style } = document.documentElement;
 		style.scrollBehavior = 'smooth';
 		requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
