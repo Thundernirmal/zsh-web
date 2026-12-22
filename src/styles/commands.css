@@ -1,5 +1,10 @@
+/* The URL has a filter and the search code did not apply it yet (src/hooks/list-bootstrap.ts). */
+[data-list-wait] [data-list-results] {
+  visibility: hidden;
+}
+
 .command-reference-link {
-  @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-[15px] sm:h-7;
+  @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden sm:pointer-fine:mt-[15px] sm:pointer-fine:h-7;
 }
 
 /* A command in the reference: name and kind on one line with the description below, then three
@@ -9,7 +14,7 @@
 }
 
 .command-row-name {
-  @apply font-mono text-lg leading-7 font-medium tracking-[-0.03em] text-foreground;
+  @apply min-w-0 font-mono text-lg leading-7 wrap-anywhere font-medium tracking-[-0.03em] text-foreground;
 }
 
 .command-row-meta {
@@ -47,6 +52,49 @@
   }
 }
 
-[data-command]:hover .command-row-name {
-  @apply text-primary;
+/* One grid for the whole tip, so the copy button follows the text on wide screens and joins the badges
+   on phones. */
+.tip-row {
+  @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 py-3 leading-6 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem];
+}
+
+.tip-row-text {
+  @apply col-span-2 text-pretty wrap-anywhere sm:col-span-1 sm:text-[1.0625rem] sm:leading-7;
+}
+
+.tip-row-note {
+  @apply col-span-2 text-pretty text-muted-foreground sm:col-span-3 sm:row-start-2;
+}
+
+.tip-row-meta {
+  @apply flex min-h-7 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 self-center sm:col-start-4 sm:row-start-1 sm:self-start;
+}
+
+/* The 44px touch target overlaps the padding of the row and does not make the row taller. */
+.tip-row-copy {
+  @apply -my-2 flex sm:col-start-2 sm:row-start-1 sm:pointer-fine:my-0;
+}
+
+/* A touch leaves the hover state on the last row. */
+@media (hover: hover) {
+  [data-command]:hover .command-row-name {
+    @apply text-primary;
+  }
+}
+
+/* The page stays tall enough to put the search field at the top, above a phone keyboard. */
+@media (pointer: coarse) {
+  [data-search-page] {
+    @apply min-h-svh content-start;
+  }
+}
+
+/* Forced colors remove the border and shadow colors that mark the selected type. */
+@media (forced-colors: active) {
+  [data-command-filter][aria-pressed="true"],
+  [data-command-filter][aria-pressed="true"] * {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

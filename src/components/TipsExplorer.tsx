@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { RotateCcwIcon, SearchIcon, SearchXIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -16,7 +16,6 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup } from '@/components/ui/item';
 import { Kbd } from '@/components/ui/kbd';
 import {
   Select,
@@ -27,11 +26,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useDelayedText } from '@/hooks/useDelayedText';
+import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
-import { matchesQuery } from '@/lib/command-search';
+import { matchesTerms, searchTerms } from '@/lib/command-search';
 import { commandHref, formatLabel, tipSourceLabel, type ShellTip } from '@/lib/shell-docs';
 
-const PAGE_SIZE = 24;
+export const PAGE_SIZE = 24;
+const initialState = { q: '', cat: 'all', count: PAGE_SIZE };
 
 // Copying needs JavaScript, so copy buttons render only after hydration: the
 // static HTML stays within its budget and no-JS readers get no dead controls.
@@ -76,30 +78,12 @@ function TipText({ tip, query }: { tip: ShellTip; query: string }) {
 }
 
 export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const isInitialMount = useRef(true);
   const searchRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const listRef = useRef<HTMLDivElement>(null);
   // Index of the first tip revealed by "Show More", focused once it renders so
   // keyboard and screen-reader users continue from the new content.
   const revealedIndex = useRef<number | null>(null);
-
-  useEffect(() => {
-    const index = revealedIndex.current;
-    if (index === null) return;
-    revealedIndex.current = null;
-    const tip = listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]')[index];
-    tip?.focus({ preventScroll: true });
-    // WebKit does not reliably scroll on programmatic focus; scroll explicitly.
-    tip?.scrollIntoView({ block: 'nearest' });
-  }, [visibleCount]);
-
-  useSlashFocus(searchRef, {
-    onClear: () => setQuery(''),
-  });
 
   const availableCategories = useMemo(() => {
     const present = Array.from(new Set(tips.map((tip) => tip.category as Category)));
@@ -110,79 +94,71 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
     return [...known, ...additional];
   }, [tips]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- URL parameters only exist after Astro hydrates this static page. */
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      const params = new URLSearchParams(window.location.search);
-      const nextQuery = params.get('q');
-      const nextFilter = params.get('cat');
-      if (nextQuery) setQuery(nextQuery);
-      if (nextFilter && (availableCategories as string[]).includes(nextFilter)) setFilter(nextFilter);
-      return;
-    }
-  /* eslint-enable react-hooks/set-state-in-effect */
+  const clean = useCallback((next: typeof initialState) => (
+    (availableCategories as string[]).includes(next.cat) ? next : { ...next, cat: 'all' }
+  ), [availableCategories]);
+  const { state: { q: query, cat: filter, count: visibleCount }, update } = useListState(initialState, clean, searchRef);
+  // A new filter starts at the first tips again.
+  const setFilters = (patch: { q?: string; cat?: string }) => update({ count: PAGE_SIZE, ...patch });
 
-    const url = new URL(window.location.href);
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
-    if (filter !== 'all') url.searchParams.set('cat', filter);
-    else url.searchParams.delete('cat');
-    window.history.replaceState(window.history.state, '', url);
-  }, [availableCategories, filter, query]);
+  useEffect(() => {
+    const index = revealedIndex.current;
+    if (index === null) return;
+    revealedIndex.current = null;
+    const tip = listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]')[index];
+    tip?.focus({ preventScroll: true });
+    // WebKit does not reliably scroll on programmatic focus; scroll explicitly.
+    tip?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [visibleCount]);
+
+  useSlashFocus(searchRef, {
+    onClear: () => update({ q: '', count: PAGE_SIZE }),
+  });
 
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
-  const corpus = useMemo(() => new Map(tips.map((t) => [`${t.category}:${t.text}`, tipSearchText(t)])), [tips]);
+  const texts = useMemo(() => tips.map(tipSearchText), [tips]);
+  // All tips that match the text. The counts and the results filter this same list.
+  const matches = useMemo(() => {
+    const terms = searchTerms(normalizedQuery, texts);
+    return tips.filter((_, index) => matchesTerms(texts[index], terms));
+  }, [normalizedQuery, texts, tips]);
 
-  const filteredTips = useMemo(() => {
-    const nq = normalizedQuery;
-    return tips.filter((tip) => {
-      if (filter !== 'all' && tip.category !== filter) return false;
-      if (!nq) return true;
-      const text = corpus.get(`${tip.category}:${tip.text}`) ?? '';
-      return matchesQuery(text, nq);
-    });
-  }, [corpus, filter, normalizedQuery, tips]);
+  const filteredTips = useMemo(
+    () => (filter === 'all' ? matches : matches.filter((tip) => tip.category === filter)),
+    [filter, matches],
+  );
 
   const visibleTips = useMemo(() => filteredTips.slice(0, visibleCount), [filteredTips, visibleCount]);
 
   const counts = useMemo(() => {
-    const acc: Record<string, number> = { all: 0 };
-    for (const cat of availableCategories) acc[cat] = 0;
-    if (!normalizedQuery) {
-      acc.all = tips.length;
-      for (const tip of tips) acc[tip.category] = (acc[tip.category] ?? 0) + 1;
-      return acc;
-    }
-    for (const tip of tips) {
-      const text = corpus.get(`${tip.category}:${tip.text}`) ?? '';
-      if (!matchesQuery(text, normalizedQuery)) continue;
-      acc.all += 1;
-      acc[tip.category] = (acc[tip.category] ?? 0) + 1;
-    }
+    const acc: Record<string, number> = { all: matches.length };
+    for (const tip of matches) acc[tip.category] = (acc[tip.category] ?? 0) + 1;
     return acc;
-  }, [availableCategories, corpus, normalizedQuery, tips]);
+  }, [matches]);
 
   const selectItems = [
-    { value: 'all', label: `All Categories (${counts.all})` },
+    { value: 'all', label: `All categories (${counts.all})` },
     ...availableCategories.map((category) => ({
       value: category,
       label: `${categoryLabels[category] ?? formatLabel(category)} (${counts[category] ?? 0})`,
     })),
   ];
 
+  const tipCount = `${filteredTips.length} tip${filteredTips.length === 1 ? '' : 's'}`;
+  const spokenCount = useDelayedText(tipCount);
+  const categoryLabel = categoryLabels[filter] ?? formatLabel(filter);
+
   const clearSearch = () => {
-    setQuery('');
-    setFilter('all');
-    setVisibleCount(PAGE_SIZE);
+    setFilters({ q: '', cat: 'all' });
     searchRef.current?.focus();
   };
 
   return (
     <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in" aria-label="Tips search and results">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_16rem]" data-list-controls>
         <div className="min-w-0">
+          <p role="status" className="sr-only">{spokenCount}</p>
           <label htmlFor="tips-search" className="sr-only">
             Search tips
           </label>
@@ -197,16 +173,13 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               type="search"
               placeholder="Search tips…"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
+              onChange={(event) => setFilters({ q: event.target.value })}
               autoComplete="off"
               spellCheck={false}
             />
             <InputGroupAddon align="inline-end" className="gap-2">
-              <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
-                {filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'}
+              <span className="text-sm tabular-nums" data-list-results>
+                {tipCount}
               </span>
               <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
                 /
@@ -220,9 +193,7 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             name="tip-category"
             value={filter}
             onValueChange={(value) => {
-              if (!value) return;
-              setFilter(value);
-              setVisibleCount(PAGE_SIZE);
+              if (value) setFilters({ cat: value });
             }}
             items={selectItems}
           >
@@ -235,12 +206,12 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
             </SelectTrigger>
             <SelectContent align="end">
               <SelectGroup>
-                <SelectLabel>Tip Categories</SelectLabel>
+                <SelectLabel>Tip categories</SelectLabel>
                 {selectItems.map((item) => (
                   <SelectItem
                     key={item.value}
                     value={item.value}
-                    disabled={counts[item.value] === 0 && filter !== item.value}
+                    disabled={!counts[item.value] && filter !== item.value}
                   >
                     <CategoryIcon category={item.value} className="text-muted-foreground" />
                     <span className="flex-1">{item.label}</span>
@@ -259,57 +230,58 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
               <SearchXIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>
-              <h2>No Tips Found</h2>
+              <h2>No tip matches</h2>
             </EmptyTitle>
             <EmptyDescription>
-              No tips match {query ? <>“{query}”</> : 'the selected category'}. Clear the search and category to
-              see every tip.
+              {matches.length > 0
+                ? <>No tip in the category “{categoryLabel}” matches “{query.trim()}”. {matches.length} {matches.length === 1 ? 'tip' : 'tips'} in other categories {matches.length === 1 ? 'matches' : 'match'}.</>
+                : <>There is no result for “{query.trim()}”. Clear the search to see all tips.</>}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
+            {matches.length > 0 && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setFilters({ cat: 'all' });
+                  searchRef.current?.focus();
+                }}
+              >
+                Search all categories
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={clearSearch}>
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-              Clear Search
+              Clear the search
             </Button>
           </EmptyContent>
         </Empty>
       ) : (
         <>
-          <ItemGroup ref={listRef} className="gap-0 border-y">
+          <div ref={listRef} role="list" className="border-y" data-list-results>
             {visibleTips.map((tip) => {
               const sourceLabel = tipSourceLabel(tip, categoryLabels[tip.category] ?? formatLabel(tip.category));
               return (
-              <Item
-                key={`${tip.category}:${tip.text}`}
-                role="listitem"
-                tabIndex={-1}
-                // One grid for the whole row, so the copy button can follow the tip on wide screens and join the badges on phones.
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-none border-0 sm:grid-cols-[minmax(0,auto)_minmax(1.75rem,auto)_minmax(0,1fr)_15rem] border-border px-0 py-3 not-last:border-b focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <ItemContent className="contents">
-                  <ItemDescription className="col-span-2 line-clamp-none text-pretty wrap-anywhere sm:col-span-1 sm:text-[1.0625rem] sm:leading-7">
-                    <TipText tip={tip} query={query} />
-                  </ItemDescription>
-                  {tip.availability && (
-                    <p className="col-span-2 text-pretty leading-6 text-muted-foreground sm:col-span-3 sm:row-start-2">{highlightText(tip.availability, query)}</p>
-                  )}
-                </ItemContent>
-                <ItemActions className="min-h-7 min-w-0 self-center sm:self-start flex-wrap gap-x-4 gap-y-1 sm:col-start-4 sm:row-start-1">
+              <div key={`${tip.category}:${tip.text}`} role="listitem" tabIndex={-1} className="tip-row">
+                <p className="tip-row-text">
+                  <TipText tip={tip} query={query} />
+                </p>
+                {tip.availability && <p className="tip-row-note">{highlightText(tip.availability, query)}</p>}
+                <div className="tip-row-meta">
                   <CategoryBadge category={tip.category} />
                   {sourceLabel && <Badge variant="plain">{sourceLabel}</Badge>}
-                </ItemActions>
+                </div>
                 {hydrated && tip.example && tip.exampleCopyable && (
-                  // The 44px phone target overlaps the row's own padding instead of making the row taller.
-                  <span className="-my-2 flex sm:col-start-2 sm:row-start-1 sm:my-0">
+                  <span className="tip-row-copy">
                     <CopyButton text={tip.example} label={`Copy command: ${tip.example}`} className="size-7" />
                   </span>
                 )}
-              </Item>
+              </div>
               );
             })}
-          </ItemGroup>
+          </div>
           {visibleTips.length < filteredTips.length && (
-            <div className="flex justify-center pt-4">
+            <div className="flex justify-center pt-4" data-list-controls>
               <Button
                 type="button"
                 variant="outline"
@@ -317,10 +289,10 @@ export default function TipsExplorer({ tips }: { tips: ShellTip[] }) {
                 className="h-auto min-h-11 max-w-full whitespace-normal"
                 onClick={() => {
                   revealedIndex.current = visibleTips.length;
-                  setVisibleCount((count) => count + PAGE_SIZE);
+                  update({ count: visibleCount + PAGE_SIZE });
                 }}
               >
-                Show {Math.min(PAGE_SIZE, filteredTips.length - visibleTips.length)} More Tips
+                Show {Math.min(PAGE_SIZE, filteredTips.length - visibleTips.length)} more tips
               </Button>
             </div>
           )}

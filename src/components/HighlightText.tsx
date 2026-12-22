@@ -1,28 +1,28 @@
 import type { ReactNode } from 'react';
 
-const regexCache = new Map<string, { split: RegExp; exact: RegExp }>();
+const patterns = new Map<string, RegExp | undefined>();
 
-function getHighlightRegex(query: string) {
+/** One pattern for all words of the query. A word with one letter gets no highlight. */
+function wordPattern(query: string) {
   const key = query.trim().toLowerCase();
-  const cached = regexCache.get(key);
-  if (cached) return cached;
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const entry = {
-    split: new RegExp(`(${escaped})`, 'gi'),
-    exact: new RegExp(`^${escaped}$`, 'i'),
-  };
-  regexCache.set(key, entry);
-  return entry;
+  if (!patterns.has(key)) {
+    const words = key.split(/\s+/)
+      .filter((word) => word.length > 1)
+      // A long word has priority over a short word that starts it.
+      .sort((a, b) => b.length - a.length)
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    patterns.set(key, words.length > 0 ? new RegExp(`(${words.join('|')})`, 'gi') : undefined);
+  }
+  return patterns.get(key);
 }
 
 export function highlightText(text: string, query: string): ReactNode {
-  const normalized = query.trim();
-  if (normalized.length < 2) return text;
+  const pattern = wordPattern(query);
+  if (!pattern) return text;
 
-  const { split, exact } = getHighlightRegex(normalized);
-
-  return text.split(split).map((part, index) =>
-    exact.test(part) ? (
+  // The pattern has one group, so each part with an odd index is a match.
+  return text.split(pattern).map((part, index) =>
+    index % 2 === 1 ? (
       <mark key={index} className="rounded-sm bg-primary/20 px-0.5 text-foreground">
         {part}
       </mark>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ListFilterIcon, RotateCcwIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 
 import { CategoryBadge, CategoryIcon } from '@/components/CategoryBadge';
@@ -32,20 +32,34 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useDelayedText } from '@/hooks/useDelayedText';
+import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { categoryLabels, categoryOrder, type Category } from '@/lib/categories';
 import {
   commandId,
   matchingDetailSections,
-  matchesQuery,
+  matchesTerms,
+  matchRank,
   searchableText,
+  searchTerms,
   suggestQuery,
 } from '@/lib/command-search';
-import { commandHref, formatLabel, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, formatLabel, type ShellCommand } from '@/lib/shell-docs';
 
 type Filter = 'all' | ShellCommand['type'];
 
 const validFilters = new Set<Filter>(['all', 'alias', 'global_alias', 'function', 'action']);
+const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', count: 0 };
+type State = typeof initialState;
+
+const categoryLabel = (category: string) => categoryLabels[category] ?? formatLabel(category);
+const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
+  alias: ['Alias', 'Aliases'],
+  global_alias: ['Global alias', 'Global aliases'],
+  function: ['Function', 'Functions'],
+  action: ['Subcommand', 'Subcommands'],
+};
 
 interface SearchCommandsProps {
   commands: ShellCommand[];
@@ -53,43 +67,24 @@ interface SearchCommandsProps {
 
 // Removal controls must be real buttons: a clickable span is invisible to
 // keyboard users and to assistive tech. Rendered as a badge-styled button with
-// a 44px touch target on mobile and an explicit removal name.
-function RemovableFilter({
-  onRemove,
-  removeLabel,
-  children,
-}: {
-  onRemove: () => void;
-  removeLabel: string;
-  children: ReactNode;
-}) {
+// a 44px target on touch devices and a name that gives the result of the button.
+function RemovableFilter({ onRemove, label }: { onRemove: () => void; label: string }) {
   return (
     <Badge
       render={<button type="button" />}
       variant="secondary"
       onClick={onRemove}
-      aria-label={removeLabel}
-      className="h-11 cursor-pointer gap-1 px-3 hover:bg-destructive/20 sm:h-5 sm:px-2"
+      aria-label={`${label}, remove filter`}
+      className="h-auto min-h-11 max-w-full shrink cursor-pointer gap-1 px-3 text-left wrap-anywhere whitespace-normal hover:bg-destructive/20 focus-visible:ring-ring focus-visible:outline-hidden sm:pointer-fine:min-h-5 sm:pointer-fine:px-2"
     >
-      {children}
-      <XIcon className="size-3" aria-hidden="true" />
+      <span className="min-w-0">{label}</span>
+      <XIcon className="size-3 shrink-0" aria-hidden="true" />
     </Badge>
   );
 }
 
 export default function SearchCommands({ commands }: SearchCommandsProps) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [category, setCategory] = useState<string>('all');
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const isInitialMount = useRef(true);
-  const deepLinkTarget = useRef<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  useSlashFocus(searchRef, {
-    onClear: () => setQuery(''),
-    onCloseExpanded: () => setExpanded([]),
-  });
 
   const availableCategories = useMemo(() => {
     const present = Array.from(
@@ -100,76 +95,74 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
     return [...known, ...additional];
   }, [commands]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- URL parameters only exist after Astro hydrates this static page. */
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      const params = new URLSearchParams(window.location.search);
-      const nextQuery = params.get('q');
-      const nextFilter = params.get('type') as Filter | null;
-      const nextCategory = params.get('cat');
-      const nextCommand = params.get('command');
-
-      if (nextQuery) setQuery(nextQuery);
-      if (nextFilter && validFilters.has(nextFilter)) setFilter(nextFilter);
-      if (nextCategory && (availableCategories as string[]).includes(nextCategory)) {
-        setCategory(nextCategory);
-      }
-      if (nextCommand && commands.some((command) => commandId(command) === nextCommand)) {
-        deepLinkTarget.current = nextCommand;
-        setExpanded([nextCommand]);
-        const target = commands.find((command) => commandId(command) === nextCommand)!;
-        if (nextFilter && nextFilter !== 'all' && target.type !== nextFilter) setFilter('all');
-        if (nextCategory && nextCategory !== 'all' && target.category !== nextCategory) setCategory('all');
-        if (nextQuery && !matchesQuery(searchableText(target), nextQuery)) setQuery('');
-      }
-      return;
-    }
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-    const url = new URL(window.location.href);
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
-    if (filter !== 'all') url.searchParams.set('type', filter);
-    else url.searchParams.delete('type');
-    if (category !== 'all') url.searchParams.set('cat', category);
-    else url.searchParams.delete('cat');
-    if (expanded[0]) url.searchParams.set('command', expanded[0]);
-    else url.searchParams.delete('command');
-    window.history.replaceState(window.history.state, '', url);
-  }, [availableCategories, category, commands, expanded, filter, query]);
-
-  useEffect(() => {
-    const target = deepLinkTarget.current;
-    if (!target || !expanded.includes(target)) return;
-    const command = commands.find((item) => commandId(item) === target);
-    if (!command) return;
-    const frame = requestAnimationFrame(() => {
-      const row = document.querySelector<HTMLElement>(`[data-command="${CSS.escape(command.name)}"]`);
-      if (!row) return;
-      row.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')?.focus({ preventScroll: true });
-      row.scrollIntoView({ block: 'start', behavior: 'instant' });
-      deepLinkTarget.current = null;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [commands, expanded]);
-
-  const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
-
   const corpus = useMemo(
     () => new Map(commands.map((c) => [commandId(c), searchableText(c)])),
     [commands],
   );
+  const texts = useMemo(() => [...corpus.values()], [corpus]);
+
+  const clean = useCallback((next: State, previous?: State): State => {
+    if (!validFilters.has(next.type)) next = { ...next, type: 'all' };
+    if (!(availableCategories as string[]).includes(next.cat)) next = { ...next, cat: 'all' };
+    const open = commands.find((command) => commandId(command) === next.command);
+    if (!open) return { ...next, command: '' };
+    const type = next.type === 'all' || next.type === open.type;
+    const cat = next.cat === 'all' || next.cat === open.category;
+    const q = matchesTerms(corpus.get(next.command) ?? '', searchTerms(next.q, texts));
+    if (type && cat && q) return next;
+    // The user set a filter that hides the open row, so the row closes. In a link, the row has
+    // priority, and the filters that hide it are removed.
+    if (previous) return { ...next, command: '' };
+    return { ...next, type: type ? next.type : 'all', cat: cat ? next.cat : 'all', q: q ? next.q : '' };
+  }, [availableCategories, commands, corpus, texts]);
+  const { state: { q: query, type: filter, cat: category, command: openId }, update, arrival } = useListState(initialState, clean, searchRef);
+  const expanded = useMemo(() => (openId ? [openId] : []), [openId]);
+
+  useSlashFocus(searchRef, {
+    onClear: () => update({ q: '' }),
+    onCloseExpanded: () => update({ command: '' }),
+  });
+
+  // Only a new visit with `?command=` moves to the row.
+  useEffect(() => {
+    if (!arrival?.command) return;
+    const name = arrival.command.slice(arrival.command.indexOf(':') + 1);
+    const frame = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(`[data-command="${CSS.escape(name)}"]`);
+      row?.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [arrival]);
+
+  // When a row opens, the open row above it closes. Keep the row that the user selected where it is.
+  const selected = useRef<{ row: Element; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const anchor = selected.current;
+    if (!anchor) return;
+    selected.current = null;
+    window.scrollBy({ top: anchor.row.getBoundingClientRect().top - anchor.top, behavior: 'instant' });
+  }, [openId]);
+
+  const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
+
+  const terms = useMemo(() => searchTerms(normalizedQuery, texts), [normalizedQuery, texts]);
+  // All commands that match the text. The counts and the results filter this same list.
+  const matches = useMemo(
+    () => commands.filter((command) => matchesTerms(corpus.get(commandId(command)) ?? '', terms)),
+    [commands, corpus, terms],
+  );
 
   const filteredCommands = useMemo(() => {
-    return commands.filter((command) => {
-      if (filter !== 'all' && command.type !== filter) return false;
-      if (category !== 'all' && command.category !== category) return false;
-      if (normalizedQuery.length === 0) return true;
-      const text = corpus.get(commandId(command)) ?? '';
-      return matchesQuery(text, normalizedQuery);
-    }).sort((a, b) => Number(b.name.toLowerCase() === normalizedQuery) - Number(a.name.toLowerCase() === normalizedQuery));
-  }, [category, commands, corpus, filter, normalizedQuery]);
+    const visible = matches.filter((command) => (
+      (filter === 'all' || command.type === filter) && (category === 'all' || command.category === category)
+    ));
+    if (!normalizedQuery) return visible;
+    return visible
+      .map((command) => ({ command, rank: matchRank(command, terms) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ command }) => command);
+  }, [category, filter, matches, normalizedQuery, terms]);
 
   // Only computed for an empty result: offer a typo-corrected query that
   // matches under the current type and category filters.
@@ -182,69 +175,54 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
   }, [category, commands, corpus, filter, filteredCommands.length, normalizedQuery]);
 
   const counts = useMemo(() => {
-    const acc = { all: 0, alias: 0, global_alias: 0, function: 0, action: 0 } as Record<Filter, number> & {
-      all: number;
-    };
-    for (const command of commands) {
+    const acc: Record<Filter, number> = { all: 0, alias: 0, global_alias: 0, function: 0, action: 0 };
+    for (const command of matches) {
       if (category !== 'all' && command.category !== category) continue;
-      if (normalizedQuery.length > 0) {
-        const text = corpus.get(commandId(command)) ?? '';
-        if (!matchesQuery(text, normalizedQuery)) continue;
-      }
       acc.all += 1;
-      acc[command.type as Filter] = (acc[command.type as Filter] ?? 0) + 1;
+      acc[command.type] += 1;
     }
     return acc;
-  }, [category, commands, corpus, normalizedQuery]);
+  }, [category, matches]);
 
   const categoryCounts = useMemo(() => {
     const acc: Record<string, number> = { all: 0 };
-    for (const cat of availableCategories) acc[cat] = 0;
-    for (const command of commands) {
+    for (const command of matches) {
       if (filter !== 'all' && command.type !== filter) continue;
-      if (normalizedQuery.length > 0) {
-        const text = corpus.get(commandId(command)) ?? '';
-        if (!matchesQuery(text, normalizedQuery)) continue;
-      }
       acc.all += 1;
-      if (command.category) {
-        acc[command.category] = (acc[command.category] ?? 0) + 1;
-      }
+      if (command.category) acc[command.category] = (acc[command.category] ?? 0) + 1;
     }
     return acc;
-  }, [availableCategories, commands, corpus, filter, normalizedQuery]);
+  }, [filter, matches]);
 
   const categorySelectItems = [
-    { value: 'all', label: `All Categories (${categoryCounts.all})` },
+    { value: 'all', label: `All categories (${categoryCounts.all})` },
     ...availableCategories.map((cat) => ({
       value: cat,
-      label: `${categoryLabels[cat] ?? formatLabel(cat)} (${categoryCounts[cat] ?? 0})`,
+      label: `${categoryLabel(cat)} (${categoryCounts[cat] ?? 0})`,
     })),
   ];
 
   const filters: Array<{ key: Filter; label: string; count: number }> = [
     { key: 'all', label: 'All', count: counts.all },
-    { key: 'alias', label: 'Aliases', count: counts.alias },
-    { key: 'global_alias', label: 'Globals', count: counts.global_alias },
-    { key: 'function', label: 'Functions', count: counts.function },
-    { key: 'action', label: 'Actions', count: counts.action },
+    ...(Object.keys(typeLabels) as ShellCommand['type'][]).map((key) => ({ key, label: typeLabels[key][1], count: counts[key] })),
   ];
 
   // Phones choose the type from a select beside the category select, keeping
   // both filters on one row instead of a two-column grid of five buttons.
   const typeSelectItems = filters.map((item) => ({
     value: item.key,
-    label: `${item.key === 'all' ? 'All Types' : item.label} (${item.count})`,
+    label: `${item.key === 'all' ? 'All types' : item.label} (${item.count})`,
   }));
 
-  const clearSearch = () => {
-    setQuery('');
-    setFilter('all');
-    setCategory('all');
-    setExpanded([]);
+  // The chip that the user activated goes away, so the search field gets the focus.
+  const removeFilter = (patch: Partial<State>) => {
+    update(patch);
     searchRef.current?.focus();
   };
+  const clearSearch = () => removeFilter(initialState);
 
+  const resultCount = `${filteredCommands.length} result${filteredCommands.length === 1 ? '' : 's'}`;
+  const spokenCount = useDelayedText(resultCount);
   const hasActiveFilters = query.trim().length > 0 || filter !== 'all' || category !== 'all';
 
   return (
@@ -252,7 +230,8 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 motion-safe:animate-in motion-safe:fade-in"
       aria-label="Command search and results"
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5" data-list-controls>
+        <p role="status" className="sr-only">{spokenCount}</p>
         <label htmlFor="command-search" className="sr-only">
           Search commands
         </label>
@@ -267,13 +246,13 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             type="search"
             placeholder="Search commands…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => update({ q: event.target.value })}
             autoComplete="off"
             spellCheck={false}
           />
           <InputGroupAddon align="inline-end" className="gap-2">
-            <span className="text-sm tabular-nums" aria-live="polite" aria-atomic="true">
-              {filteredCommands.length} result{filteredCommands.length === 1 ? '' : 's'}
+            <span className="text-sm tabular-nums" data-list-results>
+              {resultCount}
             </span>
             <Kbd className="keyboard-hint hidden sm:inline-flex" aria-hidden="true">
               /
@@ -287,7 +266,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             value={[filter]}
             onValueChange={(values) => {
               const next = values[0] as Filter | undefined;
-              if (next) setFilter(next);
+              if (next) update({ type: next });
             }}
             variant="outline"
             size="sm"
@@ -301,7 +280,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 value={item.key}
                 disabled={item.count === 0 && filter !== item.key}
                 aria-label={`${item.label}, ${item.count} ${item.count === 1 ? 'result' : 'results'}`}
-                className="h-9 w-auto items-center justify-center gap-1.5 px-3.5"
+                className="h-11 w-auto items-center justify-center gap-1.5 px-3.5 aria-pressed:border-primary aria-pressed:shadow-[inset_0_-2px_0_var(--primary)] pointer-fine:h-9"
                 data-command-filter={item.key}
               >
                 <span data-filter-label>{item.label}</span>
@@ -315,17 +294,17 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               name="command-type"
               value={filter}
               onValueChange={(value) => {
-                if (value) setFilter(value as Filter);
+                if (value) update({ type: value as Filter });
               }}
               items={typeSelectItems}
             >
               <SelectTrigger className="w-full data-[size=default]:h-11 text-xs" aria-label="Filter commands by type">
                 <ListFilterIcon className="text-muted-foreground size-3.5" aria-hidden="true" />
-                <SelectValue>{(value: Filter) => (value === 'all' ? 'All Types' : filters.find((item) => item.key === value)?.label)}</SelectValue>
+                <SelectValue>{(value: Filter) => (value === 'all' ? 'All types' : filters.find((item) => item.key === value)?.label)}</SelectValue>
               </SelectTrigger>
               <SelectContent align="start">
                 <SelectGroup>
-                  <SelectLabel>Command Types</SelectLabel>
+                  <SelectLabel>Command types</SelectLabel>
                   {typeSelectItems.map((item) => (
                     <SelectItem
                       key={item.value}
@@ -345,19 +324,18 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               name="command-category"
               value={category}
               onValueChange={(value) => {
-                if (!value) return;
-                setCategory(value);
+                if (value) update({ cat: value });
               }}
               items={categorySelectItems}
             >
               <SelectTrigger
-                className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9 text-xs sm:text-sm"
+                className="w-full data-[size=default]:h-11 sm:pointer-fine:data-[size=default]:h-9 text-xs sm:text-sm"
                 aria-label="Filter commands by category"
               >
                 <CategoryIcon category={category} className="text-muted-foreground size-3.5" />
                 <SelectValue>
                   {(value: string) => {
-                    const label = value === 'all' ? 'All Categories' : (categoryLabels[value] ?? formatLabel(value));
+                    const label = value === 'all' ? 'All categories' : categoryLabel(value);
                     // Phones show the label alone so the half-width trigger never clips; counts stay in the options.
                     return <><span className="truncate sm:hidden">{label}</span><span className="hidden sm:inline">{label} ({categoryCounts[value] ?? 0})</span></>;
                   }}
@@ -365,12 +343,12 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               </SelectTrigger>
               <SelectContent align="end">
                 <SelectGroup>
-                  <SelectLabel>Command Categories</SelectLabel>
+                  <SelectLabel>Command categories</SelectLabel>
                   {categorySelectItems.map((item) => (
                     <SelectItem
                       key={item.value}
                       value={item.value}
-                      disabled={categoryCounts[item.value] === 0 && category !== item.value}
+                      disabled={!categoryCounts[item.value] && category !== item.value}
                     >
                       <CategoryIcon category={item.value} className="text-muted-foreground size-3.5" />
                       <span className="flex-1">{item.label}</span>
@@ -384,37 +362,16 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
 
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-            <span className="hidden font-medium text-foreground sm:inline">Active:</span>
-            {query.trim().length > 0 && (
-              <RemovableFilter
-                onRemove={() => setQuery('')}
-                removeLabel={`Remove query filter: ${query.trim()}`}
-              >
-                Query: “{query.trim()}”
-              </RemovableFilter>
-            )}
-            {filter !== 'all' && (
-              <RemovableFilter
-                onRemove={() => setFilter('all')}
-                removeLabel={`Remove type filter: ${filters.find((f) => f.key === filter)?.label}`}
-              >
-                Type: {filters.find((f) => f.key === filter)?.label}
-              </RemovableFilter>
-            )}
-            {category !== 'all' && (
-              <RemovableFilter
-                onRemove={() => setCategory('all')}
-                removeLabel={`Remove category filter: ${categoryLabels[category] ?? formatLabel(category)}`}
-              >
-                Category: {categoryLabels[category] ?? formatLabel(category)}
-              </RemovableFilter>
-            )}
+            <span className="hidden font-medium text-foreground sm:inline">Active filters:</span>
+            {query.trim() && <RemovableFilter label={`Search: “${query.trim()}”`} onRemove={() => removeFilter({ q: '' })} />}
+            {filter !== 'all' && <RemovableFilter label={`Type: ${typeLabels[filter][1]}`} onRemove={() => removeFilter({ type: 'all' })} />}
+            {category !== 'all' && <RemovableFilter label={`Category: ${categoryLabel(category)}`} onRemove={() => removeFilter({ cat: 'all' })} />}
             <Button
               type="button"
               variant="ghost"
               size="xs"
               onClick={clearSearch}
-              className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground sm:h-6 sm:px-2"
+              className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground sm:pointer-fine:h-6 sm:pointer-fine:px-2"
             >
               Reset all
             </Button>
@@ -429,11 +386,17 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               <SearchXIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>
-              <h2>No Commands Found</h2>
+              <h2>No command matches</h2>
             </EmptyTitle>
             <EmptyDescription>
-              No commands match {query ? <>“{query}”</> : 'the selected filter'}. Clear the search and
-              filters to see every command.
+              {query.trim() ? <>There is no result for “{query.trim()}”.</> : 'There is no result for the selected filters.'} Clear
+              the search and the filters to see all commands.
+              {query.trim() && (
+                <>
+                  {' '}You can also search for the same text <a href={`/docs/?q=${encodeURIComponent(query.trim())}`}>in the Guide</a>
+                  {' '}or <a href={`/tips/?q=${encodeURIComponent(query.trim())}`}>in the tips</a>.
+                </>
+              )}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -443,9 +406,9 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 <Button
                   type="button"
                   variant="link"
-                  className="h-auto min-h-11 p-0 text-sm sm:min-h-0"
+                  className="h-auto min-h-11 p-0 text-sm sm:pointer-fine:min-h-0"
                   onClick={() => {
-                    setQuery(suggestion);
+                    update({ q: suggestion });
                     searchRef.current?.focus();
                   }}
                 >
@@ -456,16 +419,21 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             )}
             <Button type="button" variant="outline" onClick={clearSearch}>
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-              Clear Search
+              Clear the search
             </Button>
           </EmptyContent>
         </Empty>
       ) : (
         <Accordion
           value={expanded}
-          onValueChange={setExpanded}
+          onValueChange={(values, { event }) => {
+            const row = event.target instanceof Element && event.target.closest('[data-command]');
+            selected.current = row ? { row, top: row.getBoundingClientRect().top } : null;
+            update({ command: values[0] ?? '' });
+          }}
           hiddenUntilFound
           className="@container border-y"
+          data-list-results
         >
           {filteredCommands.map((command) => {
             const detailsMatches = matchingDetailSections(command, query);
@@ -475,11 +443,11 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                   <AccordionTrigger headingLevel={2} className="gap-2 py-3 hover:no-underline sm:py-3.5 [&_[data-slot=accordion-trigger-icon]]:mt-1.5">
                     {/* One row of columns on wide screens, so names, descriptions and categories each line up. */}
                     <span className="command-row">
-                      <span translate="no" className="command-row-name">{highlightText(command.name, query)}</span>
+                      <span translate="no" className="command-row-name">{highlightText(commandLabel(command), query)}</span>
                       <span className="command-row-meta">
                         {command.category && <CategoryBadge category={command.category} />}
-                        <Badge variant="plain">{formatLabel(command.type)}</Badge>
-                        {detailsMatches.length > 0 && <Badge variant="outline">Match: {detailsMatches.join(', ')}</Badge>}
+                        <Badge variant="plain">{typeLabels[command.type][0]}</Badge>
+                        {detailsMatches.length > 0 && <Badge variant="outline" className="h-auto max-w-full shrink justify-start whitespace-normal">Match: {detailsMatches.join(', ')}</Badge>}
                       </span>
                       {command.description && (
                         <span className="command-row-text">{highlightText(command.description, query)}</span>
@@ -489,7 +457,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                   <a
                     className="command-reference-link"
                     href={commandHref(command)}
-                    aria-label={`${command.name} details`}
+                    aria-label={`Details for ${commandLabel(command)}`}
                   >
                     Details
                   </a>
@@ -497,7 +465,7 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 {/* Detail bodies mount on expand: keeps the static HTML and DOM
                     budget flat regardless of catalogue size. */}
                 {expanded.includes(commandId(command)) && (
-                  <AccordionContent className="grid gap-4 pb-8 lg:max-w-5xl lg:pl-[15.5rem]">
+                  <AccordionContent className="grid gap-4 pt-2 pb-8 lg:max-w-5xl lg:pl-[15.5rem]">
                     <CommandDetails command={command} query={query} />
                   </AccordionContent>
                 )}

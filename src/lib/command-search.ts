@@ -188,7 +188,7 @@ export function matchingDetailSections(command: ShellCommand, query: string): st
     ['Availability', [command.availability]],
     ['Dependencies', [command.dependencies]],
     ['Requirements', command.requires ?? []],
-    ['Integrations', command.optional ?? []],
+    ['Optional tools', command.optional ?? []],
     ['Examples', meaningfulExamples(command)],
     ['Features', searchableFeatures(command)],
     ['Options', optionTexts(command)],
@@ -202,7 +202,69 @@ export function matchingDetailSections(command: ShellCommand, query: string): st
 export { splitExample };
 
 export function matchesQuery(text: string, query: string): boolean {
-  return query.trim().toLowerCase().split(/\s+/).every((token) => text.includes(token));
+  return queryWords(query).every((word) => text.includes(word));
+}
+
+// Words that users type and the words that the reference uses for the same thing.
+const synonyms: Record<string, string[]> = {
+  battery: ['performance profile'],
+  checkout: ['check it out'],
+  delete: ['remove'],
+  dir: ['directory'],
+  folder: ['directory'],
+  folders: ['directory'],
+  jump: ['go to'],
+  password: ['credential'],
+  passwords: ['credential'],
+  secrets: ['credential'],
+  size: ['disk space'],
+  switch: ['select', 'check it out'],
+  uninstall: ['remove'],
+  unpack: ['extract'],
+};
+
+const queryWords = (query: string) => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+/**
+ * The terms to search `texts` for: one entry for each word, with each text that satisfies it. The
+ * words of the query always have priority. Only a query that matches no text also accepts synonyms,
+ * and ignores a number that is an argument, as in "port 3000".
+ */
+export function searchTerms(query: string, texts: string[]): string[][] {
+  const words = queryWords(query);
+  const strict = words.map((word) => [word]);
+  if (texts.some((text) => matchesTerms(text, strict))) return strict;
+  const names = words.filter((word) => !/^\d+$/.test(word));
+  return (names.length > 0 ? names : words).map((word) => [word, ...(synonyms[word] ?? [])]);
+}
+
+export function matchesTerms(text: string, terms: string[][]): boolean {
+  return terms.every((options) => options.some((option) => text.includes(option)));
+}
+
+/**
+ * The position of a match in the results. A smaller number is a better match: first the name, then the
+ * description, then the syntax, options and examples, then all other data. In each group, the start of
+ * a word is better than the middle of a word.
+ */
+export function matchRank(command: ShellCommand, terms: string[][]): number {
+  const fields = [
+    [command.name],
+    [command.description],
+    [command.usage, command.command, command.type, command.category, ...searchableFeatures(command), ...optionTexts(command), ...meaningfulExamples(command)],
+    [searchableText(command)],
+  ].map((values) => values.filter(Boolean).join('\n').toLowerCase());
+  const rank = (term: string) => {
+    const field = fields.findIndex((text) => text.includes(term));
+    if (field < 0) return fields.length * 2;
+    // The name itself has no words, so only its start counts.
+    const text = fields[field];
+    let index = text.indexOf(term);
+    while (index > 0 && (field === 0 || /[a-z0-9]/.test(text[index - 1]))) index = text.indexOf(term, index + 1);
+    return field * 2 + (index < 0 ? 1 : 0);
+  };
+  const exact = terms.length === 1 && terms[0][0] === command.name.toLowerCase();
+  return exact ? -1 : terms.reduce((total, options) => total + Math.min(...options.map(rank)), 0);
 }
 
 // Bounded optimal-string-alignment distance (an adjacent swap is one edit);
@@ -225,6 +287,8 @@ function editDistance(a: string, b: string, limit: number): number {
   return previous[b.length];
 }
 
+const isOpposite = (a: string, b: string) => ['un', 'de', 'dis', 'non'].some((prefix) => a === prefix + b || b === prefix + a);
+
 /**
  * Suggest a corrected query when a search finds nothing: each word that
  * appears nowhere in `texts` is replaced by the closest corpus word (one edit
@@ -244,6 +308,8 @@ export function suggestQuery(query: string, texts: string[]): string | undefined
     let bestDistance = limit + 1;
     for (const word of vocabulary) {
       if (Math.abs(word.length - token.length) > limit) continue;
+      // "install" is not a correction of "uninstall": it is the opposite.
+      if (isOpposite(token, word)) continue;
       const distance = editDistance(token, word, limit);
       if (distance < bestDistance) {
         best = word;
