@@ -1,16 +1,18 @@
 # Site fix plan
 
 - Status: Open
-- Date: 2026-12-22
+- Date: 2026-12-22. Updated on 2026-12-22 for shell release `v2026.12.23`
 - Site: <https://zsh.nirmalkatariya.com/> at commit `049caab`
-- Shell snapshot: `cd515399`. Latest shell release: `v2026.12.22` (`e0aa7ec`)
+- Shell snapshot on the site now: `cd515399`
+- Shell release to use: `v2026.12.23` (`f67deb9`)
 - Source: a review by 13 QA agents in Chromium, Firefox and WebKit, plus three requests from the owner
-- Shell repository issues: [`docs/issues/site-review-2026-12-22.md`](https://github.com/Thundernirmal/zsh/blob/docs/site-review-issues/docs/issues/site-review-2026-12-22.md) in `Thundernirmal/zsh`, branch `docs/site-review-issues`
+- Shell repository issues: complete. Refer to [Shell release](#shell-release)
 
 This plan divides all open work into packages. One agent does one package. In the parallel stage, no two packages change the same file.
 
 ## Contents
 
+- [Shell release](#shell-release)
 - [Order of work](#order-of-work)
 - [Rules for all agents](#rules-for-all-agents)
 - [Contracts between packages](#contracts-between-packages)
@@ -26,37 +28,64 @@ This plan divides all open work into packages. One agent does one package. In th
 - [Decisions](#decisions)
 - [Issue index](#issue-index)
 
+## Shell release
+
+The shell repository issues ZSH-103 to ZSH-111 are repaired and released in `v2026.12.23`. Do not repair them here. Do not use the old report on the branch `docs/site-review-issues`.
+
+These changes in the release are important for the site:
+
+| Change in the shell repository | Effect on the site |
+| --- | --- |
+| All summaries, tips, help text and Guide text are in STE. | A sync changes 16 generated files. Seven desktop Chrome tests fail. Refer to W0. |
+| The tip text changed. | Tips get new IDs. Old links to these tips stop. This is expected. |
+| `fbr` has the class `write`. | The site shows a caution for `fbr`. |
+| `extract`, `ff`, `ft`, `fkill`, `zdoctor`, `zmachine` and `zwork` explain each option in `--help`. | The site does not extract this text yet. Refer to A10. |
+| The Guide has the sections "Before you start", "Update" and "Remove". | They are on `/docs/installation/`. Get Started can link to them. Refer to A5. |
+| The install command uses the release tag. | Get Started must show the same command. Refer to O2c. |
+| `docs/style/ste100.md` is the writing guide. | This repository must use the same file. Refer to O1. |
+| `AGENTS.md` has rules for site snapshots. | The `shell-sync` skill, `README.md` and `AGENTS.md` here must agree with them. |
+| The text "defaults to" is not in the `upkg` help now. | The site cannot find the default subcommand. Refer to A11. |
+
+A trial sync on 2026-12-22 gave 55 commands and 86 tips. `npm run verify` passed, including the budgets.
+
+The review examined the site with the old snapshot. Thus some counts and search positions in this plan can be different after the sync. These items were checked again with `v2026.12.23`: A2, A9, A10, and the search phrases in C4.
+
 ## Order of work
+
+All work goes into one pull request. A lead agent controls the work. The lead makes the integration branch `fix/site-review`, which contains this plan and the current `main`. Each package has a local branch. The lead merges each package into the integration branch.
 
 | Stage | Packages | Condition to start |
 | --- | --- | --- |
-| 1 | W0 | This plan is on `main`. |
-| 2 | W1, W2, W3, W4, W5, W6 in parallel | W0 is on `main`. |
-| 3 | W7 | W1 to W6 are on `main`, and the shell repository has a new release. |
-
-The shell repository work is independent. It can start at stage 1.
+| 1 | W0 | `fix/site-review` exists. |
+| 2 | W1, W2, W3, W4, W5, W6 in parallel | W0 is on `fix/site-review`, and all tests pass. |
+| 3 | W7 | W1 to W6 are on `fix/site-review`. |
 
 W0 is necessary because `global.css` and `core.spec.ts` contain work for almost all packages. W0 divides these files. Then each package has its own files.
+
+The lead merges the packages of stage 2 in this sequence: W6, W1, W3, W2, W4, W5. A merge conflict shows that an agent changed a file of a different package.
 
 ## Rules for all agents
 
 1. Read `README.md`, `AGENTS.md`, this section and your package. Then start.
-2. Use a separate checkout for each parallel agent. One checkout cannot hold two branches at the same time.
-3. Make your branch from `origin/main` after the previous stage is merged. Use the branch name in your package.
+2. Work only in the Git worktree of your package. Run `npm ci` there. Do not use a link to a different `node_modules` directory.
+3. Make your branch from `fix/site-review` after the previous stage is merged. Use the branch name in your package. Do not push it, and do not open a PR.
 4. Change only the files in the file list of your package. You can add new files only in the locations that the list gives.
-5. If you must change a different file, stop. Write the necessary change in the PR description. Do not make the change.
-6. In stage 2, a file that is in no package list is frozen. Examples are `README.md`, `AGENTS.md`, `package.json`, `src/lib/shell-docs.ts`, `tests/e2e/shared/` and this plan. Put necessary text for these files in the PR description. W7 applies it.
+5. If you must change a different file, do not change it. Write the necessary change in your final report.
+6. In stage 2, a file that is in no package list is frozen. Examples are `README.md`, `AGENTS.md`, `package.json`, `src/lib/shell-docs.ts`, `tests/e2e/shared/` and this plan. Put necessary text for these files in your final report. The lead or W7 applies it.
 7. Do not edit generated files by hand. Only W0, W6 and W7 can regenerate them.
-8. Do not increase a budget in stage 2. If your change is more than a budget, write the measured values in the PR description.
+8. Do not increase a budget in stage 2. If your change is more than a budget, write the measured values in your final report.
 9. Keep each exported name, prop and `data-*` attribute that a different package uses. Refer to the contracts.
-10. Reproduce each issue before you repair it. If you cannot reproduce it, write that in the PR description.
+10. Reproduce each issue before you repair it. Use the snapshot of W0. If you cannot reproduce it, write that in your final report.
 11. Add a test that fails before the repair and passes after it. Use your own test folder.
 12. Make one commit for each issue or closely related group of issues.
 13. Write all text that a user can read in ASD-STE100 Simplified Technical English. Refer to `docs/style/ste100.md`, which W0 adds.
-14. Before you push, run `npm run verify` and `npm run test:e2e`. Set `PLAYWRIGHT_PORT` to the port of your package.
-15. Examine the changed pages at 1280px and 390px in Latte and Mocha.
+14. Set `ZSH_CONFIG_DIR` to a clean clone of the shell release tag for all sync, verify and test commands. Do not use or change `~/.config/zsh`. It is the live shell configuration of the owner.
+15. Set `PLAYWRIGHT_PORT` to the port of your package. You can run your own specs at any time with a maximum of two workers.
+16. Before you finish, run `npm run verify` and all specs of your package. Only one full build or full test run can operate on the computer at a time. Use the lock file that the lead gives you.
+17. Examine the changed pages at 1280px and 390px in Latte and Mocha.
+18. In your final report, list the completed issues, the issues that you could not reproduce, the commits and the test results.
 
-Line numbers in this plan refer to commit `049caab`. W0 moves some of these lines.
+Line numbers in this plan refer to commit `049caab`. The sync and the file division in W0 move some of these lines.
 
 **Priority:** P1 gives users incorrect information or stops a task. P2 is a clear defect or an important improvement. P3 is a small improvement.
 
@@ -68,7 +97,7 @@ These agreements let the packages work at the same time.
 
 | Contract | Owner | Used by |
 | --- | --- | --- |
-| `source.json` has a new string field `release`, for example `v2026.12.22`. The `commit` field stays. | W0 | W1, W4, W5 |
+| `source.json` has a new string field `release`, for example `v2026.12.23`. The `commit` field stays. | W0 | W1, W4, W5 |
 | `commandLabel(command)` in `src/lib/shell-docs.ts` gives the name that a user can type. For an action, it gives the real command, for example `cgm check`. For all other types, it gives `command.name`. | W0 | W2, W3, W5 |
 | `tokens.css` has `--motion-fast: 150ms`, `--motion-base: 200ms` and `--motion-enter: 300ms`. All chevrons turn 180 degrees in `--motion-base`. | W0 | W1 to W5 |
 | Focus style: `outline-hidden` with a 3px ring in the full `--ring` color. Do not use `outline-none` or `ring-ring/50`. `outline-hidden` keeps an outline in forced-colors mode. | W0 records it. Each package applies it in its own files. | W1 to W5 |
@@ -82,20 +111,21 @@ These agreements let the packages work at the same time.
 - Stage: 1, alone
 - Branch: `fix/w0-preparation`
 - Test port: 4200
-- Make three PRs in this sequence: release tag, structure, writing standard
+- Do the three parts in sequence, each as a group of commits
 
 **Files:** all files. No other package runs in this stage.
 
-### PR 1: Use the latest release tag
+### Part 1: Use the latest release tag
 
 This is an owner request. Now the site documents the newest commit of the shell repository (branch `master`). It must document the latest release tag.
 
 | ID | Priority | Effort | Problem | Change | Done when |
 | --- | --- | --- | --- | --- | --- |
-| O2 | P2 | M | `scripts/extract.mjs:896` records only `HEAD` of the local source. A sync can publish a commit that is not in a release. | Add `release` to `source.json` and increase `schemaVersion`. Stop the sync if the source commit has no release tag, or if the working tree has changes. Let `ZSH_CONFIG_DIR` point to a clean clone of the tag. | `npm run sync` with a clone of `v2026.12.22` writes the tag and commit `e0aa7ec`. A sync from an untagged commit stops with a clear message. |
+| O2 | P2 | M | `scripts/extract.mjs:896` records only `HEAD` of the local source. A sync can publish a commit that is not in a release. | Add `release` to `source.json` and increase `schemaVersion`. Stop the sync if the source commit has no release tag, or if the working tree has changes. Let `ZSH_CONFIG_DIR` point to a clean clone of the tag. | `npm run sync` with a clone of `v2026.12.23` writes the tag and commit `f67deb9`. A sync from an untagged commit stops with a clear message. |
 | O2 | P2 | S | `.github/workflows/update-shell.yml` has the default ref `master`. | Make the input optional. If it is empty, find the latest release. Do not use drafts or prereleases. Get tags in the checkout step. | A manual run with no input uses the latest release tag. |
 | O2 | P2 | S | `npm run sync:check` reads `~/.config/zsh` by default. It fails when that checkout is newer than the snapshot. This occurred in the review. | If the commits are different, show the necessary release tag and the clone command in the message. Keep the CI checkout of the exact `commit`. | The message tells the user how to get the correct source. CI passes. |
-| O3 | P2 | M | `.claude/skills/shell-sync/SKILL.md` tells the agent to use the current `HEAD` of `~/.config/zsh`. | Change the skill as the steps below show. | A dry run of the skill selects `v2026.12.22` and does not change `~/.config/zsh`. |
+| A11 | P2 | S | `command-search.ts:95` finds the default subcommand of `upkg` with the text "defaults to". The new help text does not contain it. After the sync, the examples `upkg` and `upkg --only brew,npm` are not adjacent to `outdated`. No current test finds this. | Read "(default)" in the description of the subcommand. | A test checks that both examples are adjacent to `outdated`. |
+| O3 | P2 | M | `.claude/skills/shell-sync/SKILL.md` tells the agent to use the current `HEAD` of `~/.config/zsh`. | Change the skill as the steps below show. | A dry run of the skill selects the latest release tag and does not change `~/.config/zsh`. |
 
 Changes to the `shell-sync` skill:
 
@@ -106,21 +136,28 @@ Changes to the `shell-sync` skill:
 5. Compare the tag with `release` in `src/data/source.json`. If they are the same, stop. There is nothing to sync.
 6. If `master` has commits after the tag, tell the user. Do not sync these commits.
 7. If the shell repository needs a repair, the repair needs a new release. Then sync again.
-8. Use the tag in the branch name, commit message, PR title and PR body. Example: `sync/shell-v2026.12.22`.
+8. Use the tag in the branch name, commit message, PR title and PR body. Example: `sync/shell-v2026.12.23`.
 9. Delete the temporary clone at the end.
 10. Keep all other rules in the skill. `.agents/skills/shell-sync` is a link to the same file.
 
 Also change these places:
 
-- `README.md`, section "How the data stays in sync".
+- `README.md`, section "How the data stays in sync". Agree with the snapshot rules in `AGENTS.md` of the shell repository.
 - `AGENTS.md`, section "Guide snapshots and documentation".
 - `scripts/extract-integration.test.mjs` and `scripts/snapshot-patch.test.mjs`. Their test repositories need a tag.
 
-At the end, sync to `v2026.12.22`. The difference from `cd515399` is one test commit. Thus only `source.json` and pinned links can change.
+Then sync to `v2026.12.23`, or to a newer release if there is one. Do these steps:
 
-### PR 2: Divide shared files
+1. Run `npm run sync` with the clone of the tag. Examine all generated changes.
+2. Repair A11.
+3. Update the seven tests that failed in the trial sync. In `core.spec.ts` they are at lines 888, 931, 947, 967, 1115 and 1136. In `desktop.spec.ts` the test is at line 223.
+4. Six of these tests look for old text. The test at line 888 does not expect the new `-h, --help` option of `upkg`. Keep the purpose of each test.
+5. Run all tests in all four projects. The trial used only `desktop-chrome`, so other tests can also fail.
+6. Record the totals. They are the baseline for part 2.
 
-Do not change behavior in this PR.
+### Part 2: Divide shared files
+
+Do not change behavior in this part.
 
 1. Divide `src/styles/global.css`. Import the new files in the same cascade layer and the same sequence.
 
@@ -140,29 +177,19 @@ Do not change behavior in this PR.
 
 Done when:
 
-- The test count and results are the same as before the move.
+- The test count and results are the same as the baseline of part 1.
 - The built CSS has the same rules in the same sequence.
 - Screenshots of each page type at 1280px and 390px are the same in both themes.
 
-### PR 3: Add the writing standard
+### Part 3: Add the writing standard
 
 | ID | Priority | Effort | Problem | Change | Done when |
 | --- | --- | --- | --- | --- | --- |
-| O1 | P2 | M | The documents and the site do not use one writing standard. The Guide has four names: Docs, Shell Guide, the guide and shell GUIDE. | Add `docs/style/ste100.md`. Refer to it in `AGENTS.md` and `.github/copilot-instructions.md`. | All packages can use the file for their text. |
+| O1 | P2 | M | The documents and the site do not use one writing standard. The Guide has four names: Docs, Shell Guide, the guide and shell GUIDE. | Copy `docs/style/ste100.md` from shell release `v2026.12.23`. Refer to it in `AGENTS.md` and `.github/copilot-instructions.md`. | All packages can use the file for their text. |
 
-`docs/style/ste100.md` must contain:
+Do not write a different guide. Keep the content of the shell file. If the site needs more rules, put them in the section "Rules for the site" at the end.
 
-- A link to the official ASD-STE100 standard. Do not copy the standard into the repository.
-- The rules that writers use most:
-  - Write one instruction in each sentence.
-  - Use the active voice and simple tenses.
-  - Use a maximum of 20 words for an instruction and 25 words for a description.
-  - Use one meaning for each word.
-- The list of technical names and technical verbs for this project. Examples: alias, function, shell, prompt, repository, branch, tag, clone, commit, sync.
-- One name for each item. Use "Guide" for `/docs/`, "command" for a public command and "subcommand" for `cgm check`.
-- American English spelling and sentence case for headings and labels.
-- The exceptions: commands, code, output, product names and quoted text.
-- The statement that a script cannot prove full compliance. A person or agent must also check the words against the official dictionary.
+Use the names in the table "Names of items". Examples: "Guide" for `/docs/`, "option", "picker", "preview" and "subcommand". The heading `Flags:` in the `upkg` help is an exception.
 
 You can add a script that reports long sentences. It must only report. It must not stop the build.
 
@@ -209,7 +236,7 @@ tests/e2e/shell/**
 | E1a | P2 | S | Header links, theme button, skip link and footer links show no focus in forced-colors mode. | Apply the focus contract in `global.css`. Add forced-colors rules for the current section. | Each control has a visible outline in forced-colors mode. |
 | E3a | P2 | S | The Latte focus ring has a contrast of 2.35:1. The minimum is 3:1. | Use the full `--ring` color. | The computed contrast is 3:1 or more in both themes. |
 | E5a | P3 | S | A subpage marks its section with `aria-current="page"` (`Header.astro:45`). | Use `aria-current="true"` on subpages. Keep the underline rule correct. | Only the section page itself has `page`. |
-| F1a | P2 | S | Inline code breaks in the middle of a flag, for example `--` / `plain`. Base rule: `global.css:42`. | Use `inline-block` with `max-width: 100%`, as `SyntaxCode.tsx` does. | `/troubleshooting/` has no broken flag at 1440px, 1024px and 390px. |
+| F1a | P2 | S | Inline code breaks in the middle of an option, for example `--` / `plain`. Base rule: `global.css:42`. | Use `inline-block` with `max-width: 100%`, as `SyntaxCode.tsx` does. | `/troubleshooting/` has no broken option at 1440px, 1024px and 390px. |
 | H1 | P2 | M | Printed pages lose content. Tables are cut, the skip link covers text, and sections overlap on command pages. | Add `print.css`. Hide navigation, search and copy buttons. Force Latte. Wrap table code. Use block layout. Load it with `Layout.astro`. | PDF files of `/docs/packages/` and `/commands/npkg/` show all text on A4 and Letter. |
 | H2 | P2 | S | The browser downloads the Guide page two times after a hover. Its prefetched copy cannot be used again. | Give HTML routes `max-age=60, stale-while-revalidate=600`. Use one rule for each route. A `/*` rule can join with the `/_astro/*` rule. | A hover and a click make one document request in Chromium and Firefox. `/_astro/*` stays immutable. |
 | H3 | P2 | M | Text moves when Instrument Sans loads. The Guide overview had a layout shift of 0.17 in 3 of 7 loads. | Add fallback fonts with adjusted metrics (`tokens.css:257`). | Layout shift is less than 0.1 with a 700ms font delay. |
@@ -220,7 +247,7 @@ tests/e2e/shell/**
 | O2a | P2 | S | The footer shows only a commit. | Show the release tag and link to the release. | The footer shows the value of `source.release`. |
 | O1a | P2 | S | Text in these files is not in STE. | Rewrite it. | Refer to rule 13. |
 
-The Blog has the same defects for B3 and B6. The focus ring (E3a) is shared. Write proposed changes for the Blog and Portfolio in the PR description.
+The Blog has the same defects for B3 and B6. The focus ring (E3a) is shared. Write proposed changes for the Blog and Portfolio in your final report.
 
 The footer links have a font weight of 500 here and 400 on the other two sites. Change them to 400.
 
@@ -263,8 +290,8 @@ Do B2, C1 and C2 together. They have the same cause: two copies of the URL code.
 | B9 | P2 | M | Back removes the "Show More" state on Tips. 72 tips become 24. | Keep the visible count in the history state. | Back shows the same count and position. |
 | B10b | P3 | S | If the user holds `j`, focus moves faster than the scroll (`useSlashFocus.ts:51`). | Scroll instantly when `event.repeat` is true. | The focused row stays in the viewport. |
 | B11b | P3 | S | Panels appear with no transition, and the chevron changes its icon. | Turn the chevron as the contract says. Fade the panel in 160ms. Do not animate its height. | The motion stops with reduced motion. |
-| C3 | P2 | M | Results are almost alphabetical. `port` shows `ports` in position 7 of 10 (`SearchCommands.tsx:171`). | Put name prefix first, then name, description and other data. | `port` shows `ports` first. `install` shows `npkg` before `bigfiles`. |
-| C4 | P2 | M | Usual phrases have no result: `untar`, `switch branch`, `go back`, `password`, `large files`. `uninstall` suggests `install`. | Add a short list of synonyms. Do not suggest an opposite word. For no results, link to the same search in the Guide and Tips. | Each phrase finds the correct command. |
+| C3 | P2 | M | Results are almost alphabetical. `port` shows `ports` near the end of the results (`SearchCommands.tsx:171`). | Put name prefix first, then name, description and other data. | `port` shows `ports` first. `install` shows `npkg` before `bigfiles`. |
+| C4 | P2 | M | Usual phrases have no result: `switch branch`, `go back`, `password`, `port 3000`. The new summaries repaired `untar` and `large files`. `uninstall` suggests `install`. | Add a short list of synonyms. Do not suggest an opposite word. For no results, link to the same search in the Guide and Tips. | Each phrase finds the correct command. `untar` and `large files` continue to find `extract` and `bigfiles`. |
 | C6 | P2 | M | `/commands/?q=` and `?cat=` first show all 55 rows. This continues for 1.4s to 1.8s on a slow phone. | Hide the list until the filter applies, only when the URL has a filter. Keep `client:visible`. The page must work without JavaScript. | No unfiltered row is visible in the first frames. |
 | C8 | P2 | S | `/tips/?q=upkg&cat=security` says that no tips match, but the category hides 14 tips. | Name the category. Add a "Search all categories" button that keeps the text. | The button shows the 14 tips. |
 | C9 | P3 | S | A search with more than one word has no highlight. A long URL makes the phone page wider (`HighlightText.tsx:18`, `SearchCommands.tsx:388`). | Highlight each word. Let the filter chip and the empty text wrap. | `undo commit` shows highlights. A 68-character word does not widen a 412px page. |
@@ -309,7 +336,7 @@ tests/e2e/details/**
 | ID | Priority | Effort | Problem | Change | Done when |
 | --- | --- | --- | --- | --- | --- |
 | A2b | P1 | S | The pages of the seven global aliases have no link to the Guide section that tells how to start them. W6 corrects the availability text. | Add a link to `/docs/shell-basics/#global-aliases` for the `global_alias` type. | All seven pages have the link. |
-| A6 | P2 | M | All commands that write have the same caution (`CommandDetails.tsx:350`). `gun` and `gpr` have no arguments, but the text says to review them. | Add `command-cautions.ts` with one specific result for each command. Example for `extract`: "Removes a `.gz`, `.bz2`, `.xz`, `.lzma` or `.Z` input after a successful extraction. Use `--keep` to keep it." | A test fails if a `write` or `mixed` command has no caution. |
+| A6 | P2 | M | All commands that write have the same caution (`CommandDetails.tsx:350`). `gun` and `gpr` have no arguments, but the text says to review them. | Add `command-cautions.ts` with one specific result for each command. Example for `extract`: "Removes a `.gz`, `.bz2`, `.xz`, `.lzma` or `.Z` input after a successful extraction. Use `--keep` to keep it." | A test fails if a `write` or `mixed` command has no caution. This includes `fbr`, which is new in the `write` class. |
 | A8b | P2 | S | The page title of an action is a name that a user cannot type. | Use `commandLabel()` and the label "Subcommand". Keep the URL. | `/commands/cgm-check/` has the title `cgm check`. |
 | D3b | P2 | S | Copy buttons are 28px and the link button is 32x24 on tablets (`CopyButton.tsx:66`). | Apply the target size contract. | They are 44px or more on touch devices. |
 | E1c | P2 | S | Buttons and copy buttons show no focus in forced-colors mode (`ui/button.tsx:9`). | Apply the focus contract. | Each button has a visible outline. |
@@ -354,7 +381,7 @@ The Guide text comes from the shell repository. Do not change it here.
 | D5b | P3 | S | On a tablet, an open "On This Page" makes "Browse the Guide" too narrow (`docs.css:13`). | Use two fixed columns. | The label stays on one line at 820px. |
 | E3b | P2 | S | Focus rings are cut in the sidebar and code blocks. The ring can seem to show the wrong item (`docs.css:81`, `docs.css:96`). | Draw the ring inside the item. | The full ring is visible on each sidebar link and code block. |
 | E5d | P3 | S | 54 of 55 tables and code blocks are Tab stops when they do not scroll. | Set `tabIndex` and a label only when the content scrolls. | A table that fits is not a Tab stop. |
-| F1b | P2 | S | Inline code in the Guide breaks in the middle of flags. | Use the same rule as F1a in `prose.css`. | `-F` and `--all` stay on one line at 390px and 1440px. |
+| F1b | P2 | S | Inline code in the Guide breaks in the middle of options. | Use the same rule as F1a in `prose.css`. | `-F` and `--all` stay on one line at 390px and 1440px. |
 | F3 | P2 | M | The outline does not show the current section. It does not contain the six helper headings on `/docs/commands/` (`DocsLayout.astro:25`). | Set `aria-current="location"` during scroll. Include `####` headings on this page. | The current section changes during scroll. `ff and ft` is in the outline. |
 | F4a | P2 | S | The Guide does not link to Get Started or Troubleshooting. The overview sends new users to GitHub. | Add both links to the overview and topic navigation. | Both pages are one click from each Guide page. |
 | F11 | P3 | M | `/` goes to the top, and Escape does not go back. Two controls clear the search. Results use boxes, not lines. The Copy button changes width. | Restore the position on Escape. Keep one clear control. Use hairline rows. Set a minimum width. | Escape restores the scroll position. |
@@ -395,8 +422,8 @@ tests/e2e/home/**
 | A1 | P1 | S | Get Started tells the user to run `autoload -Uz compinit && compinit -i` in a terminal (`get-started.astro:19`). It must be in `~/.zshrc`, before the source block. Without a framework, completions are not registered. | Set `kind="config"`. Put the step before the source block. Tell Oh My Zsh users to skip it. | The label is "Add to ~/.zshrc". Change the old test that expects four "Run in terminal" labels (`core.spec.ts:665`). |
 | A3 | P2 | S | There is no step to load the shell again before `zdoctor`. The user gets "command not found". | Add `exec zsh` before `zdoctor`. | The sequence is the same as in the Guide. |
 | A4 | P2 | S | Troubleshooting has incorrect or weak help. It says that icons need `ZSH_UI_GLYPHS=nerd`, but this is the default in UTF-8 locales. It starts with commands that do not exist if the configuration did not load. | Start with a file check, `exec zsh` and the full path of `check-deps.sh`. Correct the icon section: `NO_NERD_FONT=1`, its location, and separate help for `lsd`. Add a section for an incorrect prompt. Add section links and copy buttons. | Each command operates in a shell that did not load the configuration. |
-| A5 | P2 | M | There is no information about update, removal or compatibility. | Add "Before you start": GNU/Linux only, fzf 0.68.0 or newer with an installation link, and the aliases and history settings that change. Add "Update" and "Remove". Use the facts in ZSH-107. Add a "Select a theme" step. | A user can install, update and remove the configuration from this page. |
-| O2c | P2 | S | Get Started clones the newest commit, but the site documents a release. | Make the clone command from `source.release`. Refer to decision Q1. Remove the note about the difference. | The command installs the documented release. |
+| A5 | P2 | M | There is no information about update, removal or compatibility. | Add "Before you start": GNU/Linux only, fzf 0.68.0 or newer with an installation link, and the aliases and history settings that change. Add "Update" and "Remove". The Guide has these sections now. Give a short version, and link to `/docs/installation/#before-you-start`, `#update` and `#remove`. If the facts are different, the Guide has priority. Add a "Select a theme" step. | A user can find how to install, update and remove the configuration from this page. All links operate. |
+| O2c | P2 | S | Get Started clones the newest commit, but the site documents a release. | Make the clone command from `source.release`: `git clone --branch <release> https://github.com/Thundernirmal/zsh.git "$HOME/.config/zsh"`. Refer to decision Q1. Remove the note about the difference. | The command is the same as in the Guide. |
 | B11d | P3 | S | The random tip changes 12 sentences at 80ms. The hero has two entrance animations. Chevrons use a different duration. | Use 5 or 6 changes that become slower, from 60ms to 180ms. Remove the inner animation (`TerminalHero.astro:18`). Use the motion contract. | The total time is approximately 600ms. |
 | C7 | P2 | S | `/` and Ctrl+K have no effect on the home page. | Add a small script that focuses the search field. Do not add React. | Both shortcuts focus the field. |
 | E1e | P2 | S | Some setup controls show no focus in forced-colors mode. | Apply the focus contract. | Each control has a visible outline. |
@@ -441,14 +468,14 @@ public/_redirects
 tests/e2e/data/**
 ```
 
-Use the snapshot of W0 (`v2026.12.22`). Do not sync a newer release in this package.
+Use the snapshot of W0. Do not sync a newer release in this package. The issues in this table still exist with `v2026.12.23`.
 
 | ID | Priority | Effort | Problem | Change | Done when |
 | --- | --- | --- | --- | --- | --- |
 | A2a | P1 | S | `G`, `H`, `L`, `T`, `W`, `NE` and `NUL` are off by default. Their data says only that a tool must be installed (`extract.mjs:91`, `extract.mjs:729`). The `G` example fails on a default installation. | For `global_alias`, set the availability to "Off by default. Set `ZSH_GLOBAL_ALIASES=1` before you load `init.zsh`." Add the tool condition after it. | A test checks all seven commands. |
 | A2c | P2 | S | Three tips say "Available when the G global alias is defined" (`extract.mjs:401`). | Use the text of A2a. | The tips give the setting. |
 | A9a | P3 | S | `peek` lists `cat`, which it does not use (`extract.mjs:77`). `bcat` expands to the private function `_zsh_bcat`. | Use "bat, batcat or sed". Show the public result of `bcat`: `bat --style=numbers --paging=never`. | The data agrees with the shell code. |
-| A10 | P2 | M | `ff` and `ft` show `[options]` but no option list. `extract`, `fkill`, `zdoctor` and `zmachine` also have usage text that the site does not show. | Add their usage functions to `FUNCTION_DOC_HELPERS` (`extract.mjs:97`). Extend the parser if necessary. | `/commands/ff/` lists `--hidden` and `--no-ignore`. `/commands/extract/` explains `--keep`. |
+| A10 | P2 | M | The help text of `ff`, `ft`, `extract`, `fkill`, `zdoctor`, `zmachine` and `zwork` now explains each option. The site does not show it. `FUNCTION_DOC_HELPERS` (`extract.mjs:97`) does not contain these commands, and the parser reads only the heading `Flags:` (`extract.mjs:504`). | Add the usage functions: `_ff_usage`, `_ft_usage`, `_extract_usage`, `_fkill_usage`, `_zdoctor_usage` and `_zmachine_usage`. The help text of `zwork` is in the function itself. Read `Options:` and `Flags:` as the same section. | `/commands/ff/` lists `--hidden` and `--no-ignore`. `/commands/extract/` explains `--keep`. `/commands/zwork/` lists its subcommands. The page budgets pass. |
 | C5b | P2 | S | The search index has no records for `####` headings (`docs-guide.mjs:39`). | Add a record for each of these headings. Keep the record format. | `fkill` has its own record. The index stays in its budget. |
 | H8c | P3 | M | Four commands have URLs such as `/commands/item-a3d4a7/` (`extract.mjs:865`). | Use names such as `dot-dot`. Add 301 redirects from the old URLs in `public/_redirects`. `?command=` links use a different ID and do not change. | Old and new URLs open the correct page. |
 
@@ -460,13 +487,13 @@ Use the snapshot of W0 (`v2026.12.22`). Do not sync a newer release in this pack
 
 **Files:** all files. No other package runs in this stage.
 
-1. Make sure that W1 to W6 are merged. Make sure that the shell repository has a new release with its repairs.
-2. Run the `shell-sync` skill. It must select the new release tag.
-3. Apply the text for `README.md` and `AGENTS.md` from the PR descriptions of W1 to W6.
+1. Make sure that W1 to W6 are merged into `fix/site-review`.
+2. Run the `shell-sync` skill as a dry run. It must select the latest release tag. Sync again only if the release is newer than the snapshot of W0.
+3. Apply the text for `README.md` and `AGENTS.md` from the reports of W1 to W6.
 4. Rewrite `README.md`, `AGENTS.md`, `.github/copilot-instructions.md` and `SKILL.md` in STE (O1). Keep the shared UI section of `AGENTS.md` the same on all three sites. Propose changes to that section to the owner.
 5. Read all pages. Make sure that each item has one name and that the text is in STE.
 6. If a budget is not sufficient, compare the measured values. Change a budget only in a separate commit with a reason.
-7. Run `npm test`. Record the totals.
+7. Run `npm test` in all four projects. Record the totals.
 8. Check these paths by hand in all three engines: install, find and copy a command, find a Guide section, and Back from each page type.
 9. Set the status of this plan to "Complete" and mark each issue.
 
@@ -490,7 +517,7 @@ The plan uses the recommended answer until the owner changes it.
 | --- | --- | --- |
 | Q1 | Must the install command use the release tag? | Yes. Then the user gets the version that the site documents. The clone has no active branch, so the update steps must select the next tag. |
 | Q2 | Must old plans and reviews in `docs/plan/` and `docs/reviews/` change to STE? | No. They are historical records. All active documents and all site text must change. |
-| Q3 | Must the Guide text on the site change to STE? | Yes, but in `GUIDE.md` of the shell repository. The site copies this text. |
+| Q3 | Must the Guide text on the site change to STE? | It is complete. `GUIDE.md` in `v2026.12.23` is in STE, and the sync in W0 copies it. |
 
 ## Issue index
 
@@ -501,10 +528,11 @@ The IDs are the same as in the review report. A letter after the ID shows that m
 | A1, A3, A4, A5 | W5 |
 | A2 | W3 (A2b), W6 (A2a, A2c) |
 | A6 | W3 |
-| A7 | Shell repository, ZSH-103 |
+| A7 | Complete in `v2026.12.23`. The sync in W0 brings the repair |
 | A8 | W0 (`commandLabel`), W2 (A8a), W3 (A8b), W5 (A8c) |
-| A9 | W6 (A9a). Shell repository, ZSH-104 |
+| A9 | W6 (A9a). The incorrect tips are complete in `v2026.12.23` |
 | A10 | W6. New: this was part of A6 in the review |
+| A11 | W0. New: found in the trial sync of `v2026.12.23` |
 | B1, B2, B9 | W2 |
 | B3, B4, B6, B7 | W1 |
 | B5, B8 | W4 |
@@ -545,6 +573,6 @@ The IDs are the same as in the review report. A letter after the ID shows that m
 
 ## Start text for an agent
 
-Copy this text and replace `WN`:
+The lead gives this text to each agent and replaces the words in capital letters:
 
-> Do package WN in `docs/plan/site-fix-plan.md`. Read the rules and contracts first. Change only the files that the package lists. Open one PR. In the PR description, list the issue IDs that you completed. Also list the issues that you could not reproduce. Then list the changes that a different package must make.
+> Do package WN in `docs/plan/site-fix-plan.md`. Work only in WORKTREE. Read "Shell release", the rules, the contracts and your package first. Change only the files that the package lists. Set `ZSH_CONFIG_DIR` to CLONE and use the lock file LOCK. Do not push, and do not open a PR. Give me the final report that rule 18 describes.
