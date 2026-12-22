@@ -1,6 +1,6 @@
 # Site fix plan
 
-- Status: Open
+- Status: Complete. The owner has the remaining tasks in [Status](#status)
 - Date: 2026-12-22. Updated on 2026-12-22 for shell release `v2026.12.23`
 - Site: <https://zsh.nirmalkatariya.com/> at commit `049caab`
 - Shell snapshot on the site now: `cd515399`
@@ -27,6 +27,7 @@ This plan divides all open work into packages. One agent does one package. In th
 - [Tasks for the owner](#tasks-for-the-owner)
 - [Decisions](#decisions)
 - [Issue index](#issue-index)
+- [Status](#status)
 
 ## Shell release
 
@@ -570,6 +571,119 @@ The IDs are the same as in the review report. A letter after the ID shows that m
 | O1 (STE) | W0, then each package. W7 checks it |
 | O2 (release tag) | W0, then W1 (O2a), W4 (O2b), W5 (O2c) |
 | O3 (sync skill) | W0 |
+
+## Status
+
+The pull request "Fix the site review issues" completes this plan. Q1, Q2 and Q3 use the recommended answers. C4 and E2b have one part that was not reproduced.
+
+| ID | Status | Result | Commits |
+| --- | --- | --- | --- |
+| A1 | Done | `compinit` is now in `~/.zshrc`, before the source block | `30fa36a` |
+| A2a | Done | The seven global aliases show "Off by default" and the setting | `eebd40b` |
+| A2b | Done | A global alias links to its Guide section | `19faf7f` |
+| A2c | Done | The three tips show the same setting | `eebd40b` |
+| A3 | Done | A step loads the shell again before `zdoctor` | `30fa36a` |
+| A4 | Done | Troubleshooting starts with commands that always operate | `ab272e6` |
+| A5 | Done | Setup explains update, removal and compatibility | `30fa36a` |
+| A6 | Done | Each command that is not read-only has its own caution | `fdf756f`, `683893f` |
+| A7 | Done | Complete in shell release `v2026.12.23` | `fde59bb` |
+| A8 | Done | `commandLabel()` supplies the name that a user types | `bbe80f4` |
+| A8a | Done | The lists show that name | `8761cb0` |
+| A8b | Done | The command pages show that name | `19faf7f`, `fdf756f` |
+| A8c | Done | The home index shows that name | `809be58` |
+| A9a | Done | `peek` and `bcat` data agree with the shell code | `5b1a79a` |
+| A10 | Done | The site shows the full help text of seven more commands | `2235eb5` |
+| A11 | Done | The parser reads "(default)" | `7cb9873` |
+| B1 | Done | The selected row stays in place when the open row closes | `acd545b` |
+| B2 | Done | Search, open row and position stay after Back and reload | `ff224b4`, `2995e38`, `decf993` |
+| B3 | Done | Tab in the header does not move the page | `f8cf623` |
+| B4 | Done | A page change fades in place | `1926bb9` |
+| B5 | Done | A section link during a search opens the correct position | `53417e1` |
+| B6 | Done | Back and reload do not scroll smoothly. Only a short move does | `f8cf623`, `078c07a` |
+| B7 | Done | Clicks during a page change operate | `1926bb9`, `af19150`, `c170122` |
+| B8 | Done | The first visit to a section link stops at the heading | `53417e1` |
+| B9 | Done | The number of visible rows stays | `ff224b4` |
+| B10a | Done | A visible block does not animate | `1bac69d` |
+| B10b | Done | A held key scrolls instantly | `6f9234b` |
+| B11a | Done | The progress line waits 200ms | `21995d2` |
+| B11b | Done | List chevrons and panels use the shared motion | `3a32550` |
+| B11c | Done | Guide chevrons use the shared motion | `772a606` |
+| B11d | Done | The home page has one quiet entrance | `4e8e66e`, `807069c`, `67e876c` |
+| C1 | Done | Text that the user types before the code loads stays | `ff224b4` |
+| C2 | Done | URL updates have a rate limit | `ff224b4` |
+| C3 | Done | Name matches come first | `c0f971c` |
+| C4 | Done | Synonyms and an answer to an empty search. "go back", "untar" and "large files" already operated: not reproduced | `c0f971c` |
+| C5 | Done | Full words and headings come first in the Guide search | `a3fd5bd`, `c69b610` |
+| C5b | Done | `####` headings are in the search index | `228cc1c` |
+| C6 | Done | The unfiltered list does not flash | `ff224b4` |
+| C7 | Done | `/`, Ctrl+K and Command+K operate on the home page | `122ad0e` |
+| C8 | Done | "Search all categories" keeps the text | `c0f971c` |
+| C9 | Done | Each word has a highlight, and long text wraps | `c0f971c`, `98054e8` |
+| D1 | Done | The menu stays below the header | `3a32550` |
+| D2 | Done | Tables on a phone show both columns | `39e14c6` |
+| D3a | Done | List controls have 44px touch targets | `3a32550` |
+| D3b | Done | Buttons have 44px touch targets | `2a76f8d` |
+| D4a | Done | On a touch device, focus moves the field below the header | `6f9234b` |
+| D4b | Done | The same for the Guide search | `dc014b0` |
+| D5a | Done | Menus fit their content | `3a32550`, `98054e8` |
+| D5b | Done | "Browse the Guide" keeps its width | `772a606` |
+| E1a | Done | Focus is visible in forced colors: site shell | `709a3e7` |
+| E1b | Done | The same: lists | `3a32550` |
+| E1c | Done | The same: buttons | `2a76f8d` |
+| E1d | Done | The same: Guide | `aad0b98` |
+| E1e | Done | The same: home and setup pages | `5c8378c`, `3dbb109` |
+| E2a | Done | The random tip button keeps the focus | `807069c` |
+| E2b | Done | The lists keep the focus. Escape in a menu already operated: not reproduced | `6f9234b` |
+| E3a | Done | The ring has the full color | `709a3e7` |
+| E3b | Done | Guide rings are not cut | `aad0b98` |
+| E4 | Done | WCAG text spacing does not cut the title | `4e8e66e`, `9334cf1`, `807069c` |
+| E5a | Done | `aria-current="true"` on subpages | `709a3e7` |
+| E5b | Done | `j` and `k` operate only in the list. The count is spoken after a delay | `3a32550`, `6f9234b` |
+| E5c | Done | Each button name contains its command | `2a76f8d`, `fdf756f` |
+| E5d | Done | Only tables and code that scroll are Tab stops | `53417e1`, `39e14c6` |
+| F1a | Done | An option in inline code stays on one line | `7fd2b18`, `632f7c3` |
+| F1b | Done | The same in Guide tables | `39e14c6` |
+| F2 | Done | The category sequence is the same on each page | `8761cb0` |
+| F3 | Done | The outline marks the current section | `53417e1` |
+| F4a | Done | The Guide links to the setup pages | `772a606` |
+| F4b | Done | The 404 page has a search and more links | `9334cf1`, `ab272e6` |
+| F5 | Done | The incorrect copy button is gone | `fdf756f` |
+| F6 | Done | Commands have a useful sequence | `8761cb0` |
+| F7a | Done | Cautions have a warning color. Tools are in one row | `485424d`, `fdf756f`, `566443d` |
+| F7b | Done | The Guide has the width of the other pages | `772a606` |
+| F7c | Done | Setup lines stop at the edge of the text | `15d9674` |
+| F8 | Done | The home page says what the site is about | `67e876c` |
+| F9 | Done | Each command is in a related list | `19faf7f` |
+| F10 | Done | "Search" and "Packages" replace the old names | `566443d` |
+| F11 | Done | `/` and Escape keep the position of the reader | `dc014b0` |
+| F12 | Done | The tip and the command names have links | `809be58`, `807069c`, `bf77a6e` |
+| H1 | Done | A print stylesheet | `3aaf81a` |
+| H2 | Done | Cache headers for HTML | `6879b21` |
+| H3 | Done | Fallback fonts with measured dimensions, and fixed text widths | `e067ba1`, `e807ed4` |
+| H4 | Remaining | Owner: HSTS in Cloudflare |  |
+| H5 | Done | Command pages have useful titles | `19faf7f` |
+| H6 | Done | A theme choice applies to all open tabs | `c98db68` |
+| H7a | Done | All tips show without JavaScript | `8761cb0` |
+| H7b | Done | Controls that need JavaScript are hidden without it | `358d951`, `09ec4f2` |
+| H8a | Done | Headers for the share image and `pages.dev` | `6879b21` |
+| H8b | Done | The 404 page has `noindex` and no canonical link | `6879b21` |
+| H8c | Done | Symbol commands have readable URLs and 301 redirects | `b5e41b8` |
+| H8d | Remaining | Owner: one of the two Cloudflare analytics scripts |  |
+| H9 | Done | The page title does not fade on the first load | `e067ba1` |
+| H9b | Done | The home title is in the first frame | `4e8e66e`, `67e876c` |
+| O1 | Done | STE guide, documents and one name for each item | `6747152`, `cea7bd9`, `faf1e1e`, `7d21b19` |
+| O1a | Done | STE: site shell | `9d42cc1`, `31f1197` |
+| O1b | Done | STE: lists | `8761cb0` |
+| O1c | Done | STE: command pages | `19faf7f`, `fdf756f` |
+| O1d | Done | STE: Guide interface | `9d0d1ea` |
+| O1e | Done | STE: home and setup pages | `67e876c`, `9334cf1`, `30fa36a`, `ab272e6` |
+| O2 | Done | The sync documents only a release tag | `cb91f93`, `fab291b` |
+| O2a | Done | The footer names the release | `9d42cc1` |
+| O2b | Done | The Guide names the release | `9d0d1ea` |
+| O2c | Done | The install command uses the release tag | `30fa36a` |
+| O3 | Done | The sync skill selects the latest release | `94f658e` |
+
+Remaining for the owner: H4, H8d, and the related changes of B3, B6 and E3 for the Blog and Portfolio.
 
 ## Start text for an agent
 
