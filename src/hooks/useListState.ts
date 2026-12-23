@@ -171,7 +171,8 @@ export function useListState<T extends ListValues>(
       if (event.target instanceof Element && event.target.closest('a[href]')) flushWrite();
     };
     window.addEventListener('popstate', onPopState);
-    const onPageHide = () => saveDraft({ id: entryId(), path, state: current.current });
+    // After Back, the browser can close this page when the address is already for a different page.
+    const onPageHide = () => { if (window.location.pathname === path) saveDraft({ id: entryId(), path, state: current.current }); };
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('click', onClick, true);
     return () => {
