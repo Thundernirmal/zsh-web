@@ -4,19 +4,28 @@
  *   page, so they must move it again.
  * - It writes the position of the old page into an entry if the user leaves that entry before its page
  *   opens, for example with two fast steps back.
+ * - It ignores an entry that the browser makes, for example for a section from the address bar.
  */
-const positions = new Map<string, number>();
-const KEY = 'scroll-position:';
+let positions = new Map<string, number>();
+const KEY = 'scroll-positions';
+const MAX_POSITIONS = 100;
 
 /** The entry with its page on the screen. After Back, the history is at the next entry before its page opens. */
 let shown: string | undefined;
+let shownPath = '';
+/** The state of the last entry. It has the values that the router needs in each entry. */
+let lastState = {};
+/** True if the browser made the current entry, until the router opens an entry. */
+export let nativeEntry = false;
 
 export const newId = () => Math.random().toString(36).slice(2);
 
-const entryId = (): string | undefined => {
-  const { state } = history;
-  return state?.list?.id ?? state?.docsQueryId ?? state?.entryId;
-};
+/** Each entry has an ID when its page is on the screen. */
+export const entryId = (): string | undefined => history.state?.list?.id ?? history.state?.entryId;
+
+function load() {
+  try { positions = new Map(JSON.parse(sessionStorage.getItem(KEY) ?? '[]')); } catch { /* Storage can be disabled. */ }
+}
 
 function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
@@ -24,34 +33,62 @@ function record() {
 
 /** Call this when the page of the current entry is complete and in its position. */
 export function showEntry() {
-  shown = entryId();
+  nativeEntry = !history.state;
+  // An entry without an ID is new.
+  if (!entryId()) history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: newId() }, '');
+  lastState = history.state;
+  shown = entryId()!;
+  shownPath = location.pathname;
+  // The newest entries are at the end, and only those go into the storage.
+  positions.delete(shown);
   record();
 }
 
 /** The position of the current entry, if the user saw it before. */
-export function entryPosition(): number | undefined {
-  const id = entryId() ?? '';
-  if (!positions.has(id)) {
-    try { return JSON.parse(sessionStorage.getItem(KEY + id)!) ?? undefined; } catch { /* Storage can be disabled. */ }
-  }
-  return positions.get(id);
-}
+export const entryPosition = () => positions.get(entryId() ?? '');
+
+const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
 export function initScrollPositions() {
   let restore = true;
   const openPage = () => {
-    if (restore) scrollTo({ top: entryPosition(), behavior: 'instant' });
-    // The browser can make an entry without a state. The router ignores it, so do not add a state.
-    if (history.state && !entryId()) history.replaceState({ ...history.state, entryId: newId() }, '');
+    if (restore) restorePosition();
     // A list calls `showEntry` when all its rows are in the page.
     if (!history.state?.list) showEntry();
   };
   addEventListener('scroll', record, { passive: true });
   addEventListener('pagehide', () => {
     record();
-    try { positions.forEach((top, id) => sessionStorage.setItem(KEY + id, String(top))); } catch { /* Storage can be disabled. */ }
+    // The router restores a position itself, but on a new document only after the first paint. The
+    // browser is faster there, so it does the restore after a reload or Back from a different document.
+    // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
+    history.scrollRestoration = 'auto';
+    try { sessionStorage.setItem(KEY, JSON.stringify([...positions].slice(-MAX_POSITIONS))); } catch { /* Storage can be disabled. */ }
   });
+  // This document can come back from the cache of the browser, after other documents.
+  addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
+  // `capture` puts this before the router, so the page is still in the position of the old entry. The
+  // event for its last scroll can be late. An event without a state is for a new entry, and then the
+  // page is already in a new position.
+  addEventListener('popstate', ({ state }) => {
+    if (shown && state) positions.set(shown, scrollY);
+    shown = undefined;
+  }, true);
+  // This is after the router. A different page calls `openPage`.
+  addEventListener('popstate', ({ state }) => {
+    // An entry without a state can be one that the router makes at this moment. Do not change it here.
+    if (!history.state || location.pathname !== shownPath) return;
+    if (state) {
+      // These two restore the position when their content is complete.
+      if (state.list || document.querySelector('[data-docs-layout]')) return;
+      restorePosition();
+    }
+    showEntry();
+  });
+  // Only an entry that the browser made has no state at this time.
+  addEventListener('hashchange', () => { if (!history.state) showEntry(); });
   document.addEventListener('astro:before-swap', (event) => { shown = undefined; restore = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
+  load();
   openPage();
 }

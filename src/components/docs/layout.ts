@@ -1,5 +1,6 @@
 import { navigate } from 'astro:transitions/client';
-import { preserveRouterState, restoredEntry } from './history';
+import { nativeEntry } from '@/lib/scroll-positions';
+import { restoredEntry } from './history';
 
 const hashTarget = (hash = location.hash) => {
   try { return hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch { return null; }
@@ -32,15 +33,13 @@ const alignSection = async () => {
 const initDocs = () => {
   // This code stays in the browser after a visit to the Guide.
   if (!document.querySelector('[data-docs-layout]')) return;
-  const nativeFragment = !history.state;
-  preserveRouterState();
   const link = hashTarget();
   if (isLegacyLink(link)) {
     const target = new URL(link.href);
     target.search = location.search;
     document.dispatchEvent(new CustomEvent('docs:legacy-navigation', { detail: target }));
     void navigate(target.href, { history: 'replace', state: history.state }).then(alignSection);
-  } else if (location.hash && nativeFragment) void navigate(location.href, { history: 'replace', state: history.state });
+  } else if (location.hash && nativeEntry) void navigate(location.href, { history: 'replace', state: history.state });
 };
 
 // Only content that scrolls sideways is a Tab stop, and then it needs a name.

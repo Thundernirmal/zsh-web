@@ -157,11 +157,12 @@ export function useListState<T extends ListValues>(
     flushWrite();
     if (scrollTarget.current === undefined) showEntry();
 
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
       if (pending && changedEntry.current) saveDraft({ id: changedEntry.current, path, state: current.current });
       cancelWrite();
       if (window.location.pathname !== path) return;
-      scrollTarget.current = entryPosition();
+      // Without a state, the event is for a new entry, and the page moves to a section.
+      scrollTarget.current = event.state ? entryPosition() : undefined;
       const entryDraft = readDraft();
       apply({ ...readEntry(initial), ...entryDraft });
       if (entryDraft) scheduleWrite(() => writeEntry(current.current, initial));

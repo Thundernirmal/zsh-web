@@ -91,11 +91,6 @@ const links = [
 		requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
 	}, true);
 
-	// The router restores a position itself, but on a new document only after the first paint. The
-	// browser is faster there, so it does the restore after a reload or Back from a different document.
-	// The router sets this in `beforeunload`, but Safari on a phone does not have that event.
-	addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; });
-
 	let brandObserver: IntersectionObserver | undefined;
 	let cleanUpHeaderHeight: (() => void) | undefined;
 

@@ -1,6 +1,6 @@
 import { navigate } from 'astro:transitions/client';
-import { preserveRouterState, restoredEntry } from './history';
-import { entryPosition, newId, showEntry } from '@/lib/scroll-positions';
+import { restoredEntry } from './history';
+import { entryId, entryPosition, showEntry } from '@/lib/scroll-positions';
 import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
 let catalog: Promise<IndexedEntry[]> | undefined;
@@ -47,20 +47,11 @@ function initSearch() {
   const reload = select<HTMLAnchorElement>('[data-search-reload]');
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  let leaving = false;
   let statusMessage = status.textContent ?? '';
   const listeners = new AbortController();
   // History writes can be throttled by the browser. Save every edit separately.
-  // A document-level navigation can reuse Astro's index zero. Stamp an opaque
-  // identity once per entry and retain it on reload/traversal instead.
-  const entryKey = () => {
-    const state = preserveRouterState();
-    if (!state.docsQueryId) {
-      history.replaceState({ ...state, docsQueryId: newId() }, '');
-      if (!leaving) showEntry();
-    }
-    return `docs-query:${history.state.docsQueryId}`;
-  };
+  // The index of the router is not sufficient: a new document starts from zero again.
+  const entryKey = () => `docs-query:${entryId()}`;
   const remember = () => {
     try { sessionStorage.setItem(entryKey(), input.value); } catch { /* Storage may be disabled. URL flushing remains available. */ }
   };
@@ -105,7 +96,7 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  document.addEventListener('astro:before-preparation', () => { leaving = true; clearTimeout(urlTimer); }, { signal: listeners.signal });
+  document.addEventListener('astro:before-preparation', () => { clearTimeout(urlTimer); }, { signal: listeners.signal });
   document.addEventListener('astro:before-swap', () => {
     clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
   }, { once: true, signal: listeners.signal });
@@ -217,13 +208,15 @@ function initSearch() {
   input.value = new URL(location.href).searchParams.get('q') ?? '';
   if (restoredEntry) recall();
   const pathname = location.pathname;
-  window.addEventListener('popstate', () => {
-    if (pathname !== location.pathname || !history.state?.docsQueryId) return;
+  window.addEventListener('popstate', ({ state }) => {
+    // Without a state, the event is for a new entry, and the page moves to a section.
+    if (!state || pathname !== location.pathname) return;
     recall();
     // In the same page, the router put back the position before the results opened or closed. Put it back again.
+    const id = entryId();
     const top = entryPosition();
     void search().then(() => {
-      if (leaving) return;
+      if (id !== entryId()) return;
       scrollTo({ top, behavior: 'instant' });
       showEntry();
     });

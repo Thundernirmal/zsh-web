@@ -128,7 +128,7 @@ test('a rejected history write does not block search and is retried', async ({ p
     };
   });
   await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).fill('fakeroot');
-  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.docsQueryId}`))).toBe('fakeroot');
+  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.entryId}`))).toBe('fakeroot');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('fakeroot');
   expect(errors).toEqual([]);
@@ -273,7 +273,7 @@ test('multi-term excerpts use a body match when the first term is only in the ti
 
 test('missing navigation timing honors a fresh URL query', async ({ page }) => {
   await page.addInitScript(() => {
-    history.replaceState({ index: 0, scrollX: 0, scrollY: 0, docsQueryId: 'existing-entry' }, '');
+    history.replaceState({ index: 0, scrollX: 0, scrollY: 0, entryId: 'existing-entry' }, '');
     sessionStorage.setItem('docs-query:existing-entry', 'stale query');
     const getEntries = performance.getEntriesByType.bind(performance);
     performance.getEntriesByType = (type) => type === 'navigation' ? [] : getEntries(type);
@@ -287,21 +287,21 @@ test('separate document loads of one route retain independent query snapshots', 
   const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await input.fill('alpha');
-  const first = await page.evaluate(() => history.state.docsQueryId);
+  const first = await page.evaluate(() => history.state.entryId);
   await page.goto('/docs/?z=1');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await input.fill('beta');
-  const second = await page.evaluate(() => history.state.docsQueryId);
+  const second = await page.evaluate(() => history.state.entryId);
   expect(first).toEqual(expect.any(String));
   expect(second).not.toBe(first);
   await page.goBack();
   await expect(input).toHaveValue('alpha');
-  await expect.poll(() => page.evaluate(() => history.state.docsQueryId)).toBe(first);
+  await expect.poll(() => page.evaluate(() => history.state.entryId)).toBe(first);
   await page.reload();
   await expect(input).toHaveValue('alpha');
   await page.goForward();
   await expect(input).toHaveValue('beta');
-  await expect.poll(() => page.evaluate(() => history.state.docsQueryId)).toBe(second);
+  await expect.poll(() => page.evaluate(() => history.state.entryId)).toBe(second);
 });
 
 test('a late rejected index request cannot disable search on the next topic', async ({ page }) => {
@@ -400,7 +400,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await input.evaluate((element) => (element as HTMLInputElement).blur());
   const state = await page.evaluate(() => history.state);
-  expect(state).toMatchObject({ index: expect.any(Number), scrollX: expect.any(Number), scrollY: expect.any(Number), docsQueryId: expect.any(String) });
+  expect(state).toMatchObject({ index: expect.any(Number), scrollX: expect.any(Number), scrollY: expect.any(Number), entryId: expect.any(String) });
   await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
   await page.locator('.docs-pagination a').last().evaluate((link) => (link as HTMLAnchorElement).click());
@@ -422,7 +422,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   const back = page.goBack();
   await expect.poll(() => requested).toBe(true);
   await page.clock.fastForward(1_001);
-  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.docsQueryId}`))).toBe('nix profiles');
+  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.entryId}`))).toBe('nix profiles');
   expect(new URL(page.url()).searchParams.get('q')).toBe('nix profiles');
   release();
   await back;
@@ -446,11 +446,11 @@ test('query snapshots work on an insecure HTTP origin', async ({ page, request, 
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially('fakeroot', { delay: 15 });
-  const identity = await page.evaluate(() => history.state.docsQueryId);
+  const identity = await page.evaluate(() => history.state.entryId);
   expect(identity).toEqual(expect.any(String));
   await page.reload();
   await expect(input).toHaveValue('fakeroot');
-  expect(await page.evaluate(() => history.state.docsQueryId)).toBe(identity);
+  expect(await page.evaluate(() => history.state.entryId)).toBe(identity);
   // The reload starts a new request for the index, and the test can end before its answer.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -628,11 +628,11 @@ for (const arrival of ['typed', 'URL']) {
       await expect(sameTopic).toBeVisible();
     };
     await expectSection();
-    const sectionId = await page.evaluate(() => history.state?.docsQueryId);
+    const sectionId = await page.evaluate(() => history.state?.entryId);
     expect(sectionId).toEqual(expect.any(String));
     await page.goBack();
     await expectSearch();
-    const searchId = await page.evaluate(() => history.state?.docsQueryId);
+    const searchId = await page.evaluate(() => history.state?.entryId);
     expect(searchId).not.toBe(sectionId);
     await page.goForward();
     await expectSection();
@@ -640,7 +640,7 @@ for (const arrival of ['typed', 'URL']) {
     await expectSection();
     await page.goBack();
     await expectSearch();
-    expect(await page.evaluate(() => history.state?.docsQueryId)).toBe(searchId);
+    expect(await page.evaluate(() => history.state?.entryId)).toBe(searchId);
   });
 }
 

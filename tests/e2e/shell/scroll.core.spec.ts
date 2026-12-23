@@ -3,6 +3,12 @@ import { expectRoute, headerLink, scrollPage } from '../helpers';
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
+/** Follows a link without a scroll to it. */
+async function openPage(page: Page, path: string) {
+	await page.locator(`a[href="${path}"]`).first().evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, path);
+}
+
 /**
  * The different scroll positions of all rendered frames, in sequence. The recorder starts before the
  * page has content. Firefox can show the end of a page that it has not fully loaded, thus the record
@@ -76,13 +82,9 @@ test('Back, Forward and reload go to the old position in one step', async ({ pag
 
 test('two fast steps back do not change the position of the page between them', async ({ page }) => {
 	await page.goto('/');
-	const open = async (path: string) => {
-		await page.locator(`a[href="${path}"]`).first().evaluate((link: HTMLElement) => link.click());
-		await expectRoute(page, path);
-	};
-	await open('/troubleshooting/');
+	await openPage(page, '/troubleshooting/');
 	await scrollPage(page, 900);
-	await open('/get-started/');
+	await openPage(page, '/get-started/');
 	await scrollPage(page, 150);
 	// The page between them does not open, but its address is there for a short time.
 	await page.evaluate(() => {
@@ -95,6 +97,43 @@ test('two fast steps back do not change the position of the page between them', 
 	await expect.poll(() => scrollY(page)).toBe(900);
 	await page.reload();
 	await expect.poll(() => scrollY(page)).toBe(900);
+});
+
+test('Back directly after a scroll keeps the new position', async ({ page }) => {
+	await page.goto('/');
+	await openPage(page, '/troubleshooting/');
+	await scrollPage(page, 300);
+	// The step back starts before the browser reports the scroll.
+	await page.evaluate(() => { window.scrollTo({ top: 900, behavior: 'instant' }); history.back(); });
+	await expectRoute(page, '/');
+	await page.goForward();
+	await expectRoute(page, '/troubleshooting/');
+	await expect.poll(() => scrollY(page)).toBe(900);
+});
+
+test('a section from the address bar has its own position, also after a visit to a different page', async ({ page, browserName }) => {
+	// The code of the Guide stays in the browser, so it must not have an effect here.
+	await page.goto('/docs/');
+	await openPage(page, '/troubleshooting/');
+	await scrollPage(page, 200);
+	await page.evaluate(() => { location.hash = 'prompt'; });
+	await expect.poll(() => scrollY(page)).toBeGreaterThan(300);
+	await scrollPage(page, 650);
+	await openPage(page, '/tips/');
+	await page.goBack();
+	await expectRoute(page, '/troubleshooting/');
+	await expect(page).toHaveURL(/#prompt$/);
+	await expect.poll(() => scrollY(page)).toBe(650);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/troubleshooting\/$/);
+	await expect.poll(() => scrollY(page)).toBe(200);
+	await page.goForward();
+	await expect(page).toHaveURL(/#prompt$/);
+	await expect.poll(() => scrollY(page)).toBe(650);
+	// WebKit always goes to the section after a reload.
+	if (browserName === 'webkit') return;
+	await page.reload();
+	await expect.poll(() => scrollY(page)).toBe(650);
 });
 
 test('a link to a section jumps from a different page and moves smoothly on the same page', async ({ page }) => {
