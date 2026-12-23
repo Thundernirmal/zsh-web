@@ -2,8 +2,9 @@
 import Layout from '@/layouts/Layout.astro';
 import TerminalPrompt from '@/components/TerminalPrompt.astro';
 import { buttonVariants } from '@/components/ui/button';
+import HomeSearch from '@/components/HomeSearch.astro';
 import TerminalWindow from '@/components/TerminalWindow.astro';
-// For .home-search and .home-link.
+// For the search and .home-link.
 import '@/styles/home.css';
 ---
 
@@ -18,10 +19,7 @@ import '@/styles/home.css';
 			</p>
 		</header>
 
-		<form class="home-search" action="/commands/" role="search">
-			<input name="q" type="search" aria-label="Search commands" placeholder="Search commands…" autocomplete="off" spellcheck="false" />
-			<button type="submit">Search</button>
-		</form>
+		<HomeSearch />
 
 		<nav class="home-actions" aria-label="Other pages">
 			<a href="/" class={buttonVariants({ size: 'lg' })}>Return home</a>
@@ -31,7 +29,7 @@ import '@/styles/home.css';
 
 		<div class="field" style="--field: color-mix(in oklab, var(--ctp-red) 20%, var(--background))">
 		<TerminalWindow title="nirmal@Tiger: ~" status="exit 127" statusTone="error">
-			<pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>open /requested/page</TerminalPrompt></span><span class="block text-category-shell">zsh: no such page: /requested/page</span><span class="block h-3" aria-hidden="true"></span><span class="block"><TerminalPrompt cursor /></span></code></pre>
+			<pre class="terminal-body" translate="no"><code><span class="block"><TerminalPrompt>open /requested/page</TerminalPrompt></span><span class="block text-category-shell">zsh: no such page: /requested/page</span><span class="mt-3 block"><TerminalPrompt cursor /></span></code></pre>
 		</TerminalWindow>
 		</div>
 	</section>

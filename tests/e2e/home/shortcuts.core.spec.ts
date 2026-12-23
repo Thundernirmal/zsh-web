@@ -34,6 +34,10 @@ test('the search shortcuts focus the home search and do not take keys from a fie
 test('the search shortcut operates one time after navigation in both directions', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/404.html');
+	await expectShortcut(page, 'ControlOrMeta+k');
+	await searchField(page).evaluate((element: HTMLInputElement) => element.blur());
+	await expectShortcut(page, '/');
+	await expect(searchField(page)).toHaveValue('');
 	await page.locator('main a[href="/"]').click();
 	await expectRoute(page, '/');
 	await expectShortcut(page, '/');
@@ -55,6 +59,8 @@ test('the search shortcut operates one time after navigation in both directions'
 });
 
 test('the shortcut hint is not on a touch device', async ({ page, isMobile }) => {
-	await page.goto('/');
-	await expect(page.locator('.home-search .keyboard-hint')).toBeVisible({ visible: !isMobile });
+	for (const route of ['/', '/404.html']) {
+		await page.goto(route);
+		await expect(page.locator('.home-search .keyboard-hint')).toBeVisible({ visible: !isMobile });
+	}
 });
