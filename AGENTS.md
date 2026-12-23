@@ -8,7 +8,7 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 
 - Reuse the existing components and theme tokens. Keep Catppuccin Latte and Mocha, Instrument Sans for UI text and JetBrains Mono for code and terminal accents. Preserve theme selection across reloads.
 - Match the existing Lucide icons, stroke weight and label spacing. Use SVG arrows, hide decorative icons from assistive technology and give icon-only controls accessible names.
-- Open each link to a different site in a new tab, with `rel="noopener"`. Show the Lucide up-right arrow after its text, and add the hidden text “(opens in a new tab)”. The arrow always means a new tab. Links within a site stay in the same tab.
+- Open each link to a different site in a new tab, with `rel="noopener"`, except links in Blog article prose. Show the Lucide up-right arrow after its text, and add the hidden text “(opens in a new tab)”. The arrow always means a new tab. Links within a site and links in Blog article prose stay in the same tab.
 - Write the site names with a typographic apostrophe (U+2019): “Nirmal’s Notes” and “Nirmal’s Shell”.
 - Keep mobile navigation visible while scrolling, with 44px touch targets and clear space above anchored headings. On desktop, underline the whole active section link, including its icon. Keep the underline inside the header during navigation. Preserve compact layouts and each site's utility controls.
 - Preserve visible keyboard focus, shortcuts and reduced-motion behavior. Keep the shared “Back to top” action accessible.
