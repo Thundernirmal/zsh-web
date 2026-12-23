@@ -163,9 +163,9 @@ function initSearch() {
     event.preventDefault();
     (event.key === 'ArrowDown' ? links[index + 1] ?? links[index] : links[index - 1] ?? input).focus();
   }, { signal: listeners.signal });
-  // Astro decides between an in-place hash jump and a page swap by comparing
-  // with its last navigated URL, which never sees the query written by
-  // replaceState. Route same-page results and, during a search, section links
+  // A section entry has no query, and the entry before it has one. Astro sees
+  // two pages there, and scroll-positions.ts corrects only links that keep the
+  // query. Route same-page results and, during a search, section links
   // here so the origin entry always keeps its query and the section entry
   // always starts with a clear search.
   root.closest<HTMLElement>('[data-docs-layout]')?.addEventListener('click', (event) => {
@@ -209,8 +209,9 @@ function initSearch() {
   input.value = new URL(location.href).searchParams.get('q') ?? '';
   if (restoredEntry) recall();
   addEventListener('popstate', ({ state }) => {
-    // Without a state, the event is for a new entry, and the page moves to a section.
-    if (!state || pathname !== location.pathname) return;
+    if (pathname !== location.pathname) return;
+    // Without a state, the event is for a new entry, and the page moves to a section. The query stays.
+    if (!state) { if (history.state) remember(); return; }
     recall();
     // In the same page, the router put back the position before the results opened or closed. Put it back again.
     const id = entryId();

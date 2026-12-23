@@ -493,3 +493,60 @@ test('a reload directly after a scroll keeps the new position', async ({ page })
 	await waitForReady(page);
 	await expect.poll(async () => Math.abs(await scrollY(page) - 2500)).toBeLessThanOrEqual(24);
 });
+
+test('"Back to top" and the skip link keep the number of tips', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 3000);
+	await page.locator('a.footer-top').evaluate((link: HTMLElement) => link.click());
+	await expect(page).toHaveURL(/\/tips\/#top$/);
+	await expect.poll(() => scrollY(page)).toBe(0);
+	await waitForReady(page);
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await page.locator('.skip-link').evaluate((link: HTMLElement) => link.click());
+	await expect(page).toHaveURL(/#main-content$/);
+	await waitForReady(page);
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+
+	// Each entry has its own number of rows and its own position.
+	await page.goBack();
+	await expect(page).toHaveURL(/#top$/);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/tips\/$/);
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 3000)).toBeLessThanOrEqual(24);
+	await page.goForward();
+	await expect.poll(() => scrollY(page)).toBe(0);
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+});
+
+for (const route of ['/commands/', '/tips/']) {
+	test(`"Back to top" with a filter does not get ${route} again`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		await page.getByRole('searchbox').fill('git');
+		await expect(page).toHaveURL(/q=git$/);
+		await waitForReady(page);
+		await scrollPage(page, 200);
+		let requests = 0;
+		page.on('request', (request) => { if (new URL(request.url()).pathname === route) requests += 1; });
+		await page.locator('main').evaluate((main) => { main.dataset.old = ''; });
+		await page.locator('a.footer-top').evaluate((link: HTMLElement) => link.click());
+		await expect(page).toHaveURL(/\?q=git#top$/);
+		await expect.poll(() => scrollY(page)).toBe(0);
+		await waitForReady(page);
+		await expect(page.getByRole('searchbox')).toHaveValue('git');
+		await page.goBack();
+		await expect(page).toHaveURL(/\?q=git$/);
+		await expect.poll(async () => Math.abs(await scrollY(page) - 200)).toBeLessThanOrEqual(24);
+		await page.goForward();
+		await expect(page).toHaveURL(/#top$/);
+		await expect.poll(() => scrollY(page)).toBe(0);
+		expect(requests).toBe(0);
+		await expect(page.locator('main')).toHaveAttribute('data-old', '');
+	});
+}

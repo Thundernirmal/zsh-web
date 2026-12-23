@@ -204,3 +204,21 @@ test('Back and Forward between two sections keep the position of each section', 
     expect(await y()).toBe(last);
   }
 });
+
+test('"Back to top" during a search keeps the query and does not get the page again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/themes/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await input.fill('git');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  let requests = 0;
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/docs/themes/') requests += 1; });
+  await scrollPage(page, 600);
+  await page.locator('a.footer-top').click();
+  await expect(page).toHaveURL(/\?q=git#top$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await settle(page);
+  await expect(input).toHaveValue('git');
+  expect(requests).toBe(0);
+});

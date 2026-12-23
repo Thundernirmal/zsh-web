@@ -150,14 +150,26 @@ export function useListState<T extends ListValues>(
       if (window.location.pathname !== path) return;
       // Without a state, the event is for a new entry, and the page moves to a section.
       scrollTarget.current = event.state ? entryPosition() : undefined;
+      if (!event.state) {
+        // The new entry is for the same page, so the number of rows stays.
+        apply({ ...readEntry(initial), count: current.current.count });
+        // The state is empty while the browser or the router makes the entry. Do not write it then.
+        if (window.history.state) writeNewEntry();
+        return;
+      }
       const entryDraft = readDraft();
       apply({ ...readEntry(initial), ...entryDraft });
       if (entryDraft) scheduleWrite(() => writeEntry(current.current, initial));
+    };
+    const writeNewEntry = () => {
+      if (window.location.pathname === path && !window.history.state?.list) scheduleWrite(() => writeEntry(current.current, initial));
     };
     const onClick = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('a[href]')) flushWrite();
     };
     window.addEventListener('popstate', onPopState);
+    // The browser made this entry. `scroll-positions.ts` gave it a state before this listener.
+    window.addEventListener('hashchange', writeNewEntry);
     // After Back, the browser can close this page when the address is already for a different page.
     const onPageHide = () => { if (window.location.pathname === path) saveDraft({ id: entryId(), state: current.current }); };
     window.addEventListener('pagehide', onPageHide);
@@ -165,6 +177,7 @@ export function useListState<T extends ListValues>(
     return () => {
       cancelWrite();
       window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', writeNewEntry);
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('click', onClick, true);
     };

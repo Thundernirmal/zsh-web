@@ -1,5 +1,5 @@
 // The listeners of this file must run after those of the router, so the router must start first.
-import 'astro:transitions/client';
+import { navigate } from 'astro:transitions/client';
 import { ENTRY_KEY } from './entry-bootstrap';
 
 /**
@@ -125,6 +125,17 @@ if (!import.meta.env.SSR) {
   });
   // Only an entry that the browser made has no state at this time.
   addEventListener('hashchange', () => { if (!history.state) showEntry(); });
+  // The lists and the Guide put a query in the URL, and the router does not know about it. It then gets the
+  // same page again for a link such as "Back to top". `from` is the URL object that the router compares, so
+  // correct it and start again: the router then only moves the page.
+  document.addEventListener('astro:before-preparation', (event) => {
+    const { from, to } = event;
+    if (event.navigationType !== 'push' || !to.hash || from.pathname !== to.pathname || to.href.split('#')[0] !== location.href.split('#')[0]) return;
+    from.search = to.search;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void navigate(to.href);
+  });
   document.addEventListener('astro:before-swap', (event) => { shown = undefined; touched = moved = false; restoredEntry = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
   openPage();
