@@ -42,8 +42,9 @@
     grid-template-columns: minmax(0, 1fr) 6.5rem;
   }
 
-  /* A label that wraps before its font loads leaves WebKit a two-line row, so labels never wrap here. */
-  .command-row-meta > * {
+  /* A label that wraps before its font loads leaves WebKit a two-line row, so the category and the type
+     never wrap here. The list of matching fields can be longer than the column, so it wraps. */
+  .command-row-meta > :not(:nth-child(3)) {
     @apply whitespace-nowrap!;
   }
 

@@ -19,3 +19,14 @@ test('a row stays at its position when the open row above it closes', async ({ p
 	expect(Math.abs(await top(page, 'cgm-check') - before)).toBeLessThanOrEqual(2);
 	await expect(trigger(page, 'cgm-check')).toBeInViewport();
 });
+
+test('the list of matching fields is fully visible', async ({ page }) => {
+	await page.goto('/commands/?q=manager');
+	await waitForSearchIsland(page);
+	const matches = page.getByText(/^Match: /);
+	await expect(matches.first()).toBeVisible();
+	for (const label of await matches.all()) {
+		const cut = await label.evaluate((element) => [element.scrollWidth - element.clientWidth, element.scrollHeight - element.clientHeight]);
+		expect(Math.max(...cut), await label.innerText()).toBeLessThanOrEqual(0);
+	}
+});
