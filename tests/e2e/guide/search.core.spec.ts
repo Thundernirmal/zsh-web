@@ -313,6 +313,19 @@ test('a movement by the user during a search that Back started stays after a rel
   release();
 });
 
+test('a different window size during a search that Back started does not change the position', async ({ page }) => {
+  const release = await goBackToSearch(page);
+  await page.keyboard.press('Shift');
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ ...size, height: size.height + 500 });
+  await page.waitForTimeout(350);
+  await page.setViewportSize(size);
+  await page.waitForTimeout(350);
+  release();
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(500);
+});
+
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
   let attempts = 0;
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });

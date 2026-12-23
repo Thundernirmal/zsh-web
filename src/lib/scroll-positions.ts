@@ -32,6 +32,8 @@ export let restoredEntry = !import.meta.env.SSR && 'restored' in document.docume
 
 /** True if the user moved the page, or used a control, after the page opened. */
 export let touched = false;
+/** The same, but after the last change of the entry or of the size of the window. */
+let moved = false;
 
 function load() {
   try {
@@ -80,11 +82,13 @@ export function initScrollPositions() {
     // A list calls `showEntry` when all its rows are in the page.
     if (!history.state?.list) showEntry();
   };
-  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, () => { touched = true; }, { capture: true, passive: true });
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, () => { touched = moved = true; }, { capture: true, passive: true });
+  // A different size can also move the page.
+  addEventListener('resize', () => { moved = false; });
   addEventListener('scroll', () => {
     // After Back in the same page, the content can wait for data. A movement by the user is then newer
     // than the old position.
-    if (!shown && touched && entryId() && location.pathname === shownPath) showEntry();
+    if (!shown && moved && entryId() && location.pathname === shownPath) showEntry();
     record();
   });
   // This document can come back from the cache of the browser, after other documents.
@@ -95,7 +99,7 @@ export function initScrollPositions() {
   addEventListener('popstate', ({ state }) => {
     if (shown && state) positions.set(shown, scrollY);
     shown = undefined;
-    touched = false;
+    moved = false;
   }, true);
   // This is after the router. A different page calls `openPage`.
   addEventListener('popstate', ({ state }) => {
@@ -110,7 +114,7 @@ export function initScrollPositions() {
   });
   // Only an entry that the browser made has no state at this time.
   addEventListener('hashchange', () => { if (!history.state) showEntry(); });
-  document.addEventListener('astro:before-swap', (event) => { shown = undefined; touched = false; restoredEntry = event.navigationType === 'traverse'; });
+  document.addEventListener('astro:before-swap', (event) => { shown = undefined; touched = moved = false; restoredEntry = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
   openPage();
 }
