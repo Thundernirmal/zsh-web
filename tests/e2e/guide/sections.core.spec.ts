@@ -130,3 +130,24 @@ test('each Guide page links to Get started and Troubleshooting', async ({ page }
   expect(links.indexOf('/get-started/')).toBeGreaterThanOrEqual(0);
   expect(links.indexOf('/troubleshooting/')).toBeLessThan(links.findIndex((href) => href?.endsWith('README.md')));
 });
+
+test('the sidebar shows the current section and does not move the page', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1024, 'The sidebar is only on a desktop.');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/commands/#fkill-and-fbr');
+  const current = outline(page).locator('[aria-current="location"]');
+  await expect(current).toHaveText('fkill and fbr');
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await settle(page);
+  const position = await page.evaluate(() => scrollY);
+  // The reader can scroll the sidebar, and it stays there until the section changes.
+  await page.locator('.docs-sidebar').evaluate((sidebar) => { sidebar.scrollTop = 0; });
+  await settle(page);
+  expect(await page.locator('.docs-sidebar').evaluate((sidebar) => sidebar.scrollTop)).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(position);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.evaluate(() => document.getElementById('zdoctor')!.scrollIntoView({ behavior: 'instant' }));
+  await expect(current).toHaveText('zdoctor');
+  await expect(current).toBeInViewport({ ratio: 1 });
+});

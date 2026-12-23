@@ -65,7 +65,7 @@ const initScrollers = async () => {
 const wide = matchMedia('(min-width: 1024px)');
 // Mark the section at the top of the page in both outlines. At the end of the page, short sections
 // cannot reach the top: there, prefer the section that the reader selected, then the last one.
-const markSection = () => {
+const markSection = (resized = false) => {
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.docs-topic-sections a, .docs-outline a')];
   if (!links.length) return;
   const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 33;
@@ -77,13 +77,37 @@ const markSection = () => {
     current = hash;
     if (atEnd && top > 0 && hash === location.hash) break;
   }
+  let changed = resized;
   for (const link of links) {
     if (link.hash !== current) link.removeAttribute('aria-current');
-    else link.setAttribute('aria-current', 'location');
+    else if (!link.hasAttribute('aria-current')) {
+      link.setAttribute('aria-current', 'location');
+      changed = true;
+    }
   }
+  if (changed) revealSection();
+};
+// Move only the sidebar, and only when the section changes. Thus the page stays, and a reader can scroll the sidebar.
+const revealSection = () => {
+  const sidebar = document.querySelector<HTMLElement>('.docs-sidebar');
+  const link = sidebar?.querySelector('.docs-topic-sections [aria-current]');
+  if (!wide.matches || !sidebar || !link) return;
+  const box = sidebar.getBoundingClientRect();
+  const { top, bottom } = link.getBoundingClientRect();
+  const margin = 48;
+  if (top < box.top + margin) sidebar.scrollTop += top - box.top - margin;
+  else if (bottom > box.bottom - margin) sidebar.scrollTop += bottom - box.bottom + margin;
 };
 let frame = 0;
-const queueMark = () => { frame ||= requestAnimationFrame(() => { frame = 0; markSection(); }); };
+let resized = false;
+const queueMark = (event?: Event) => {
+  resized ||= event?.type === 'resize';
+  frame ||= requestAnimationFrame(() => {
+    frame = 0;
+    markSection(resized);
+    resized = false;
+  });
+};
 for (const type of ['scroll', 'resize']) window.addEventListener(type, queueMark, { passive: true });
 
 document.addEventListener('focusin', (event) => {
