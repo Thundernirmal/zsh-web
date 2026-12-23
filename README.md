@@ -38,7 +38,7 @@ You can also start the **Update shell snapshot** workflow manually. With no inpu
 
 ## Local development
 
-You must have one of these Node.js versions: 22.22.3 or newer in 22.x, 24.16.0 or newer in 24.x, or 26.3.0 or newer. You must also have npm 10.9.2 or newer. `.nvmrc` and `.node-version` select 22.22.3 for development and CI. `package.json#engines` gives the supported range. Change these files and this paragraph together.
+You must have one of these Node.js versions: 22.23.4 or newer in 22.x, 24.16.0 or newer in 24.x, or 26.3.0 or newer. You must also have npm 10.9.2 or newer. `.nvmrc` and `.node-version` select 22.23.4 for development and CI. `package.json#engines` gives the supported range. Change these files and this paragraph together.
 
 ```bash
 npm ci
