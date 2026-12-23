@@ -218,7 +218,8 @@ function initSearch() {
     const current = version + 1;
     void search().then(() => {
       if (current !== version || id !== entryId()) return;
-      scrollTo({ top, behavior: 'instant' });
+      // The position is different if the user moved the page before the results came.
+      if (top === entryPosition()) scrollTo({ top, behavior: 'instant' });
       showEntry();
     });
   }, { signal: listeners.signal });

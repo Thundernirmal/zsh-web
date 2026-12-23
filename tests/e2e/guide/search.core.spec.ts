@@ -279,6 +279,34 @@ test('the position stays correct after the user cancels a search that Back start
   await expect(input).toHaveValue('');
 });
 
+test('a movement by the user during a search that Back started stays after a reload', async ({ page }) => {
+  await page.goto('/docs/themes/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 500);
+  await page.evaluate(() => { location.hash = 'custom-palette-contract'; });
+  await expect(page.locator('#custom-palette-contract')).toBeInViewport();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  await page.reload();
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=nix$/);
+  await scrollPage(page, 1800);
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2000);
+  // Wait for the end of the movement.
+  let position = 0;
+  await expect.poll(async () => {
+    const old = position;
+    position = await page.evaluate(() => new Promise<number>((resolve) => { setTimeout(() => resolve(Math.round(scrollY)), 100); }));
+    return position - old;
+  }).toBe(0);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(position);
+  release();
+});
+
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
   let attempts = 0;
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });

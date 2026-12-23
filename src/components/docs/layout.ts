@@ -1,5 +1,5 @@
 import { navigate } from 'astro:transitions/client';
-import { nativeEntry, restoredEntry } from '@/lib/scroll-positions';
+import { nativeEntry, restoredEntry, touched } from '@/lib/scroll-positions';
 
 const hashTarget = (hash = location.hash) => {
   try { return hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch { return null; }
@@ -9,9 +9,6 @@ const isLegacyLink = (element: Element | null): element is HTMLAnchorElement =>
 
 // Late fonts change the height of the text above a heading after the browser scrolled to it.
 // Align again when the fonts are ready, but never move a page that the reader already moved.
-let touched = false;
-for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, () => { touched = true; }, { capture: true, passive: true });
-document.addEventListener('astro:before-swap', () => { touched = false; });
 const alignSection = async () => {
   const target = hashTarget();
   if (!target || touched || restoredEntry || isLegacyLink(target)) return;
