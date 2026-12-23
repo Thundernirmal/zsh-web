@@ -73,7 +73,15 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
         status.textContent = copied ? label : '';
       };
 
+      // The home tip replaces its text. A confirmation for the old text must not stay beside the new one.
+      snippet.addEventListener('snippet-change', () => {
+        clearTimeout(resetTimer);
+        request += 1;
+        show(false);
+      });
+
       button.addEventListener('click', async () => {
+        if (button.hasAttribute('aria-disabled')) return;
         clearTimeout(resetTimer);
         show(false);
         // A blocked clipboard opens the shared manual-copy dialog instead. Only the latest

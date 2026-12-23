@@ -127,3 +127,50 @@ test('the tip changes five times and becomes slower', async ({ page }) => {
 	});
 	expect(delays).toEqual([60, 90, 120, 150, 180]);
 });
+
+test('Copy waits for the last tip, and a confirmation does not stay beside a new tip', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => {
+			document.documentElement.dataset.copiedText = text;
+		} } });
+	});
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await serve(page, Array.from({ length: 40 }, (_, index) => ({ text: `Tip number ${index}`, category: 'git' })));
+	await page.goto('/');
+	const copy = tip(page).locator('[data-copy-button]');
+	const status = tip(page).getByRole('status');
+	await expect(tip(page).locator('[data-copy-ready="true"]')).toHaveCount(1);
+	await copy.click();
+	await expect(status).toHaveText('Copied to clipboard');
+	// Stop the animation at its first change. A machine that is busy thus cannot miss it.
+	const during = await page.evaluate(async () => {
+		const { setTimeout: original } = window;
+		const held: Array<() => void> = [];
+		window.setTimeout = ((callback: () => void, delay?: number) => {
+			if (delay === 60) return original(callback, delay);
+			held.push(callback);
+			return 0;
+		}) as typeof window.setTimeout;
+		document.documentElement.dataset.copiedText = '';
+		const text = document.querySelector('[data-tip-text]')!;
+		const changed = new Promise<void>((resolve) => new MutationObserver(() => resolve()).observe(text, { childList: true }));
+		document.querySelector<HTMLElement>('[data-tip-action]')!.click();
+		await changed;
+		const button = document.querySelector<HTMLElement>('[data-tip-roulette] [data-copy-button]')!;
+		const result = {
+			status: document.querySelector('[data-tip-roulette] [data-copy-status]')!.textContent,
+			disabled: button.getAttribute('aria-disabled'),
+		};
+		button.click();
+		await new Promise(requestAnimationFrame);
+		window.setTimeout = original;
+		return { ...result, copied: document.documentElement.dataset.copiedText };
+	});
+	expect(during).toEqual({ status: '', disabled: 'true', copied: '' });
+	// A second press shows the last tip immediately, and Copy operates again.
+	await action(page).click();
+	await expect(copy).not.toHaveAttribute('aria-disabled');
+	await copy.click();
+	await expect(page.locator('html')).toHaveAttribute('data-copied-text', await tip(page).locator('[data-tip-text]').innerText());
+	await expect(status).toHaveText('Copied to clipboard');
+});

@@ -76,7 +76,7 @@ const copyNoun = tip.copy ? 'command' : 'tip';
 		</button>
 		{/* The script of ShellSnippet operates this button. It reads the text, the noun and the label at each click. */}
 		<div data-shell-snippet data-copy-text={tip.copy ?? tip.text} data-copy-noun={copyNoun} data-copy-label={`Copy ${copyNoun}`}>
-			<button type="button" class={cn(buttonVariants({ variant: 'outline' }), 'size-11 sm:size-11')} data-copy-button aria-label={`Copy ${copyNoun}`} title={`Copy ${copyNoun}`}>
+			<button type="button" class={cn(buttonVariants({ variant: 'outline' }), 'size-11 aria-disabled:opacity-50 sm:size-11')} data-copy-button aria-label={`Copy ${copyNoun}`} title={`Copy ${copyNoun}`}>
 				<CopyIcon data-copy-icon aria-hidden="true" />
 				<CheckIcon className="hidden" data-copied-icon aria-hidden="true" />
 			</button>
@@ -187,11 +187,13 @@ const copyNoun = tip.copy ? 'command' : 'tip';
 			copy.dataset.copyNoun = noun;
 			copy.dataset.copyLabel = copyButton.title = `Copy ${noun}`;
 			copyButton.setAttribute('aria-label', copyButton.title);
+			copy.dispatchEvent(new Event('snippet-change'));
 		};
 
 		const finish = (tip: HomeTip) => {
 			clearTimeout(timer);
 			finalTip = undefined;
+			copyButton.removeAttribute('aria-disabled');
 			showTip(tip);
 			announcement.textContent = tip.text;
 			// The label gets the color of the last tip one time only, so it does not flash.
@@ -228,6 +230,8 @@ const copyNoun = tip.copy ? 'command' : 'tip';
 
 				// Five changes in 600ms. Each one comes 30ms later than the one before it.
 				finalTip = last;
+				// The text changes faster than a user can read it, so Copy waits for the last tip.
+				copyButton.setAttribute('aria-disabled', 'true');
 				const step = (delay: number) => {
 					timer = setTimeout(() => {
 						if (delay === 180) {
