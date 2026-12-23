@@ -320,10 +320,13 @@ test('a different window size during a search that Back started does not change 
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(500);
 });
 
-test('a new topic has an empty search if the code of the header did not load', async ({ page }) => {
-  await page.route('**/_astro/Header*.js', (route) => route.abort());
+test('a new topic has an empty search if other scripts did not load at a reload', async ({ page }) => {
+  // The search is in the script of `DocsLayout`, so that script loads.
+  const scripts = /\/_astro\/(Header|page)[^/]*\.js/;
+  await page.route(scripts, (route) => route.abort());
   await page.goto('/docs/?q=nix');
   await page.reload();
+  await page.unroute(scripts);
   const search = page.locator('[data-docs-search]');
   await expect(search).toHaveAttribute('data-ready', 'true');
   await page.locator('a[href="/docs/installation/"]').last().evaluate((link: HTMLElement) => link.click());

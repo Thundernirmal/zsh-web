@@ -48,6 +48,14 @@ export async function expectRoute(page: Page, path: string, options?: { timeout?
 }
 
 /** Scrolls without a movement, and waits until the page has the position and its scroll event. */
+export async function scrollPage(page: Page, top: number) {
+	await page.evaluate(async (y) => {
+		window.scrollTo({ top: y, behavior: 'instant' });
+		for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+	}, top);
+	await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(top);
+}
+
 /** Waits for the end of a scroll by the user, and gives the position. */
 export async function waitForScrollEnd(page: Page) {
 	let position = -1;
@@ -57,14 +65,6 @@ export async function waitForScrollEnd(page: Page) {
 		return position - old;
 	}).toBe(0);
 	return position;
-}
-
-export async function scrollPage(page: Page, top: number) {
-	await page.evaluate(async (y) => {
-		window.scrollTo({ top: y, behavior: 'instant' });
-		for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
-	}, top);
-	await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(top);
 }
 
 /**
@@ -97,3 +97,6 @@ export async function swipe(page: Page, distance: number) {
 		}
 	}, distance);
 }
+
+/** The scripts of a page that are not in the file of the router. */
+export const OTHER_SCRIPTS = /\/_astro\/(Header|page|DocsLayout)[^/]*\.js/;

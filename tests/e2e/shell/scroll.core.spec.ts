@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectRoute, headerLink, scrollPage } from '../helpers';
+import { expectRoute, headerLink, OTHER_SCRIPTS, scrollPage } from '../helpers';
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
@@ -175,15 +175,35 @@ test('a link to a distant place on the same page jumps', async ({ page }) => {
 });
 
 for (const path of ['/troubleshooting/', '/docs/themes/']) {
-	test(`${path} keeps a new position if the code of the header did not load`, async ({ page }) => {
+	test(`${path} keeps a new position if other scripts did not load`, async ({ page }) => {
 		await page.goto(path);
 		await scrollPage(page, 900);
-		await page.route('**/_astro/Header*.js', (route) => route.abort());
+		await page.route(OTHER_SCRIPTS, (route) => route.abort());
 		await page.reload();
 		await expect.poll(() => scrollY(page)).toBe(900);
-		await page.unroute('**/_astro/Header*.js');
+		await page.unroute(OTHER_SCRIPTS);
 		await scrollPage(page, 300);
 		await page.reload();
+		await expect.poll(() => scrollY(page)).toBe(300);
+		await page.waitForTimeout(500);
+		expect(await scrollY(page)).toBe(300);
+	});
+
+	test(`${path} keeps a new position if a reload comes before other scripts`, async ({ page }) => {
+		await page.goto(path);
+		await scrollPage(page, 900);
+		let release = () => {};
+		const held = new Promise<void>((resolve) => { release = resolve; });
+		await page.route(OTHER_SCRIPTS, async (route) => { await held; await route.continue().catch(() => {}); });
+		await page.reload({ waitUntil: 'commit' });
+		await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
+		await expect.poll(() => scrollY(page)).toBe(900);
+		await scrollPage(page, 300);
+		expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+		await page.evaluate(() => { document.documentElement.dataset.old = ''; location.reload(); });
+		await expect(page.locator('html')).not.toHaveAttribute('data-old');
+		release();
+		await page.waitForLoadState();
 		await expect.poll(() => scrollY(page)).toBe(300);
 		await page.waitForTimeout(500);
 		expect(await scrollY(page)).toBe(300);

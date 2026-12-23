@@ -1,3 +1,5 @@
+// The listeners of this file must run after those of the router, so the router must start first.
+import 'astro:transitions/client';
 import { ENTRY_KEY } from './entry-bootstrap';
 
 /**
@@ -7,6 +9,9 @@ import { ENTRY_KEY } from './entry-bootstrap';
  * - It writes the position of the old page into an entry if the user leaves that entry before its page
  *   opens, for example with two fast steps back.
  * - It ignores an entry that the browser makes, for example for a section from the address bar.
+ *
+ * This code starts itself. `astro.config.mjs` puts it into the same file as the router, so it operates on
+ * each page with the router, and does not wait for the other code of the page.
  */
 let positions = new Map<string, number>();
 const MAX_POSITIONS = 100;
@@ -63,14 +68,15 @@ export const entryPosition = () => positions.get(entryId()!);
 
 const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
-// The code of a list can run before `initScrollPositions`.
-if (!import.meta.env.SSR) load();
+/** Puts the positions into the storage, and the state for `entry-bootstrap.ts`. */
+function save() {
+  record();
+  try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
+}
 
-/**
- * `astro.config.mjs` starts this on each page, after the router.
- * @public
- */
-export function initScrollPositions() {
+// The build also reads this file, for the lists.
+if (!import.meta.env.SSR) {
+  load();
   const openPage = () => {
     shownPath = location.pathname;
     if (restoredEntry) restorePosition();
@@ -84,15 +90,16 @@ export function initScrollPositions() {
     // After reload or Back, the content can wait for code or data. A movement by the user is then newer than
     // the old position.
     if (!shown && moved && location.pathname === shownPath) showEntry();
-    record();
+    // WebKit has no `pagehide` for a page that did not load fully.
+    if (document.readyState === 'complete') record();
+    else save();
   });
   addEventListener('pagehide', () => {
-    record();
+    save();
     // The router restores a position itself, but on a new document only after the first paint. The
     // browser is faster there, so it does the restore after a reload or Back from a different document.
     // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
     history.scrollRestoration = 'auto';
-    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });

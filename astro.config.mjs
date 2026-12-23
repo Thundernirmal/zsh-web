@@ -11,23 +11,11 @@ import { codePunctuationPlugin } from './src/lib/code-punctuation-plugin.mjs';
 import { commandLinksPlugin } from './src/lib/command-links-plugin.mjs';
 import { headingAnchorsPlugin } from './src/lib/heading-anchors-plugin.mjs';
 
-// The history code must start after the router, because its listeners must run after those of the router. It
-// must not wait for the code of the header. The script that Astro adds to each page is at the correct place.
-/** @type {import('astro').AstroIntegration} */
-const scrollPositions = {
-	name: 'scroll-positions',
-	hooks: {
-		'astro:config:setup': ({ injectScript }) => {
-			injectScript('page', "import { initScrollPositions } from '/src/lib/scroll-positions.ts'; initScrollPositions();");
-		},
-	},
-};
-
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://zsh.nirmalkatariya.com',
 	output: 'static',
-	integrations: [react(), sitemap(), preloadAssets, scrollPositions],
+	integrations: [react(), sitemap(), preloadAssets],
 	markdown: {
 		// Plain code markup inherits the site's audited terminal palette and keeps
 		// the long guide substantially smaller than a span-per-token highlighter.

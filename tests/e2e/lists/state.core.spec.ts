@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectRoute, headerLink, scrollPage, waitForScrollEnd, waitForSearchIsland } from '../helpers';
+import { expectRoute, headerLink, OTHER_SCRIPTS, scrollPage, waitForScrollEnd, waitForSearchIsland } from '../helpers';
 
 const rows = (page: Page) => page.locator('[data-command]');
 const row = (page: Page, name: string) => page.locator(`[data-command="${name}"]`);
@@ -357,7 +357,7 @@ test('a reload during Back does not copy the search to a different list', async 
  * Changes a list, and starts a reload before the browser has the last update of the URL. The reloaded page
  * cannot load the `blocked` code.
  */
-async function reloadAfterChange(page: Page, blocked?: string) {
+async function reloadAfterChange(page: Page, blocked?: string | RegExp) {
 	await page.goto('/tips/?q=a');
 	await waitForSearchIsland(page);
 	// Only this reload is slow.
@@ -401,8 +401,8 @@ test('a slow reload directly after a change keeps the search, the rows and the p
 	await expectChangedList(page);
 });
 
-test('a list keeps its state after a reload that could not load the code of the header', async ({ page }) => {
-	await reloadAfterChange(page, '**/_astro/Header*.js');
+test('a list keeps its state after a reload that could not load other scripts', async ({ page }) => {
+	await reloadAfterChange(page, OTHER_SCRIPTS);
 	await expectChangedList(page);
 });
 
@@ -414,17 +414,17 @@ test('a list keeps its state after a second reload, if the first reload could no
 	await expectChangedList(page);
 });
 
-test('a list keeps a new position if the code of the header did not load', async ({ page }) => {
+test('a list keeps a new position if other scripts did not load', async ({ page }) => {
 	await page.goto('/tips/');
 	await waitForSearchIsland(page);
 	await showAllRows(page);
 	await scrollPage(page, 4500);
-	await page.route('**/_astro/Header*.js', (route) => route.abort());
+	await page.route(OTHER_SCRIPTS, (route) => route.abort());
 	await page.reload();
 	await expect(page.getByRole('listitem')).toHaveCount(72);
 	await waitForReady(page);
 	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
-	await page.unroute('**/_astro/Header*.js');
+	await page.unroute(OTHER_SCRIPTS);
 	await scrollPage(page, 1200);
 	await page.reload();
 	await expect(page.getByRole('listitem')).toHaveCount(72);
