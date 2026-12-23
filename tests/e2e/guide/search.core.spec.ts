@@ -240,6 +240,21 @@ test('an old search does not move the page after Back', async ({ page }) => {
   await expect(input).toHaveValue('');
 });
 
+test('a reload before the code runs does not use the query of the page before', async ({ page }) => {
+  await page.goto('/docs/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 350);
+  let blocked = 0;
+  await page.route('**/_astro/Header*.js', (route) => { blocked += 1; return route.abort(); });
+  await page.goto('/docs/themes/?q=fakeroot', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await page.unroute('**/_astro/Header*.js');
+  await page.reload();
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toHaveValue('fakeroot');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
   let attempts = 0;
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });

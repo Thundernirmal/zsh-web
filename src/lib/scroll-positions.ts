@@ -28,22 +28,25 @@ export const newId = () => Math.random().toString(36).slice(2);
 export const entryId = (): string | undefined => history.state?.list?.id ?? history.state?.entryId;
 
 function load() {
-  try { positions = new Map(JSON.parse(sessionStorage.getItem(KEY) ?? '[]')); } catch { /* Storage can be disabled. */ }
+  try {
+    const [state, time, ...entries] = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
+    positions = new Map(entries);
+    // If the state of an entry changes while the browser waits for a reload, Chromium and WebKit remove
+    // the state. A reload stays in the same entry, so the state of the page directly before is correct.
+    // Only that page closed after the navigation to this document started.
+    if (navigationType === 'reload' && !entryId() && time > performance.timeOrigin) history.replaceState({ ...state, ...history.state }, '');
+  } catch { /* Storage can be disabled. */ }
 }
 
 function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
 }
 
-function setId(id = newId()) {
-  history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: id }, '');
-}
-
 /** Call this when the page of the current entry is complete and in its position. */
 export function showEntry() {
   nativeEntry = !history.state;
   // An entry without an ID is new.
-  if (!entryId()) setId();
+  if (!entryId()) history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: newId() }, '');
   lastState = history.state;
   shown = entryId()!;
   shownPath = location.pathname;
@@ -53,7 +56,7 @@ export function showEntry() {
 }
 
 /** The position of the current entry, if the user saw it before. */
-export const entryPosition = () => positions.get(entryId() ?? '');
+export const entryPosition = () => positions.get(entryId()!);
 
 const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
@@ -63,14 +66,14 @@ export function initScrollPositions() {
     // A list calls `showEntry` when all its rows are in the page.
     if (!history.state?.list) showEntry();
   };
-  addEventListener('scroll', record, { passive: true });
+  addEventListener('scroll', record);
   addEventListener('pagehide', () => {
     record();
     // The router restores a position itself, but on a new document only after the first paint. The
     // browser is faster there, so it does the restore after a reload or Back from a different document.
     // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
     history.scrollRestoration = 'auto';
-    try { sessionStorage.setItem(KEY, JSON.stringify([...positions].slice(-MAX_POSITIONS))); } catch { /* Storage can be disabled. */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
@@ -97,8 +100,5 @@ export function initScrollPositions() {
   document.addEventListener('astro:before-swap', (event) => { shown = undefined; restoredEntry = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
   load();
-  // If the state of an entry changes while the browser waits for a reload, Chromium and WebKit remove the
-  // state. The last position is that of the page before the reload, so the entry gets its ID again.
-  if (navigationType === 'reload' && !entryId()) setId([...positions.keys()].pop());
   openPage();
 }

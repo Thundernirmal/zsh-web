@@ -353,6 +353,40 @@ test('a reload during Back does not copy the search to a different list', async 
 	await expect.poll(async () => Math.abs(await scrollY(page) - 5000)).toBeLessThanOrEqual(24);
 });
 
+test('a slow reload directly after a change keeps the search, the rows and the position', async ({ page }) => {
+	await page.goto('/tips/?q=a');
+	await waitForSearchIsland(page);
+	await page.route('**/tips/?*', async (route) => {
+		if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 1500));
+		await route.continue();
+	});
+	// The first text goes into the URL immediately. The update for the second text comes 500ms later, while
+	// the browser waits for the reload.
+	await page.evaluate(async () => {
+		const input = document.querySelector<HTMLInputElement>('#tips-search')!;
+		const frame = () => new Promise(requestAnimationFrame);
+		for (const text of ['ea', 'e']) {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			await new Promise((resolve) => { setTimeout(resolve, 20); });
+			await frame();
+		}
+		for (let click = 0; click < 2; click += 1) {
+			[...document.querySelectorAll('button')].find((button) => /^Show 24 more tips$/i.test(button.textContent!.trim()))!.click();
+			await frame();
+		}
+		window.scrollTo({ top: 4500, behavior: 'instant' });
+		await frame();
+		document.documentElement.dataset.old = '';
+		location.reload();
+	});
+	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+	await waitForReady(page);
+	await expect(page.locator('#tips-search')).toHaveValue('e');
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
+});
+
 test('a reload directly after a scroll keeps the new position', async ({ page }) => {
 	await page.goto('/tips/');
 	await waitForSearchIsland(page);

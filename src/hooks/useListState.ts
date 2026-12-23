@@ -39,7 +39,7 @@ function scheduleWrite(write: () => void) {
 // - The user went Back or Forward before the next update. Then the browser already shows a different
 //   entry, and a page can change only the current entry.
 // - The page closed. A browser then ignores an update, but the code cannot see that.
-type Draft = { id?: string; path: string; state: ListValues };
+type Draft = { id?: string; state: ListValues };
 const DRAFT_KEY = 'list-drafts';
 const MAX_DRAFTS = 10;
 
@@ -57,23 +57,10 @@ function saveDraft(draft: Draft) {
   writeDrafts([...readDrafts().filter(({ id }) => id !== draft.id), draft]);
 }
 
-// WebKit can lose the ID of an entry in a reload. Then the path of the last draft must be sufficient,
-// but only one time and only for the page that the user reloaded.
-let reloadedPath: string | undefined;
-if (typeof window !== 'undefined') {
-  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-  if (navigation?.type === 'reload') reloadedPath = new URL(navigation.name).pathname;
-}
-
 /** Only `writeEntry` removes a draft: after a fast Forward, the page that closes reads it also. */
 function readDraft(): ListValues | undefined {
   const id = entryId();
-  const path = window.location.pathname;
-  const drafts = readDrafts();
-  const last = drafts.at(-1);
-  const draft = id ? drafts.find((item) => item.id === id) : last?.path === path && reloadedPath === path ? last : undefined;
-  reloadedPath = undefined;
-  return draft?.state;
+  return id ? readDrafts().find((draft) => draft.id === id)?.state : undefined;
 }
 
 function readEntry<T extends ListValues>(initial: T): T {
@@ -150,7 +137,7 @@ export function useListState<T extends ListValues>(
     const values = { ...readEntry(initial), ...draft };
     // The user can type before this code runs. That text is newer than the URL.
     apply({ ...values, q: searchRef.current?.value || values.q }, !seen && !window.location.hash);
-    if (page?.dataset.restore !== undefined) scrollTarget.current = entryPosition();
+    if (page?.dataset.restore !== undefined && window.history.state?.list) scrollTarget.current = entryPosition();
     page?.removeAttribute('data-list-wait');
     scheduleWrite(() => writeEntry(current.current, initial));
     // The entry must have its ID before the user can change the list.
@@ -158,7 +145,7 @@ export function useListState<T extends ListValues>(
     if (scrollTarget.current === undefined) showEntry();
 
     const onPopState = (event: PopStateEvent) => {
-      if (pending && changedEntry.current) saveDraft({ id: changedEntry.current, path, state: current.current });
+      if (pending && changedEntry.current) saveDraft({ id: changedEntry.current, state: current.current });
       cancelWrite();
       if (window.location.pathname !== path) return;
       // Without a state, the event is for a new entry, and the page moves to a section.
@@ -172,7 +159,7 @@ export function useListState<T extends ListValues>(
     };
     window.addEventListener('popstate', onPopState);
     // After Back, the browser can close this page when the address is already for a different page.
-    const onPageHide = () => { if (window.location.pathname === path) saveDraft({ id: entryId(), path, state: current.current }); };
+    const onPageHide = () => { if (window.location.pathname === path) saveDraft({ id: entryId(), state: current.current }); };
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('click', onClick, true);
     return () => {
