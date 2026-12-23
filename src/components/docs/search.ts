@@ -1,6 +1,5 @@
 import { navigate } from 'astro:transitions/client';
-import { restoredEntry } from './history';
-import { entryId, entryPosition, showEntry } from '@/lib/scroll-positions';
+import { entryId, entryPosition, restoredEntry, showEntry } from '@/lib/scroll-positions';
 import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
 let catalog: Promise<IndexedEntry[]> | undefined;

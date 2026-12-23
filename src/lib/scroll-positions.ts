@@ -18,6 +18,10 @@ let lastState = {};
 /** True if the browser made the current entry, until the router opens an entry. */
 export let nativeEntry = false;
 
+const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+/** True when reload, Back or Forward put this entry on screen, with its own query and scroll position. */
+export let restoredEntry = navigationType === 'reload' || navigationType === 'back_forward';
+
 export const newId = () => Math.random().toString(36).slice(2);
 
 /** Each entry has an ID when its page is on the screen. */
@@ -31,11 +35,15 @@ function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
 }
 
+function setId(id = newId()) {
+  history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: id }, '');
+}
+
 /** Call this when the page of the current entry is complete and in its position. */
 export function showEntry() {
   nativeEntry = !history.state;
   // An entry without an ID is new.
-  if (!entryId()) history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: newId() }, '');
+  if (!entryId()) setId();
   lastState = history.state;
   shown = entryId()!;
   shownPath = location.pathname;
@@ -50,9 +58,8 @@ export const entryPosition = () => positions.get(entryId() ?? '');
 const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
 export function initScrollPositions() {
-  let restore = true;
   const openPage = () => {
-    if (restore) restorePosition();
+    if (restoredEntry) restorePosition();
     // A list calls `showEntry` when all its rows are in the page.
     if (!history.state?.list) showEntry();
   };
@@ -87,8 +94,11 @@ export function initScrollPositions() {
   });
   // Only an entry that the browser made has no state at this time.
   addEventListener('hashchange', () => { if (!history.state) showEntry(); });
-  document.addEventListener('astro:before-swap', (event) => { shown = undefined; restore = event.navigationType === 'traverse'; });
+  document.addEventListener('astro:before-swap', (event) => { shown = undefined; restoredEntry = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
   load();
+  // If the state of an entry changes while the browser waits for a reload, Chromium and WebKit remove the
+  // state. The last position is that of the page before the reload, so the entry gets its ID again.
+  if (navigationType === 'reload' && !entryId()) setId([...positions.keys()].pop());
   openPage();
 }

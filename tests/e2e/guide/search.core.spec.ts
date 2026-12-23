@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectRoute, headerLink } from '../helpers';
+import { expectRoute, headerLink, scrollPage } from '../helpers';
 
 test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
   const indexRequests: string[] = [];
@@ -190,6 +190,28 @@ test('immediate reload and history traversal restore the complete pending query'
   // A new navigation with an explicit query must not reuse an old entry snapshot.
   await page.goto('/docs/?q=upkg');
   await expect(input).toHaveValue('upkg');
+});
+
+test('a slow reload keeps a query that is newer than the URL', async ({ page }) => {
+  await page.goto('/docs/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await input.fill('fakeroot');
+  await expect(page).toHaveURL(/q=fakeroot/);
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 300);
+  // The next update of the URL comes while the browser waits for the new document.
+  await page.route('**/docs/?q=*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await route.continue();
+  });
+  await input.evaluate((element: HTMLInputElement) => {
+    element.value = 'nix profiles';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.reload();
+  await expect(input).toHaveValue('nix profiles');
+  await expect(page).toHaveURL(/q=nix\+profiles/);
 });
 
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {

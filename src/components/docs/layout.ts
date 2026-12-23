@@ -1,6 +1,5 @@
 import { navigate } from 'astro:transitions/client';
-import { nativeEntry } from '@/lib/scroll-positions';
-import { restoredEntry } from './history';
+import { nativeEntry, restoredEntry } from '@/lib/scroll-positions';
 
 const hashTarget = (hash = location.hash) => {
   try { return hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch { return null; }
