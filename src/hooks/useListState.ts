@@ -162,7 +162,10 @@ export function useListState<T extends ListValues>(
       if (entryDraft) scheduleWrite(() => writeEntry(current.current, initial));
     };
     const writeNewEntry = () => {
-      if (window.location.pathname === path && !window.history.state?.list) scheduleWrite(() => writeEntry(current.current, initial));
+      if (window.location.pathname !== path || window.history.state?.list) return;
+      scheduleWrite(() => writeEntry(current.current, initial));
+      // The user can go Back before the next interval, and Back cancels the update.
+      flushWrite();
     };
     const onClick = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('a[href]')) flushWrite();

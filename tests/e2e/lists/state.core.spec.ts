@@ -523,6 +523,35 @@ test('"Back to top" and the skip link keep the number of tips', async ({ page })
 	await expect(page.getByRole('listitem')).toHaveCount(72);
 });
 
+test('Back directly after "Back to top" keeps the number of tips in the two entries', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await page.getByRole('button', { name: /^Show 24 more tips$/i }).click();
+	await expect(page.getByRole('listitem')).toHaveCount(48);
+	// The page does these steps itself, so a slow computer cannot make the time between them longer than the
+	// interval between two updates of the history.
+	const hash = await page.getByRole('button', { name: /^Show 24 more tips$/i }).evaluate(async (button: HTMLElement) => {
+		button.click();
+		document.querySelector<HTMLElement>('a.footer-top')!.click();
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		const entry = location.hash;
+		history.back();
+		return entry;
+	});
+	expect(hash).toBe('#top');
+	for (let round = 0; round < 2; round += 1) {
+		if (round) await page.goBack();
+		await expect(page).toHaveURL(/\/tips\/$/);
+		await expect(page.getByRole('listitem')).toHaveCount(72);
+		await page.goForward();
+		await expect(page).toHaveURL(/#top$/);
+		await expect(page.getByRole('listitem')).toHaveCount(72);
+	}
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+});
+
 for (const route of ['/commands/', '/tips/']) {
 	test(`"Back to top" with a filter does not get ${route} again`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
