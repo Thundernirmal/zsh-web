@@ -155,15 +155,15 @@ test('narrow guide tables preserve copy-sensitive identifiers and scroll by keyb
 test('the Guide names its shell release and links to its source', async ({ page }) => {
   await page.goto('/docs/');
   const source = page.getByRole('complementary', { name: 'Guide source' });
-  const release = source.getByRole('link', { name: `Shell release ${snapshot.release}`, exact: true });
+  const release = source.getByRole('link', { name: `Shell release ${snapshot.release} (opens in a new tab)`, exact: true });
   await expect(release).toBeVisible();
   await expect(release).toHaveAttribute('href', `${snapshot.repository}/releases/tag/${snapshot.release}`);
-  const commit = source.getByRole('link', { name: /^Source commit [a-f0-9]{8}$/ });
+  const commit = source.getByRole('link', { name: /^Source commit [a-f0-9]{8} \(opens in a new tab\)$/ });
   await expect(commit).toHaveAttribute('href', /\/tree\/[a-f0-9]{40}$/);
   expect(await commit.evaluate((link) => getComputedStyle(link).textDecorationLine)).toContain('underline');
   await commit.focus();
   await expect(commit).toBeFocused();
-  await expect(source.getByRole('link', { name: 'Open GUIDE.md', exact: true })).toBeVisible();
+  await expect(source.getByRole('link', { name: 'Open GUIDE.md (opens in a new tab)', exact: true })).toBeVisible();
 });
 
 test('guide prose links command mentions to their static references', async ({ page }) => {
@@ -308,8 +308,8 @@ test('guide copy buttons stay clear of long code lines at every scroll position'
 
 test('the guide overview links to its pinned source and opens its topics', async ({ page }) => {
   await page.goto('/docs/');
-  await expect(page.getByRole('link', { name: 'Open GUIDE.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
-  await expect(page.getByRole('link', { name: 'README.md', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/README\.md$/);
+  await expect(page.getByRole('link', { name: 'Open GUIDE.md (opens in a new tab)', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/GUIDE\.md$/);
+  await expect(page.getByRole('link', { name: 'README.md (opens in a new tab)', exact: true })).toHaveAttribute('href', /\/blob\/[0-9a-f]{40}\/README\.md$/);
   await page.locator('.docs-card-grid').getByRole('link', { name: /Installation and requirements/ }).click();
   await expect(page.getByRole('heading', { name: 'Installation and requirements', level: 1 })).toBeVisible();
 });
