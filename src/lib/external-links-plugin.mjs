@@ -9,7 +9,7 @@ export const externalLinksPlugin = {
     visit(node, ctx) {
       if (!/^https?:/.test(node.properties?.href ?? '')) return;
       ctx.setProperty(node, 'target', '_blank');
-      ctx.setProperty(node, 'rel', 'noopener noreferrer');
+      ctx.setProperty(node, 'rel', 'noopener');
       ctx.appendChild(node, el('svg', {
         className: ['external-mark'], viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
         strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round', ariaHidden: 'true',

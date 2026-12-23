@@ -17,7 +17,7 @@ test('each link to a different site opens a new tab, shows an arrow and says so'
 				.filter((link) => ![location.host, 'zsh.nirmalkatariya.com'].includes(new URL(link.href).host));
 			if (links.length < 3) found.push(`${route}: only ${links.length} outside links`);
 			for (const link of links) {
-				const follows = link.target === '_blank' && link.relList.contains('noopener')
+				const follows = link.target === '_blank' && link.rel === 'noopener'
 					&& link.querySelectorAll('svg[aria-hidden="true"]').length === 1
 					&& link.querySelector('.sr-only')?.textContent === ' (opens in a new tab)';
 				if (!follows) found.push(`${route}: ${link.href}`);
