@@ -46,8 +46,9 @@ const ASSET_BUDGETS = {
 // the on-demand index remains separately budgeted below.
 // The Guide search ranks its results, and the shared header sends lost clicks, follows the theme of
 // other tabs and restores positions. It also keeps "Back to top" in the page during a search, and shows
-// the line of the header after a scroll. The sum is 14,717 bytes, 117 more than the previous limit.
-const docsAssets = { jsGzip: 14_900, cssGzip: 23_000, fontBytes: 220_000 };
+// the line of the header after a scroll. The hold of the sticky elements during a theme change adds
+// 327 bytes to each page. The sum is 15,044 bytes.
+const docsAssets = { jsGzip: 15_100, cssGzip: 23_000, fontBytes: 220_000 };
 // The Guide keeps inline code and the punctuation after it on one line with one element for each pair.
 // /docs/commands/ has 86 of them, for a sum of 880 elements.
 const docsBudget = { rawBytes: 55_000, gzipBytes: 15_000, elements: 920 };
@@ -111,7 +112,7 @@ for (const [file, budget] of Object.entries(BUDGETS)) {
     failures += 1;
     continue;
   }
-  const assetBudget = ASSET_BUDGETS[file] ?? { jsGzip: file.startsWith('commands/') ? 102_000 : 11_000, cssGzip: 23_000, fontBytes: 220_000 };
+  const assetBudget = ASSET_BUDGETS[file] ?? { jsGzip: file.startsWith('commands/') ? 102_000 : 11_300, cssGzip: 23_000, fontBytes: 220_000 };
   const metrics = { rawBytes, gzipBytes, elements, ...assets };
   const limits = { ...budget, ...assetBudget };
   for (const metric of Object.keys(metrics)) {
