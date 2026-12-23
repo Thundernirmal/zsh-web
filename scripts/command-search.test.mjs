@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildFeatureDetails } from '../src/lib/command-search.ts';
+import { buildFeatureDetails } from '../src/lib/command-details.ts';
 
 const commands = JSON.parse(fs.readFileSync(new URL('../src/data/commands.json', import.meta.url), 'utf8'));
 

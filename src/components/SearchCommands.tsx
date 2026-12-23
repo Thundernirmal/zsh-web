@@ -36,15 +36,14 @@ import { useDelayedText } from '@/hooks/useDelayedText';
 import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
 import { categoryLabels, categoryOrder, type Category } from '@/lib/categories';
+import { commandId } from '@/lib/command-details';
 import {
-  commandId,
   matchingDetailSections,
-  matchesTerms,
   matchRank,
   searchableText,
-  searchTerms,
   suggestQuery,
 } from '@/lib/command-search';
+import { matchesTerms, searchTerms } from '@/lib/search-terms';
 import { commandHref, commandLabel, formatLabel, type ShellCommand } from '@/lib/shell-docs';
 
 type Filter = 'all' | ShellCommand['type'];

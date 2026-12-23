@@ -47,8 +47,7 @@ export default defineConfig({
 							name: 'router',
 							test: (id) => /\/astro\/(?:dist|virtual-modules)\/(?:transitions|prefetch)/.test(id)
 								|| id.endsWith('astro:transitions/client')
-								|| id.endsWith('/src/lib/haptics.ts')
-								|| id.endsWith('/src/lib/shell-docs.ts'),
+								|| id.endsWith('/src/lib/haptics.ts'),
 							priority: 1,
 						},
 						{ name: 'docs', test: (id) => id.includes('/src/components/docs/') && id.endsWith('.ts'), entriesAware: true },

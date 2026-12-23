@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { categoryLabels } from '../../../src/lib/categories';
-import { matchesQuery, searchableText, searchTerms, suggestQuery } from '../../../src/lib/command-search';
+import { searchableText, suggestQuery } from '../../../src/lib/command-search';
+import { matchesQuery, searchTerms } from '../../../src/lib/search-terms';
 import type { ShellCommand } from '../../../src/lib/shell-docs';
 import { waitForSearchIsland } from '../helpers';
 
