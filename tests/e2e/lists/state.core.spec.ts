@@ -414,6 +414,40 @@ test('a list keeps its state after a second reload, if the first reload could no
 	await expectChangedList(page);
 });
 
+test('a step to an entry without a state does not use the state of a different entry', async ({ page }) => {
+	// The code does not load, so the first entry has no state.
+	await page.route('**/_astro/*.js', (route) => route.abort());
+	await page.goto('/tips/');
+	const entry = () => page.evaluate(() => navigation.currentEntry!.index);
+	const first = await entry();
+	await page.unroute('**/_astro/*.js');
+	await page.goto('/commands/');
+	await waitForSearchIsland(page);
+	await headerLink(page, '/tips/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 5000);
+	await headerLink(page, '/docs/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/docs/');
+	let waiting = false;
+	await page.route('**/tips/', async (route) => {
+		if (route.request().isNavigationRequest()) await route.continue();
+		else waiting = true;
+	});
+	await page.evaluate(() => { document.documentElement.dataset.old = ''; history.back(); });
+	await expect.poll(() => waiting).toBe(true);
+	await page.evaluate(() => history.go(-2));
+	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+	await expectRoute(page, '/tips/');
+	await waitForReady(page);
+	// Firefox, and at times WebKit, stay in the third entry: the router opens its address when the held
+	// request stops. Each entry must have its own rows and position.
+	const [rowCount, top] = await entry() === first ? [24, 0] : [72, 5000];
+	await expect(page.getByRole('listitem')).toHaveCount(rowCount);
+	await expect.poll(async () => Math.abs(await scrollY(page) - top)).toBeLessThanOrEqual(24);
+});
+
 test('a reload directly after a scroll keeps the new position', async ({ page }) => {
 	await page.goto('/tips/');
 	await waitForSearchIsland(page);

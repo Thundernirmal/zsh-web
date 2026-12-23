@@ -25,13 +25,12 @@ export const newId = () => Math.random().toString(36).slice(2);
 export const entryId = (): string | undefined => history.state?.list?.id ?? history.state?.entryId;
 
 /**
- * True if the user saw this entry before, thus after reload, Back or Forward. It has its own query and
- * scroll position. The script in `entry-bootstrap.ts` runs first, so an entry of the past has its ID here.
- * The build also reads this file, and it has no history.
+ * True when reload, Back or Forward put this entry on screen, with its own query and scroll position. The
+ * script in `entry-bootstrap.ts` gives the value for a new document. The server code has no document.
  */
-export let restoredEntry = typeof history !== 'undefined' && Boolean(entryId());
+export let restoredEntry = !import.meta.env.SSR && 'restored' in document.documentElement.dataset;
 
-/** True if the user moved the page, or used a control, after the page or the entry changed. */
+/** True if the user moved the page, or used a control, after the page opened. */
 export let touched = false;
 
 function load() {
@@ -39,6 +38,7 @@ function load() {
     positions = new Map(JSON.parse(sessionStorage.getItem(ENTRY_KEY)!).slice(3));
   } catch { /* Storage can be disabled. */ }
 }
+
 // The lists use the positions also if the code of the header does not load.
 load();
 

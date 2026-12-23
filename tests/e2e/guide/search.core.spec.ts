@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectRoute, headerLink, scrollPage } from '../helpers';
 
 test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
@@ -279,7 +279,8 @@ test('the position stays correct after the user cancels a search that Back start
   await expect(input).toHaveValue('');
 });
 
-test('a movement by the user during a search that Back started stays after a reload', async ({ page }) => {
+/** Goes Back to a search that waits for its index. The page was at 500 there. */
+async function goBackToSearch(page: Page) {
   await page.goto('/docs/themes/?q=nix');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await scrollPage(page, 500);
@@ -292,6 +293,11 @@ test('a movement by the user during a search that Back started stays after a rel
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await page.goBack();
   await expect(page).toHaveURL(/\?q=nix$/);
+  return release;
+}
+
+test('a movement by the user during a search that Back started stays after a reload', async ({ page }) => {
+  const release = await goBackToSearch(page);
   await scrollPage(page, 1800);
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2000);
