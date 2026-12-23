@@ -1,5 +1,5 @@
 import { navigate } from 'astro:transitions/client';
-import { preserveRouterState, restoredEntry } from './history';
+import { entryId, entryPosition, restoredEntry, showEntry } from '@/lib/scroll-positions';
 import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
 let catalog: Promise<IndexedEntry[]> | undefined;
@@ -46,27 +46,27 @@ function initSearch() {
   const reload = select<HTMLAnchorElement>('[data-search-reload]');
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  let statusMessage = status.textContent ?? '';
+  let statusMessage: string;
   const listeners = new AbortController();
   // History writes can be throttled by the browser. Save every edit separately.
-  // A document-level navigation can reuse Astro's index zero. Stamp an opaque
-  // identity once per entry and retain it on reload/traversal instead.
-  const entryKey = () => {
-    const state = preserveRouterState();
-    if (!state.docsQueryId) history.replaceState({ ...state, docsQueryId: Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) => word.toString(16)).join('-') }, '');
-    return `docs-query:${history.state.docsQueryId}`;
-  };
+  // The index of the router is not sufficient: a new document starts from zero again.
+  const entryKey = () => `docs-query:${entryId()}`;
   const remember = () => {
     try { sessionStorage.setItem(entryKey(), input.value); } catch { /* Storage may be disabled. URL flushing remains available. */ }
   };
+  const recall = () => {
+    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
+  };
+  const addQuery = (url: URL) => {
+    if (input.value.trim()) url.searchParams.set('q', input.value);
+    else url.searchParams.delete('q');
+  };
   const syncUrl = (force = false) => {
     clearTimeout(urlTimer);
-    if (!root.isConnected) return;
     const remaining = 1000 - (Date.now() - lastHistoryWrite);
     if (!force && remaining > 0) { urlTimer = setTimeout(syncUrl, remaining); return; }
     const url = new URL(location.href);
-    if (input.value.trim()) url.searchParams.set('q', input.value);
-    else url.searchParams.delete('q');
+    addQuery(url);
     if (url.href === location.href) return;
     lastHistoryWrite = Date.now();
     try { history.replaceState(history.state, '', url); remember(); }
@@ -79,7 +79,6 @@ function initSearch() {
     if (statusTimer) return;
     statusTimer = setTimeout(() => {
       statusTimer = undefined;
-      if (!root.isConnected) return;
       if (status.textContent !== statusMessage) status.textContent = statusMessage;
       status.className = statusMessage === IDLE_STATUS ? 'sr-only' : '';
     }, 500);
@@ -89,19 +88,19 @@ function initSearch() {
     if (event.target instanceof Element && event.target.closest('a[href]')) syncUrl(true);
   }, { capture: true, signal: listeners.signal });
   document.addEventListener('docs:legacy-navigation', (event) => {
-    const url = (event as CustomEvent<URL>).detail;
-    if (input.value.trim()) url.searchParams.set('q', input.value);
-    else url.searchParams.delete('q');
+    addQuery((event as CustomEvent<URL>).detail);
     remember();
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  let leaving = false;
-  document.addEventListener('astro:before-preparation', () => { leaving = true; clearTimeout(urlTimer); }, { signal: listeners.signal });
-  document.addEventListener('astro:before-swap', () => {
-    clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
-  }, { once: true, signal: listeners.signal });
+  document.addEventListener('astro:before-preparation', () => clearTimeout(urlTimer), { signal: listeners.signal });
+  // Each search, and also the end of this page, makes the searches before it obsolete.
   let version = 0;
+  const { pathname } = location;
+  document.addEventListener('astro:before-swap', () => {
+    version += 1;
+    clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
+  }, { signal: listeners.signal });
   const search = async () => {
     const current = ++version;
     const query = normalize(input.value.trim());
@@ -115,7 +114,7 @@ function initSearch() {
     if (!catalog) updateStatus('Search in progress…');
     try {
       const entries = await load(root.dataset.indexUrl!);
-      if (current !== version || !root.isConnected) return;
+      if (current !== version) return;
       const matches = rank(entries, query);
       updateStatus(matches.length ? `${matches.length} section${matches.length === 1 ? '' : 's'} found` : 'No section found. Enter a command name or different words.');
       for (const { entry, needles, start: match } of matches) {
@@ -139,18 +138,20 @@ function initSearch() {
       }
       panel.hidden = !matches.length;
     } catch {
-      if (current !== version || !root.isConnected) return;
+      if (current !== version) return;
       updateStatus('Search is not available');
       error.hidden = false;
     }
   };
-  input.addEventListener('input', () => { remember(); void search(); syncUrl(); });
+  // A change by the user cancels a search that Back started. Then the page stays in its position.
+  const change = () => { remember(); void search(); if (pathname === location.pathname) showEntry(); };
+  input.addEventListener('input', () => { change(); syncUrl(); });
   // The keyboard of a phone hides the lower half of the screen. Put the field below the header, so that
   // results stay in view.
   input.addEventListener('focus', () => {
     if (matchMedia('(pointer: coarse), (max-height: 30rem)').matches) root.scrollIntoView({ behavior: 'instant' });
   });
-  const reset = () => { input.value = ''; remember(); void search(); syncUrl(true); input.focus(); };
+  const reset = () => { input.value = ''; change(); syncUrl(true); input.focus(); };
   clear.addEventListener('click', reset);
   retry.addEventListener('click', () => { resetCatalog(); input.focus(); void search(); });
   // Arrow keys walk the results; ArrowUp from the first result or Escape returns to the field.
@@ -167,8 +168,7 @@ function initSearch() {
   // replaceState. Route same-page results and, during a search, section links
   // here so the origin entry always keeps its query and the section entry
   // always starts with a clear search.
-  root.closest('[data-docs-layout]')?.addEventListener('click', (click) => {
-    const event = click as MouseEvent;
+  root.closest<HTMLElement>('[data-docs-layout]')?.addEventListener('click', (event) => {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = new URL(link.href);
@@ -207,16 +207,21 @@ function initSearch() {
     if (event.key === 'ArrowDown' && !panel.hidden) { event.preventDefault(); results.querySelector('a')?.focus(); }
   });
   input.value = new URL(location.href).searchParams.get('q') ?? '';
-  if (restoredEntry) {
-    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
-  }
-  const pathname = location.pathname;
-  window.addEventListener('popstate', () => {
-    if (pathname !== location.pathname || !history.state?.docsQueryId) return;
-    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
+  if (restoredEntry) recall();
+  addEventListener('popstate', ({ state }) => {
+    // Without a state, the event is for a new entry, and the page moves to a section.
+    if (!state || pathname !== location.pathname) return;
+    recall();
     // In the same page, the router put back the position before the results opened or closed. Put it back again.
-    const { scrollY: top } = history.state;
-    void search().then(() => { if (!leaving) scrollTo({ top, behavior: 'instant' }); });
+    const id = entryId();
+    const top = entryPosition();
+    const current = version + 1;
+    void search().then(() => {
+      if (current !== version || id !== entryId()) return;
+      // The position is different if the user moved the page before the results came.
+      if (top === entryPosition()) scrollTo({ top, behavior: 'instant' });
+      showEntry();
+    });
   }, { signal: listeners.signal });
   remember();
   syncUrl();

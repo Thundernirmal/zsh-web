@@ -5,7 +5,7 @@ import { highlightText } from '@/components/HighlightText';
 import { SyntaxCode } from '@/components/SyntaxCode';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { buildFeatureDetails, commandId, splitExample, splitOptionNotes, type FeatureDetail } from '@/lib/command-search';
+import { buildFeatureDetails, commandId, splitExample, splitOptionNotes, type FeatureDetail } from '@/lib/command-details';
 import { commandCaution } from '@/lib/command-cautions';
 import { commandHref, commandLabel, type ShellCommand } from '@/lib/shell-docs';
 import source from '@/data/source.json';

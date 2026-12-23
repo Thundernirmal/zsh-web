@@ -72,6 +72,7 @@ const links = [
 	import { initReveal } from '@/lib/reveal';
 	import { initNavUnderline } from '@/lib/nav-underline';
 	import { initNavigationStatus } from '@/lib/navigation-status';
+	import '@/lib/scroll-positions';
 
 	initNavigationStatus();
 	initTheme();
@@ -89,11 +90,6 @@ const links = [
 		requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
 	}, true);
 
-	// The router restores a position itself, but on a new document only after the first paint. The
-	// browser is faster there, so it does the restore after a reload or Back from a different document.
-	addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; });
-	addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; });
-
 	let brandObserver: IntersectionObserver | undefined;
 	let cleanUpHeaderHeight: (() => void) | undefined;
 
@@ -107,15 +103,9 @@ const links = [
 
 		if (!brand || !navigation || !homeTitle) return;
 
-		const setBrandVisible = (visible: boolean) => {
-			brand.dataset.visible = String(visible);
-			navigation.dataset.brandVisible = String(visible);
-		};
-
 		brandObserver = new IntersectionObserver(
 			([entry]) => {
-				if (!brand.isConnected || !navigation.isConnected || !homeTitle.isConnected) return;
-				if (entry) setBrandVisible(!entry.isIntersecting && entry.boundingClientRect.bottom <= 64);
+				brand.dataset.visible = navigation.dataset.brandVisible = String(!entry!.isIntersecting && entry!.boundingClientRect.bottom <= 64);
 			},
 			{ rootMargin: '-64px 0px 0px', threshold: 0 },
 		);
@@ -142,9 +132,7 @@ const links = [
 
 	const cleanUpHeader = () => {
 		brandObserver?.disconnect();
-		brandObserver = undefined;
 		cleanUpHeaderHeight?.();
-		cleanUpHeaderHeight = undefined;
 	};
 
 	document.addEventListener('astro:page-load', setupScrollBrand);

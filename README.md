@@ -72,10 +72,11 @@ On other Linux distributions, Playwright can use the browser builds for Ubuntu. 
 
 `package.json` has an override for ESLint 10, because `eslint-plugin-jsx-a11y` declares support only up to ESLint 9. Lint and the accessibility tests in the browsers test this combination. The site imports `shadcn/tailwind.css` from the development dependency, so the variants of the shared components change with the package. `components.json` keeps the Base UI Nova configuration for the generator.
 
-`npm audit` must report no problem. Run it when you update a dependency. Do not accept a downgrade of a major version, for example to shadcn 1.x or Astro 5. Two rules in `package.json` need care:
+`npm audit` must report no problem. Run it when you update a dependency. Do not accept a downgrade of a major version, for example to shadcn 1.x or Astro 5. Three rules in `package.json` need care:
 
 - `overrides` gives `svgo` the corrected versions of its CSS parsers. Astro installs `svgo`, but the site does not use it. Remove the rule when `svgo` itself uses these versions.
-- `astro` stays in 7.4.x. From 7.5, the router does not keep the scroll positions in `history.state`. The lists and the search of the Guide read them there, so Back and reload lose the position. Change that code before you update.
+- `typescript` stays in 6.0.x. `typescript-eslint` accepts only versions before 6.1, and `@astrojs/check` accepts only 5.x and 6.x. Update it when the two packages accept 7.x.
+- `@types/node` stays in 22.x, the version of Node.js in `.nvmrc`. Then the type check rejects an API that Node.js 22 does not have.
 
 For the static checks without Playwright:
 

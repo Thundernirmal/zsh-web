@@ -21,7 +21,8 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 - **Home:** `src/pages/index.astro` with `src/styles/home.css`. Only the home page and the 404 page load that file.
 - **Commands:** `src/pages/commands.astro`, `src/pages/commands/[slug].astro`, `SearchCommands.tsx`, `CommandDetails.tsx` and `CopyButton.tsx`. `src/lib/command-search.ts` finds and ranks the results.
 - **Tips:** `src/pages/tips.astro`, `TipsExplorer.tsx` and `TipRoulette.astro`.
-- **State of the two lists:** `src/hooks/useListState.ts` keeps the filters in the URL, and the number of rows and the position in the history entry. `src/hooks/list-bootstrap.ts` is an inline script that hides the list and records the position before the search code loads.
+- **State of the two lists:** `src/hooks/useListState.ts` keeps the filters in the URL, and the number of rows in the history entry. `src/hooks/list-bootstrap.ts` is an inline script that hides the list before the search code loads.
+- **Scroll positions:** `src/lib/scroll-positions.ts` keeps the position of each history entry and restores it after Back, Forward and reload. It starts itself after the router, because the sequence of the listeners is important. `astro.config.mjs` puts the two into one file: do not divide them. The inline script in `src/lib/entry-bootstrap.ts` runs first. It gives an entry its state again if the browser lost it during a reload. The lists and the Guide change their height later, so they restore it again. Do not read the position from `history.state`: the router of Astro does not update it there.
 - **Guide:** `src/layouts/DocsLayout.astro`, `src/pages/docs/[...slug].astro` and `src/components/docs/`. That directory has the topic navigation, the layout for phones, the search, its ranking (`match.ts`) and its history.
 
 ### Layout

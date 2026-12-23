@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { expectRoute, headerLink } from '../helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { expectRoute, headerLink, scrollPage, waitForScrollEnd } from '../helpers';
 
 test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
   const indexRequests: string[] = [];
@@ -119,9 +119,6 @@ test('a rejected history write does not block search and is retried', async ({ p
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  // On touch, focus scrolls the page, and the router then stores the position. The mock must not reject that write.
-  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).focus();
-  await expect.poll(() => page.evaluate(() => history.state.scrollY === scrollY)).toBe(true);
   await page.evaluate(() => {
     const original = history.replaceState.bind(history);
     let reject = true;
@@ -131,7 +128,7 @@ test('a rejected history write does not block search and is retried', async ({ p
     };
   });
   await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).fill('fakeroot');
-  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.docsQueryId}`))).toBe('fakeroot');
+  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.entryId}`))).toBe('fakeroot');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('fakeroot');
   expect(errors).toEqual([]);
@@ -193,6 +190,150 @@ test('immediate reload and history traversal restore the complete pending query'
   // A new navigation with an explicit query must not reuse an old entry snapshot.
   await page.goto('/docs/?q=upkg');
   await expect(input).toHaveValue('upkg');
+});
+
+test('a slow reload keeps a query that is newer than the URL', async ({ page }) => {
+  await page.goto('/docs/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await input.fill('fakeroot');
+  await expect(page).toHaveURL(/q=fakeroot/);
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 300);
+  // The next update of the URL comes while the browser waits for the new document.
+  await page.route('**/docs/?q=*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await route.continue();
+  });
+  await input.evaluate((element: HTMLInputElement) => {
+    element.value = 'nix profiles';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.reload();
+  await expect(input).toHaveValue('nix profiles');
+  await expect(page).toHaveURL(/q=nix\+profiles/);
+});
+
+test('an old search does not move the page after Back', async ({ page }) => {
+  await page.goto('/docs/themes/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 500);
+  await page.locator('.markdown-doc h2 a, .docs-outline a, .docs-topic-sections a').and(page.locator('[href$="#custom-palette-contract"]')).first().evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveURL(/#custom-palette-contract$/);
+  await page.reload();
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  const swapped = page.evaluate(() => new Promise<void>((resolve) => { document.addEventListener('astro:page-load', () => resolve(), { once: true }); }));
+  await page.goBack();
+  await swapped;
+  await expect(input).toHaveValue('nix');
+  await input.fill('');
+  await scrollPage(page, 1600);
+  const answer = page.waitForResponse('**/docs-search.json?*');
+  release();
+  await answer;
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => Math.round(scrollY))).toBe(1600);
+  await expect(input).toHaveValue('');
+});
+
+test('a reload before the code runs does not use the query of the page before', async ({ page }) => {
+  await page.goto('/docs/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 350);
+  let blocked = 0;
+  await page.route('**/_astro/*.js', (route) => { blocked += 1; return route.abort(); });
+  await page.goto('/docs/themes/?q=fakeroot', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await page.unroute('**/_astro/*.js');
+  await page.reload();
+  await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toHaveValue('fakeroot');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the position stays correct after the user cancels a search that Back started', async ({ page }) => {
+  await page.goto('/docs/themes/?q=nix');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  const results = page.getByRole('list', { name: 'Guide search results' });
+  await expect(results).toBeVisible();
+  await scrollPage(page, 500);
+  await page.evaluate(() => { location.hash = 'custom-palette-contract'; });
+  await expect(page.locator('#custom-palette-contract')).toBeInViewport();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  await page.reload();
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=nix$/);
+  await input.fill('');
+  await scrollPage(page, 1800);
+  // The search is not complete, and it does not have an effect on the position.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(1800);
+  release();
+  await expect(input).toHaveValue('');
+});
+
+/** Goes Back to a search that waits for its index. The page was at 500 there. */
+async function goBackToSearch(page: Page) {
+  await page.goto('/docs/themes/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 500);
+  await page.evaluate(() => { location.hash = 'custom-palette-contract'; });
+  await expect(page.locator('#custom-palette-contract')).toBeInViewport();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  await page.reload();
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=nix$/);
+  return release;
+}
+
+test('a movement by the user during a search that Back started stays after a reload', async ({ page }) => {
+  const release = await goBackToSearch(page);
+  await scrollPage(page, 1800);
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2000);
+  const position = await waitForScrollEnd(page);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(position);
+  release();
+});
+
+test('a different window size during a search that Back started does not change the position', async ({ page }) => {
+  const release = await goBackToSearch(page);
+  await page.keyboard.press('Shift');
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ ...size, height: size.height + 500 });
+  await page.waitForTimeout(350);
+  await page.setViewportSize(size);
+  await page.waitForTimeout(350);
+  release();
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(500);
+});
+
+test('a new topic has an empty search if other scripts did not load at a reload', async ({ page }) => {
+  // The search is in the script of `DocsLayout`, so that script loads.
+  const scripts = /\/_astro\/(Header|page)[^/]*\.js/;
+  await page.route(scripts, (route) => route.abort());
+  await page.goto('/docs/?q=nix');
+  await page.reload();
+  await page.unroute(scripts);
+  const search = page.locator('[data-docs-search]');
+  await expect(search).toHaveAttribute('data-ready', 'true');
+  await page.locator('a[href="/docs/installation/"]').last().evaluate((link: HTMLElement) => link.click());
+  await expectRoute(page, '/docs/installation/');
+  await expect(search).toHaveAttribute('data-ready', 'true');
+  await expect(search.locator('input')).toHaveValue('');
+  expect(new URL(page.url()).search).toBe('');
 });
 
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
@@ -276,7 +417,7 @@ test('multi-term excerpts use a body match when the first term is only in the ti
 
 test('missing navigation timing honors a fresh URL query', async ({ page }) => {
   await page.addInitScript(() => {
-    history.replaceState({ index: 0, scrollX: 0, scrollY: 0, docsQueryId: 'existing-entry' }, '');
+    history.replaceState({ index: 0, scrollX: 0, scrollY: 0, entryId: 'existing-entry' }, '');
     sessionStorage.setItem('docs-query:existing-entry', 'stale query');
     const getEntries = performance.getEntriesByType.bind(performance);
     performance.getEntriesByType = (type) => type === 'navigation' ? [] : getEntries(type);
@@ -290,21 +431,21 @@ test('separate document loads of one route retain independent query snapshots', 
   const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await input.fill('alpha');
-  const first = await page.evaluate(() => history.state.docsQueryId);
+  const first = await page.evaluate(() => history.state.entryId);
   await page.goto('/docs/?z=1');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   await input.fill('beta');
-  const second = await page.evaluate(() => history.state.docsQueryId);
+  const second = await page.evaluate(() => history.state.entryId);
   expect(first).toEqual(expect.any(String));
   expect(second).not.toBe(first);
   await page.goBack();
   await expect(input).toHaveValue('alpha');
-  await expect.poll(() => page.evaluate(() => history.state.docsQueryId)).toBe(first);
+  await expect.poll(() => page.evaluate(() => history.state.entryId)).toBe(first);
   await page.reload();
   await expect(input).toHaveValue('alpha');
   await page.goForward();
   await expect(input).toHaveValue('beta');
-  await expect.poll(() => page.evaluate(() => history.state.docsQueryId)).toBe(second);
+  await expect.poll(() => page.evaluate(() => history.state.entryId)).toBe(second);
 });
 
 test('a late rejected index request cannot disable search on the next topic', async ({ page }) => {
@@ -403,7 +544,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await input.evaluate((element) => (element as HTMLInputElement).blur());
   const state = await page.evaluate(() => history.state);
-  expect(state).toMatchObject({ index: expect.any(Number), scrollX: expect.any(Number), scrollY: expect.any(Number), docsQueryId: expect.any(String) });
+  expect(state).toMatchObject({ index: expect.any(Number), scrollX: expect.any(Number), scrollY: expect.any(Number), entryId: expect.any(String) });
   await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
   await page.locator('.docs-pagination a').last().evaluate((link) => (link as HTMLAnchorElement).click());
@@ -425,7 +566,7 @@ test('ordinary native fragments retain complete router state, query and scroll t
   const back = page.goBack();
   await expect.poll(() => requested).toBe(true);
   await page.clock.fastForward(1_001);
-  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.docsQueryId}`))).toBe('nix profiles');
+  expect(await page.evaluate(() => sessionStorage.getItem(`docs-query:${history.state.entryId}`))).toBe('nix profiles');
   expect(new URL(page.url()).searchParams.get('q')).toBe('nix profiles');
   release();
   await back;
@@ -449,11 +590,13 @@ test('query snapshots work on an insecure HTTP origin', async ({ page, request, 
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
   const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
   await input.pressSequentially('fakeroot', { delay: 15 });
-  const identity = await page.evaluate(() => history.state.docsQueryId);
+  const identity = await page.evaluate(() => history.state.entryId);
   expect(identity).toEqual(expect.any(String));
   await page.reload();
   await expect(input).toHaveValue('fakeroot');
-  expect(await page.evaluate(() => history.state.docsQueryId)).toBe(identity);
+  expect(await page.evaluate(() => history.state.entryId)).toBe(identity);
+  // The reload starts a new request for the index, and the test can end before its answer.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 for (const anchor of ['aliases', 'contents']) {
@@ -629,11 +772,11 @@ for (const arrival of ['typed', 'URL']) {
       await expect(sameTopic).toBeVisible();
     };
     await expectSection();
-    const sectionId = await page.evaluate(() => history.state?.docsQueryId);
+    const sectionId = await page.evaluate(() => history.state?.entryId);
     expect(sectionId).toEqual(expect.any(String));
     await page.goBack();
     await expectSearch();
-    const searchId = await page.evaluate(() => history.state?.docsQueryId);
+    const searchId = await page.evaluate(() => history.state?.entryId);
     expect(searchId).not.toBe(sectionId);
     await page.goForward();
     await expectSection();
@@ -641,7 +784,7 @@ for (const arrival of ['typed', 'URL']) {
     await expectSection();
     await page.goBack();
     await expectSearch();
-    expect(await page.evaluate(() => history.state?.docsQueryId)).toBe(searchId);
+    expect(await page.evaluate(() => history.state?.entryId)).toBe(searchId);
   });
 }
 

@@ -29,7 +29,7 @@ import {
 import { useDelayedText } from '@/hooks/useDelayedText';
 import { useListState } from '@/hooks/useListState';
 import { useSlashFocus } from '@/hooks/useSlashFocus';
-import { matchesTerms, searchTerms } from '@/lib/command-search';
+import { matchesTerms, searchTerms } from '@/lib/search-terms';
 import { commandHref, formatLabel, tipSourceLabel, type ShellTip } from '@/lib/shell-docs';
 
 export const PAGE_SIZE = 24;

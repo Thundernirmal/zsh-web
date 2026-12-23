@@ -14,14 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read pinned shell revision
         id: shell
         run: echo "commit=$(node -p "require('./src/data/source.json').commit")" >> "$GITHUB_OUTPUT"
 
       - name: Check out Zsh config sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Thundernirmal/zsh
           ref: ${{ steps.shell.outputs.commit }}
@@ -29,7 +29,7 @@ jobs:
           # Get the tags, so that sync:check can verify the recorded release tag.
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           cache: npm
@@ -58,7 +58,7 @@ jobs:
         run: npm run budget
 
       - name: Upload dist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
@@ -80,9 +80,9 @@ jobs:
           - browser: webkit
             projects: --project=mobile-webkit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           cache: npm
@@ -92,7 +92,7 @@ jobs:
 
       # Test the exact site the verify job built and budgeted.
       - name: Download dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.browser }}
           path: playwright-report

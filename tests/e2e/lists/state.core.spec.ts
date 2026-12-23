@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { headerLink, waitForSearchIsland } from '../helpers';
+import { expectRoute, headerLink, OTHER_SCRIPTS, scrollPage, waitForScrollEnd, waitForSearchIsland } from '../helpers';
 
 const rows = (page: Page) => page.locator('[data-command]');
 const row = (page: Page, name: string) => page.locator(`[data-command="${name}"]`);
@@ -56,6 +56,14 @@ for (const { route, noun, list } of [
 		await expect(page).toHaveURL(/q=upkg$/);
 		expect(errors).toEqual([]);
 	});
+}
+
+/** Shows 72 tips. */
+async function showAllRows(page: Page) {
+	for (const count of [48, 72]) {
+		await page.getByRole('button', { name: /^Show 24 more tips$/i }).click();
+		await expect(page.getByRole('listitem')).toHaveCount(count);
+	}
 }
 
 test('a filter that hides the open row removes it from the URL, and the search stays after reload and Back', async ({ page }) => {
@@ -157,8 +165,7 @@ test('reload, Back and the top link do not move the page to the open row', async
 	await page.goto('/commands/?command=function%3Aupkg');
 	await expect(trigger(page, 'upkg')).toBeFocused();
 	await expect(opened(page)).toBeVisible();
-	await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
-	await expect.poll(() => page.evaluate(() => Math.round((history.state as { scrollY: number }).scrollY))).toBe(400);
+	await scrollPage(page, 400);
 
 	await page.reload();
 	await expect(opened(page)).toBeVisible();
@@ -194,8 +201,7 @@ async function waitForReady(page: Page) {
 test('Back before the search of the next page is ready keeps the position', async ({ page }) => {
 	await page.goto('/commands/?command=function%3Aupkg');
 	await expect(trigger(page, 'upkg')).toBeFocused();
-	await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
-	await expect.poll(() => page.evaluate(() => Math.round((history.state as { scrollY: number }).scrollY))).toBe(400);
+	await scrollPage(page, 400);
 
 	const releaseIsland = await holdIsland(page);
 	await headerLink(page, '/tips/').evaluate((element) => element.focus({ preventScroll: true }));
@@ -208,9 +214,8 @@ test('Back before the search of the next page is ready keeps the position', asyn
 		await route.continue();
 	});
 	await page.goBack();
-	// The router writes a late scroll of the tips into the entry of the commands.
-	await page.evaluate(() => window.scrollTo({ top: 50, behavior: 'instant' }));
-	await expect.poll(() => page.evaluate(() => (history.state as { scrollY: number }).scrollY)).toBe(50);
+	// A late scroll of the tips must not change the position of the commands.
+	await scrollPage(page, 50);
 	// The search of the tips starts while the address is already the address of the commands.
 	releaseIsland();
 	await expect(page.locator('#tips-search')).toBeAttached();
@@ -233,7 +238,6 @@ test('Back keeps the number of tips and the position', async ({ page }) => {
 	}
 	const link = tips.locator('a[href^="/commands/"]').nth(40);
 	await link.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-	await expect.poll(() => page.evaluate(() => Math.abs((history.state as { scrollY: number }).scrollY - window.scrollY) < 1)).toBe(true);
 	// Compare the position of the row on the screen, because a font that loads can move the page by some pixels.
 	const linkTop = () => link.evaluate((element) => element.getBoundingClientRect().top);
 	const before = await linkTop();
@@ -268,4 +272,224 @@ test('a URL with a filter shows no row before the filter applies', async ({ page
 	release();
 	await expect(row(page, 'croot')).toBeVisible();
 	await expect.poll(() => rows(page).count()).toBeLessThan(55);
+});
+
+test('two fast steps back do not change the position of the page between them', async ({ page }) => {
+	await page.goto('/troubleshooting/');
+	await headerLink(page, '/tips/').click();
+	await expect(page).toHaveURL(/\/tips\/$/);
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 3000);
+	await headerLink(page, '/docs/').evaluate((element) => element.focus({ preventScroll: true }));
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guide');
+	await scrollPage(page, 200);
+	// The page of the tips does not open, but its address is there for a short time.
+	await page.evaluate(() => {
+		history.back();
+		addEventListener('popstate', () => { history.back(); }, { once: true });
+	});
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Troubleshooting');
+	await page.goForward();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 3000)).toBeLessThanOrEqual(24);
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 3000)).toBeLessThanOrEqual(24);
+});
+
+test('two fast steps back from a list keep its rows and its position', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('a[href="/troubleshooting/"]').first().evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/troubleshooting/');
+	await headerLink(page, '/tips/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 5000);
+	await page.evaluate(() => {
+		history.back();
+		addEventListener('popstate', () => { history.back(); }, { once: true });
+	});
+	await expectRoute(page, '/');
+	await page.goForward();
+	await expectRoute(page, '/troubleshooting/');
+	await page.goForward();
+	await expectRoute(page, '/tips/');
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 5000)).toBeLessThanOrEqual(24);
+});
+
+test('a reload during Back does not copy the search to a different list', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 5000);
+	await headerLink(page, '/commands/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/commands/');
+	await waitForSearchIsland(page);
+	await page.getByRole('searchbox').fill('fakeroot');
+	await expect(page).toHaveURL(/q=fakeroot/);
+	// Only the page change waits. The reload is a navigation of the browser.
+	let waiting = false;
+	await page.route('**/tips/', async (route) => {
+		if (route.request().isNavigationRequest()) await route.continue();
+		else waiting = true;
+	});
+	await page.evaluate(() => history.back());
+	await expect.poll(() => waiting).toBe(true);
+	await expect(page).toHaveURL(/\/tips\/$/);
+	// The held request stays open, so the page starts the reload itself.
+	await page.evaluate(() => { document.documentElement.dataset.old = ''; location.reload(); });
+	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+	await expectRoute(page, '/tips/');
+	await waitForReady(page);
+	await expect(page.locator('#tips-search')).toHaveValue('');
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 5000)).toBeLessThanOrEqual(24);
+});
+
+/**
+ * Changes a list, and starts a reload before the browser has the last update of the URL. The reloaded page
+ * cannot load the `blocked` code.
+ */
+async function reloadAfterChange(page: Page, blocked?: string | RegExp) {
+	await page.goto('/tips/?q=a');
+	await waitForSearchIsland(page);
+	// Only this reload is slow.
+	await page.route('**/tips/?*', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await route.continue();
+	}, { times: 1 });
+	if (blocked) await page.route(blocked, (route) => route.abort());
+	// The first text goes into the URL immediately. The update for the second text comes 500ms later, while
+	// the browser waits for the reload.
+	await page.evaluate(async () => {
+		const input = document.querySelector<HTMLInputElement>('#tips-search')!;
+		const frame = () => new Promise(requestAnimationFrame);
+		for (const text of ['ea', 'e']) {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			await new Promise((resolve) => { setTimeout(resolve, 20); });
+			await frame();
+		}
+		for (let click = 0; click < 2; click += 1) {
+			[...document.querySelectorAll('button')].find((button) => /^Show 24 more tips$/i.test(button.textContent!.trim()))!.click();
+			await frame();
+		}
+		window.scrollTo({ top: 4500, behavior: 'instant' });
+		await frame();
+		document.documentElement.dataset.old = '';
+		location.reload();
+	});
+	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+}
+
+async function expectChangedList(page: Page) {
+	await waitForReady(page);
+	await expect(page.locator('#tips-search')).toHaveValue('e');
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
+}
+
+test('a slow reload directly after a change keeps the search, the rows and the position', async ({ page }) => {
+	await reloadAfterChange(page);
+	await expectChangedList(page);
+});
+
+test('a list keeps its state after a reload that could not load other scripts', async ({ page }) => {
+	await reloadAfterChange(page, OTHER_SCRIPTS);
+	await expectChangedList(page);
+});
+
+test('a list keeps its state after a second reload, if the first reload could not load code', async ({ page }) => {
+	await reloadAfterChange(page, '**/_astro/*.js');
+	await page.waitForLoadState();
+	await page.unroute('**/_astro/*.js');
+	await page.reload();
+	await expectChangedList(page);
+});
+
+test('a list keeps a new position if other scripts did not load', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 4500);
+	await page.route(OTHER_SCRIPTS, (route) => route.abort());
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
+	await page.unroute(OTHER_SCRIPTS);
+	await scrollPage(page, 1200);
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 1200)).toBeLessThanOrEqual(24);
+});
+
+test('a list keeps a movement by the user before its code is ready', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await scrollPage(page, 900);
+	const release = await holdIsland(page);
+	await page.reload();
+	await expect.poll(async () => Math.abs(await scrollY(page) - 900)).toBeLessThanOrEqual(24);
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => scrollY(page)).toBeGreaterThan(1000);
+	const position = await waitForScrollEnd(page);
+	await page.reload();
+	release();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - position)).toBeLessThanOrEqual(24);
+});
+
+test('a step to an entry without a state does not use the state of a different entry', async ({ page }) => {
+	// The code does not load, so the first entry has no state.
+	await page.route('**/_astro/*.js', (route) => route.abort());
+	await page.goto('/tips/');
+	const entry = () => page.evaluate(() => navigation.currentEntry!.index);
+	const first = await entry();
+	await page.unroute('**/_astro/*.js');
+	await page.goto('/commands/');
+	await waitForSearchIsland(page);
+	await headerLink(page, '/tips/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 5000);
+	await headerLink(page, '/docs/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/docs/');
+	let waiting = false;
+	await page.route('**/tips/', async (route) => {
+		if (route.request().isNavigationRequest()) await route.continue();
+		else waiting = true;
+	});
+	await page.evaluate(() => { document.documentElement.dataset.old = ''; history.back(); });
+	await expect.poll(() => waiting).toBe(true);
+	await page.evaluate(() => history.go(-2));
+	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+	await expectRoute(page, '/tips/');
+	await waitForReady(page);
+	// Firefox, and at times WebKit, stay in the third entry: the router opens its address when the held
+	// request stops. Each entry must have its own rows and position.
+	const [rowCount, top] = await entry() === first ? [24, 0] : [72, 5000];
+	await expect(page.getByRole('listitem')).toHaveCount(rowCount);
+	await expect.poll(async () => Math.abs(await scrollY(page) - top)).toBeLessThanOrEqual(24);
+});
+
+test('a reload directly after a scroll keeps the new position', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await page.getByRole('button', { name: /^Show 24 more tips$/i }).click();
+	await expect(page.getByRole('listitem')).toHaveCount(48);
+	await scrollPage(page, 900);
+	await page.evaluate(() => { window.scrollTo({ top: 2500, behavior: 'instant' }); location.reload(); });
+	await expect(page.getByRole('listitem')).toHaveCount(48);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 2500)).toBeLessThanOrEqual(24);
 });

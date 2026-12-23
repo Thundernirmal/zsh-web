@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { scrollPage } from '../helpers';
 
 /** Distance from the header to a heading. The scroll padding allows for a taller header, hence the range. */
 const gap = (page: Page, id: string) => page.locator(`[id="${id}"]`).evaluate((heading) =>
@@ -31,8 +32,8 @@ for (const arrival of ['typed', 'URL']) {
     await expect(input).toHaveValue('');
     await expect(results).toBeHidden();
     await landsBelowHeader(page, 'custom-palette-contract');
-    // The search stays in its own history entry. The router stores a position when the scroll ends.
-    await expect.poll(() => page.evaluate(() => Math.abs(history.state.scrollY - scrollY))).toBeLessThan(1);
+    // The search stays in its own history entry.
+    await settle(page);
     const traverse = async (step: () => Promise<unknown>) => {
       const loaded = page.evaluate(() => new Promise<void>((resolve) => { document.addEventListener('astro:page-load', () => resolve(), { once: true }); }));
       await step();
@@ -84,8 +85,7 @@ test('late fonts do not move a page that the reader scrolled, or that a reload r
 
   // A reload puts back the position of the reader. Firefox and WebKit go to the section of the URL themselves.
   if (browserName !== 'chromium') return;
-  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
-  await expect.poll(() => page.evaluate(() => Math.round(history.state?.scrollY ?? 0))).toBe(300);
+  await scrollPage(page, 300);
   await page.reload();
   await settle(page);
   await expect.poll(y).toBeLessThan(400);
@@ -150,4 +150,31 @@ test('the sidebar shows the current section and does not move the page', async (
   await page.evaluate(() => document.getElementById('zdoctor')!.scrollIntoView({ behavior: 'instant' }));
   await expect(current).toHaveText('zdoctor');
   await expect(current).toBeInViewport({ ratio: 1 });
+});
+
+test('Back and Forward between a page and a section from the address bar keep both positions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/themes/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  await scrollPage(page, 250);
+  // The browser makes this entry, not the router.
+  await page.evaluate(() => { location.hash = 'custom-palette-contract'; });
+  await landsBelowHeader(page, 'custom-palette-contract');
+  await settle(page);
+  await scrollPage(page, 700);
+  for (let round = 0; round < 2; round += 1) {
+    await page.goBack();
+    await expect.poll(y).toBe(250);
+    await settle(page);
+    expect(await y()).toBe(250);
+    await page.goForward();
+    await expect.poll(y).toBe(700);
+    await settle(page);
+    expect(await y()).toBe(700);
+  }
+  await page.reload();
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  await page.goBack();
+  await expect.poll(y).toBe(250);
 });
