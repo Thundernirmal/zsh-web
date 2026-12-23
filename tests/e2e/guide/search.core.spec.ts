@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectRoute, headerLink, scrollPage } from '../helpers';
+import { expectRoute, headerLink, scrollPage, waitForScrollEnd } from '../helpers';
 
 test('inline docs search loads on demand, clears, and links to topic content', async ({ page }) => {
   const indexRequests: string[] = [];
@@ -301,13 +301,7 @@ test('a movement by the user during a search that Back started stays after a rel
   await scrollPage(page, 1800);
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2000);
-  // Wait for the end of the movement.
-  let position = 0;
-  await expect.poll(async () => {
-    const old = position;
-    position = await page.evaluate(() => new Promise<number>((resolve) => { setTimeout(() => resolve(Math.round(scrollY)), 100); }));
-    return position - old;
-  }).toBe(0);
+  const position = await waitForScrollEnd(page);
   await page.reload();
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(position);
   release();
@@ -324,6 +318,19 @@ test('a different window size during a search that Back started does not change 
   release();
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(500);
+});
+
+test('a new topic has an empty search if the code of the header did not load', async ({ page }) => {
+  await page.route('**/_astro/Header*.js', (route) => route.abort());
+  await page.goto('/docs/?q=nix');
+  await page.reload();
+  const search = page.locator('[data-docs-search]');
+  await expect(search).toHaveAttribute('data-ready', 'true');
+  await page.locator('a[href="/docs/installation/"]').last().evaluate((link: HTMLElement) => link.click());
+  await expectRoute(page, '/docs/installation/');
+  await expect(search).toHaveAttribute('data-ready', 'true');
+  await expect(search.locator('input')).toHaveValue('');
+  expect(new URL(page.url()).search).toBe('');
 });
 
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {

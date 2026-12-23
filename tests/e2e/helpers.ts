@@ -48,6 +48,17 @@ export async function expectRoute(page: Page, path: string, options?: { timeout?
 }
 
 /** Scrolls without a movement, and waits until the page has the position and its scroll event. */
+/** Waits for the end of a scroll by the user, and gives the position. */
+export async function waitForScrollEnd(page: Page) {
+	let position = -1;
+	await expect.poll(async () => {
+		const old = position;
+		position = await page.evaluate(() => new Promise<number>((resolve) => { setTimeout(() => resolve(Math.round(scrollY)), 100); }));
+		return position - old;
+	}).toBe(0);
+	return position;
+}
+
 export async function scrollPage(page: Page, top: number) {
 	await page.evaluate(async (y) => {
 		window.scrollTo({ top: y, behavior: 'instant' });

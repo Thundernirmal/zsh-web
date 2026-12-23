@@ -173,3 +173,19 @@ test('a link to a distant place on the same page jumps', async ({ page }) => {
 	await page.waitForTimeout(300);
 	expect((await positions()).filter((y) => y > 0 && y < end * 0.9)).toEqual([]);
 });
+
+for (const path of ['/troubleshooting/', '/docs/themes/']) {
+	test(`${path} keeps a new position if the code of the header did not load`, async ({ page }) => {
+		await page.goto(path);
+		await scrollPage(page, 900);
+		await page.route('**/_astro/Header*.js', (route) => route.abort());
+		await page.reload();
+		await expect.poll(() => scrollY(page)).toBe(900);
+		await page.unroute('**/_astro/Header*.js');
+		await scrollPage(page, 300);
+		await page.reload();
+		await expect.poll(() => scrollY(page)).toBe(300);
+		await page.waitForTimeout(500);
+		expect(await scrollY(page)).toBe(300);
+	});
+}

@@ -13,9 +13,10 @@ const MAX_POSITIONS = 100;
 
 /** The entry with its page on the screen. After Back, the history is at the next entry before its page opens. */
 let shown: string | undefined;
+/** The path of the page on the screen. */
 let shownPath = '';
 /** The state of the last entry. It has the values that the router needs in each entry. */
-let lastState = {};
+let lastState: object | undefined;
 /** True if the browser made the current entry, until the router opens an entry. */
 export let nativeEntry = false;
 
@@ -49,10 +50,9 @@ function record() {
 export function showEntry() {
   nativeEntry = !history.state;
   // An entry without an ID is new.
-  if (!entryId()) history.replaceState({ ...(history.state ?? { ...lastState, list: undefined }), entryId: newId() }, '');
+  if (!entryId()) history.replaceState({ ...lastState, list: undefined, ...history.state, entryId: newId() }, '');
   lastState = history.state;
   shown = entryId()!;
-  shownPath = location.pathname;
   // The newest entries are at the end, and only those go into the storage.
   positions.delete(shown);
   positions.set(shown, scrollY);
@@ -63,21 +63,16 @@ export const entryPosition = () => positions.get(entryId()!);
 
 const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
-// The lists use this file also if the code of the header does not load.
-if (!import.meta.env.SSR) {
-  load();
-  addEventListener('pagehide', () => {
-    record();
-    // The router restores a position itself, but on a new document only after the first paint. The
-    // browser is faster there, so it does the restore after a reload or Back from a different document.
-    // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
-    history.scrollRestoration = 'auto';
-    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
-  });
-}
+// The code of a list can run before `initScrollPositions`.
+if (!import.meta.env.SSR) load();
 
+/**
+ * `astro.config.mjs` starts this on each page, after the router.
+ * @public
+ */
 export function initScrollPositions() {
   const openPage = () => {
+    shownPath = location.pathname;
     if (restoredEntry) restorePosition();
     // A list calls `showEntry` when all its rows are in the page.
     if (!history.state?.list) showEntry();
@@ -86,10 +81,18 @@ export function initScrollPositions() {
   // A different size can also move the page.
   addEventListener('resize', () => { moved = false; });
   addEventListener('scroll', () => {
-    // After Back in the same page, the content can wait for data. A movement by the user is then newer
-    // than the old position.
-    if (!shown && moved && entryId() && location.pathname === shownPath) showEntry();
+    // After reload or Back, the content can wait for code or data. A movement by the user is then newer than
+    // the old position.
+    if (!shown && moved && location.pathname === shownPath) showEntry();
     record();
+  });
+  addEventListener('pagehide', () => {
+    record();
+    // The router restores a position itself, but on a new document only after the first paint. The
+    // browser is faster there, so it does the restore after a reload or Back from a different document.
+    // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
+    history.scrollRestoration = 'auto';
+    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
@@ -104,12 +107,9 @@ export function initScrollPositions() {
   // This is after the router. A different page calls `openPage`.
   addEventListener('popstate', ({ state }) => {
     // An entry without a state can be one that the router makes at this moment. Do not change it here.
-    if (!history.state || location.pathname !== shownPath) return;
-    if (state) {
-      // These two restore the position when their content is complete.
-      if (state.list || document.querySelector('[data-docs-layout]')) return;
-      restorePosition();
-    }
+    // The lists and the Guide restore the position when their content is complete.
+    if (!history.state || location.pathname !== shownPath || (state && (state.list || document.querySelector('[data-docs-layout]')))) return;
+    if (state) restorePosition();
     showEntry();
   });
   // Only an entry that the browser made has no state at this time.

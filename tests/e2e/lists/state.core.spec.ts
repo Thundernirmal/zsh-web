@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectRoute, headerLink, scrollPage, waitForSearchIsland } from '../helpers';
+import { expectRoute, headerLink, scrollPage, waitForScrollEnd, waitForSearchIsland } from '../helpers';
 
 const rows = (page: Page) => page.locator('[data-command]');
 const row = (page: Page, name: string) => page.locator(`[data-command="${name}"]`);
@@ -430,6 +430,22 @@ test('a list keeps a new position if the code of the header did not load', async
 	await expect(page.getByRole('listitem')).toHaveCount(72);
 	await waitForReady(page);
 	await expect.poll(async () => Math.abs(await scrollY(page) - 1200)).toBeLessThanOrEqual(24);
+});
+
+test('a list keeps a movement by the user before its code is ready', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await scrollPage(page, 900);
+	const release = await holdIsland(page);
+	await page.reload();
+	await expect.poll(async () => Math.abs(await scrollY(page) - 900)).toBeLessThanOrEqual(24);
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => scrollY(page)).toBeGreaterThan(1000);
+	const position = await waitForScrollEnd(page);
+	await page.reload();
+	release();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - position)).toBeLessThanOrEqual(24);
 });
 
 test('a step to an entry without a state does not use the state of a different entry', async ({ page }) => {
