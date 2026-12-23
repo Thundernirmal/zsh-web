@@ -45,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-Some hosted shells set `npm_config_allow_scripts`, and then npm reports `EALLOWSCRIPTS`. If this occurs, remove the variable for the installation. The approval for esbuild stays in `package.json`:
+Some hosted shells set `npm_config_allow_scripts`, and then npm reports `EALLOWSCRIPTS`. If this occurs, remove the variable for the installation:
 
 ```bash
 env -u npm_config_allow_scripts -u NPM_CONFIG_ALLOW_SCRIPTS npm ci
@@ -72,7 +72,10 @@ On other Linux distributions, Playwright can use the browser builds for Ubuntu. 
 
 `package.json` has an override for ESLint 10, because `eslint-plugin-jsx-a11y` declares support only up to ESLint 9. Lint and the accessibility tests in the browsers test this combination. The site imports `shadcn/tailwind.css` from the development dependency, so the variants of the shared components change with the package. `components.json` keeps the Base UI Nova configuration for the generator.
 
-`npm audit` reports problems in the tools that build and test the site, for example Vite and the shadcn CLI. The site imports the CSS of shadcn, but it does not contain the CLI. Read the current report when you update a dependency. Do not accept a downgrade to shadcn 1.x.
+`npm audit` must report no problem. Run it when you update a dependency. Do not accept a downgrade of a major version, for example to shadcn 1.x or Astro 5. Two rules in `package.json` need care:
+
+- `overrides` gives `svgo` the corrected versions of its CSS parsers. Astro installs `svgo`, but the site does not use it. Remove the rule when `svgo` itself uses these versions.
+- `astro` stays in 7.4.x. From 7.5, the router does not keep the scroll positions in `history.state`. The lists and the search of the Guide read them there, so Back and reload lose the position. Change that code before you update.
 
 For the static checks without Playwright:
 

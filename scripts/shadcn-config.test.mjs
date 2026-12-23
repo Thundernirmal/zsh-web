@@ -19,9 +19,9 @@ test('configured shadcn stylesheet supports heading fonts and actual CLI ejectio
     fs.symlinkSync(path.join(repo, 'node_modules'), path.join(fixture, 'node_modules'), 'dir');
     const transform = spawnSync(process.execPath, ['--input-type=module', '-e', `
       import assert from 'node:assert/strict';
-      import { getConfig } from '@shadcn/registry/internal/utils/get-config';
-      import { transform } from '@shadcn/registry/internal/utils/transformers/index';
-      import { transformFont } from '@shadcn/registry/internal/utils/transformers/transform-font';
+      import { getConfig } from '@shadcn/registry/internal/get-config';
+      import { transform } from '@shadcn/registry/internal/transformers/index';
+      import { transformFont } from '@shadcn/registry/internal/transformers/transform-font';
       const config = await getConfig(process.cwd());
       const result = await transform({ filename: 'heading.tsx', raw: '<h1 className="cn-font-heading">Heading</h1>', config }, [transformFont]);
       assert.ok(result.includes('font-heading'), result);
