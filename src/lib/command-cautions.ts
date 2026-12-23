@@ -18,7 +18,7 @@ const cautions: Readonly<Record<string, string>> = {
   upkg: '`upgrade` installs updates. `clean` removes unused packages and caches. The other subcommands do not change packages. Add `--dry-run` to see the changes first.',
   zwork: '`save` adds the current directory to `workspaces.local.conf`. `run` runs your command in the workspace, so that command can change files. `go` and `--pick` change the current directory. The other subcommands change nothing.',
   // Commands that change only this shell session.
-  'cgm-env': 'Exports the credentials to this shell and to the processes that it starts later. To remove a credential from this shell, run `cgm unset`.',
+  'cgm-env': 'Exports the credentials to this shell and to the processes that it starts later. To remove a credential from this shell, run `cgm unset` with its name, for example `cgm unset OPENAI_API_KEY`.',
   ztheme: '`use` and `reset` change the theme of this shell session only. The other subcommands change nothing.',
 };
 
