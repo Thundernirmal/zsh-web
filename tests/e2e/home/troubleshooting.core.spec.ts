@@ -43,3 +43,13 @@ test('the section links of the setup pages open each section below the header', 
 		}
 	}
 });
+
+test('the file name of a setting is fully visible at each width', async ({ page }) => {
+	for (const width of [320, 360, 768]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/troubleshooting/#icons');
+		const label = page.locator('#icons').getByText('Add to ~/.config/lsd/config.yaml', { exact: true });
+		await expect(label).toBeVisible();
+		expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth), `${width}px`).toBeLessThanOrEqual(0);
+	}
+});
