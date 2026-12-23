@@ -104,15 +104,9 @@ const links = [
 
 		if (!brand || !navigation || !homeTitle) return;
 
-		const setBrandVisible = (visible: boolean) => {
-			brand.dataset.visible = String(visible);
-			navigation.dataset.brandVisible = String(visible);
-		};
-
 		brandObserver = new IntersectionObserver(
 			([entry]) => {
-				if (!brand.isConnected || !navigation.isConnected || !homeTitle.isConnected) return;
-				if (entry) setBrandVisible(!entry.isIntersecting && entry.boundingClientRect.bottom <= 64);
+				brand.dataset.visible = navigation.dataset.brandVisible = String(!entry!.isIntersecting && entry!.boundingClientRect.bottom <= 64);
 			},
 			{ rootMargin: '-64px 0px 0px', threshold: 0 },
 		);
