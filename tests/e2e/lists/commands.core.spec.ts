@@ -10,7 +10,7 @@ test('command search, filters, expanded state, and history remain URL synchroniz
 	await expect(page).toHaveURL(/q=upkg/);
 	// Wider screens use the type buttons; phones use the equivalent select.
 	if ((page.viewportSize()?.width ?? 0) >= 640) {
-		await page.getByRole('button', { name: /^Functions,/ }).click();
+		await page.getByRole('button', { name: /^Functions \d/ }).click();
 	} else {
 		await page.getByRole('combobox', { name: 'Filter commands by type' }).click();
 		await page.getByRole('option', { name: /^Functions \(/ }).click();

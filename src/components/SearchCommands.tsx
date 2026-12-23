@@ -278,11 +278,11 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
                 key={item.key}
                 value={item.key}
                 disabled={item.count === 0 && filter !== item.key}
-                aria-label={`${item.label}, ${item.count} ${item.count === 1 ? 'result' : 'results'}`}
+                aria-label={`${item.label} ${item.count} ${item.count === 1 ? 'result' : 'results'}`}
                 className="h-11 w-auto items-center justify-center gap-1.5 px-3.5 aria-pressed:border-primary aria-pressed:shadow-[inset_0_-2px_0_var(--primary)] pointer-fine:h-9"
                 data-command-filter={item.key}
               >
-                <span data-filter-label>{item.label}</span>
+                <span data-filter-label>{item.label}</span>{' '}
                 <span className="text-xs text-muted-foreground tabular-nums">{item.count}</span>
               </ToggleGroupItem>
             ))}
