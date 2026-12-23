@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import { categoryLabels } from '../../../src/lib/categories';
 import { searchableText, suggestQuery } from '../../../src/lib/command-search';
 import { matchesQuery, searchTerms } from '../../../src/lib/search-terms';
-import type { ShellCommand } from '../../../src/lib/shell-docs';
+import { typeLabels, type ShellCommand } from '../../../src/lib/shell-docs';
 import { waitForSearchIsland } from '../helpers';
 
 const commands = JSON.parse(fs.readFileSync('src/data/commands.json', 'utf8')) as ShellCommand[];
 const texts = commands.map(searchableText);
+const tips = JSON.parse(fs.readFileSync('src/data/tips.json', 'utf8')) as { category: string }[];
 
 const names = (page: Page) => page.locator('[data-command]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-command')!));
 
@@ -115,5 +116,28 @@ test('a word that is also a property of each JavaScript object is only text', as
 		}
 		await search.fill('croot');
 		await expect(page.locator('[data-search-page]').getByText('croot').first()).toBeVisible();
+	}
+});
+
+test('a search finds each type and category label that the page shows', async ({ page }) => {
+	for (const command of commands) {
+		const text = searchableText(command);
+		for (const label of [...typeLabels[command.type], categoryLabels[command.category!]]) expect(matchesQuery(text, label), `${command.name}: ${label}`).toBe(true);
+	}
+	await search(page, '/commands/', 'subcommand');
+	const found = await names(page);
+	for (const { name } of commands.filter(({ type }) => type === 'action')) expect(found).toContain(name);
+	await expect(page.locator('[data-command="cgm-check"]').getByText(/^Match:/)).toHaveCount(0);
+	// `action` is only the ID of this type in the data.
+	await search(page, '/commands/', 'action');
+	expect(await names(page)).not.toContain('cgm-check');
+
+	await search(page, '/tips/', 'Shell behavior');
+	for (const category of new Set(tips.map((tip) => tip.category))) {
+		const label = categoryLabels[category];
+		await page.getByRole('searchbox').fill(label);
+		const total = tips.filter((tip) => tip.category === category).length;
+		await expect.poll(async () => Number.parseInt(await page.locator('main [data-list-results]').first().innerText(), 10), label).toBeGreaterThanOrEqual(total);
+		await expect(page.getByRole('listitem').filter({ hasText: label }).first(), label).toBeVisible();
 	}
 });

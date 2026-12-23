@@ -1,11 +1,18 @@
+import { categoryLabels } from '@/lib/categories';
 import { buildFeatureDetails, splitFeature, splitOptionNotes } from '@/lib/command-details';
 import { matchesQuery } from '@/lib/search-terms';
-import type { ShellCommand } from '@/lib/shell-docs';
+import { typeLabels, type ShellCommand } from '@/lib/shell-docs';
+
+/** The type and the category, with the words that the page shows. */
+function visibleLabels(command: ShellCommand) {
+  return [typeLabels[command.type][1], command.category && (categoryLabels[command.category] ?? command.category)];
+}
 
 function searchableFeatures(command: ShellCommand): string[] {
   return (command.features ?? []).flatMap((feature) => {
     const { usage } = splitFeature(feature);
-    return usage ? [feature, `${command.name} ${usage}`] : [feature];
+    // The help text of some commands gives the name also.
+    return usage && usage.split(' ')[0] !== command.name ? [feature, `${command.name} ${usage}`] : [feature];
   });
 }
 
@@ -26,8 +33,7 @@ export function searchableText(command: ShellCommand): string {
     command.command,
     command.usage,
     command.description,
-    command.type,
-    command.category,
+    ...visibleLabels(command),
     command.source,
     command.availability,
     command.dependencies,
@@ -46,7 +52,7 @@ export function searchableText(command: ShellCommand): string {
 export function matchingDetailSections(command: ShellCommand, query: string): string[] {
   const normalized = query.trim().toLowerCase();
   if (normalized.length < 2) return [];
-  const summary = [command.name, command.description, command.type, command.category, command.source]
+  const summary = [command.name, command.description, ...visibleLabels(command), command.source]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
@@ -78,7 +84,7 @@ export function matchRank(command: ShellCommand, terms: string[][]): number {
   const fields = [
     [command.name],
     [command.description],
-    [command.usage, command.command, command.type, command.category, ...searchableFeatures(command), ...optionTexts(command), ...meaningfulExamples(command)],
+    [command.usage, command.command, ...visibleLabels(command), ...searchableFeatures(command), ...optionTexts(command), ...meaningfulExamples(command)],
     [searchableText(command)],
   ].map((values) => values.filter(Boolean).join('\n').toLowerCase());
   // An alias has words. "install" is in "npkg uninstall", but it is the opposite, so only the start of a word counts.

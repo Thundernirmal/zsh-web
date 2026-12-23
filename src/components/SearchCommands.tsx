@@ -44,7 +44,7 @@ import {
   suggestQuery,
 } from '@/lib/command-search';
 import { matchesTerms, searchTerms } from '@/lib/search-terms';
-import { commandHref, commandLabel, formatLabel, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, formatLabel, typeLabels, type ShellCommand } from '@/lib/shell-docs';
 
 type Filter = 'all' | ShellCommand['type'];
 
@@ -53,12 +53,6 @@ const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', co
 type State = typeof initialState;
 
 const categoryLabel = (category: string) => categoryLabels[category] ?? formatLabel(category);
-const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
-  alias: ['Alias', 'Aliases'],
-  global_alias: ['Global alias', 'Global aliases'],
-  function: ['Function', 'Functions'],
-  action: ['Subcommand', 'Subcommands'],
-};
 
 interface SearchCommandsProps {
   commands: ShellCommand[];

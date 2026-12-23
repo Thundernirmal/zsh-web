@@ -13,6 +13,14 @@ export function formatLabel(value: string) {
     .join(' ');
 }
 
+/** The name of each command type, as the page shows it. */
+export const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
+  alias: ['Alias', 'Aliases'],
+  global_alias: ['Global alias', 'Global aliases'],
+  function: ['Function', 'Functions'],
+  action: ['Subcommand', 'Subcommands'],
+};
+
 export function commandHref(command: Pick<ShellCommand, 'id'>) {
   return `/commands/${command.id.replace(/^command-/, '')}/`;
 }
