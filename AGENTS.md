@@ -19,6 +19,7 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 ### Files
 
 - **All pages:** `src/layouts/Layout.astro`, and `Header.astro` and `Footer.astro` in `src/components/layout/`. `src/lib/theme.ts` keeps the selected theme, and `src/lib/nav-underline.ts` moves the line below the current section.
+- **Sticky elements:** Chrome on Android puts sticky elements too high by the height of the address bar while a view transition runs. During a theme change, `src/lib/theme.ts` keeps the elements in `stickyParts` in place, as on the blog. Add each new sticky element there. A desktop browser does not show this fault, also with phone emulation. The test in `tests/e2e/shell/theme-header.core.spec.ts` makes the same movement.
 - **Styles:** the tokens are in `src/styles/tokens.css`. `global.css` has the base styles and the rules of shared components. After those rules, it imports one file for each area in the `components` layer: `terminal.css`, `commands.css`, `command-details.css`, `setup.css` and `prose.css` (Markdown). Keep the imports at that position and in that sequence, because a later rule replaces an earlier rule. `docs.css` has the layout of the Guide pages. `print.css` loads with `media="print"`, and paper always shows Latte.
 - **Outside links:** `src/components/ExternalLink.tsx`. In the Guide, `src/lib/external-links-plugin.mjs` changes the links of the generated Markdown.
 - **Home:** `src/pages/index.astro` with `src/styles/home.css`. Only the home page and the 404 page load that file.
