@@ -40,6 +40,14 @@ main:has(> .home-opening) {
   color: var(--muted-foreground);
 }
 
+/* On wide phones, the last line of the introduction is almost full. It then has a different number of lines
+   in the fallback font and in the web font, and the page moves when the web font loads. */
+@media (width < 30rem) {
+  .home-offer > p {
+    max-width: 22.9em;
+  }
+}
+
 /* With room, the terminal stands beside that block and is exactly as tall. */
 @media (min-width: 60rem) {
   /* 416px is what the name needs at 76px, its smallest size here. */
