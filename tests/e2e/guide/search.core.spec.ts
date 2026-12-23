@@ -231,6 +231,8 @@ test('an old search does not move the page after Back', async ({ page }) => {
   await swapped;
   await expect(input).toHaveValue('nix');
   await input.fill('');
+  // Firefox moves the page after an edit. Scroll in a different task.
+  await page.waitForTimeout(100);
   await scrollPage(page, 1600);
   const answer = page.waitForResponse('**/docs-search.json?*');
   release();
