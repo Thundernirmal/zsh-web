@@ -100,13 +100,24 @@ function readSourceRevision() {
   }
 
   const releases = git('tag', '--points-at', 'HEAD', '--sort=-version:refname').split('\n').filter((tag) => RELEASE_TAG.test(tag));
-  let release = releases.includes(pinned?.release) ? pinned.release : releases[0];
-  if (!release && pinned?.release) {
-    // A checkout of one commit does not always contain the tags. The commit is
-    // correct, thus the content check is still valid.
-    release = pinned.release;
-    console.warn(`[extract] ${ZSH_DIR} has no release tag at this commit. The check did not verify the tag ${release}.`);
+  // The installation instructions clone the recorded tag. If the tag is not at the
+  // recorded commit, a user gets different files, or the clone fails.
+  if (pinned && !releases.includes(pinned.release)) {
+    let tagged;
+    try {
+      tagged = git('rev-parse', '--verify', '--quiet', `refs/tags/${pinned.release}^{commit}`);
+    } catch {
+      tagged = undefined;
+    }
+    stop(
+      `The snapshot documents shell release ${pinned.release} (commit ${commit.slice(0, 8)}), but in ${ZSH_DIR} that tag `
+      + `${tagged ? `is at commit ${tagged.slice(0, 8)}` : 'is missing'}.\n`
+      + 'If the tag is correct on GitHub, get the tags or clone the release, then check again:\n'
+      + `${cloneSteps(pinned.release, 'sync:check')}\n`
+      + 'If the tag moved or is not on GitHub, sync again from the latest release.',
+    );
   }
+  const release = pinned?.release ?? releases[0];
   if (!release) {
     stop(
       `Commit ${commit.slice(0, 8)} in ${ZSH_DIR} has no release tag. The site documents only a shell release.\n`

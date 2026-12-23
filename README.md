@@ -28,7 +28,7 @@ ZSH_CONFIG_DIR="$src/zsh" npm run sync
 
 Read all generated changes and commit them together. The sync date is the date of the source commit, so each sync of one release gives the same files.
 
-`npm run sync` stops if the source commit has no release tag, or if the source has changes that are not in a commit. `npm run sync:check` stops if the source is at a different commit than the snapshot. The message gives the necessary release tag and the clone command.
+`npm run sync` stops if the source commit has no release tag, or if the source has changes that are not in a commit. `npm run sync:check` stops if the source is at a different commit than the snapshot. It also stops if the release tag is missing or is at a different commit, because the installation instructions clone that tag. The message gives the necessary release tag and the clone command.
 
 If you do not set `ZSH_CONFIG_DIR`, the commands read `~/.config/zsh`. Do not use that directory as the source for a sync, because it can contain commits that are not in a release. Set `ZSH_CONFIG_DIR` also for `npm run verify` and `npm test`.
 

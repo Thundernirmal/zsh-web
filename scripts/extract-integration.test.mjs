@@ -24,7 +24,7 @@ function createFixture() {
   git('config', 'user.name', 'Extractor regression test');
   git('config', 'commit.gpgsign', 'false');
   git('checkout', '--quiet', '--detach', manifest.commit);
-  // The CI checkout can be without tags.
+  // The source can be without tags.
   git('tag', '--force', manifest.release, manifest.commit);
   const project = path.join(fixture, 'project');
   for (const dir of ['scripts', 'src/lib/guide-topics.mjs', 'src/data', 'src/content/docs/docs']) fs.cpSync(path.join(repo, dir), path.join(project, dir), { recursive: true });
@@ -61,19 +61,25 @@ test('extractor syncs only a clean checkout of a shell release tag', { skip }, (
     refuses(/has changes that are not in a commit/);
     fs.unlinkSync(path.join(shell, 'untracked.zsh'));
 
-    // A checkout of the pinned commit is sufficient for the check, but not for a sync.
+    // Get started clones the recorded tag, so the check also stops if the tag is missing.
     git('tag', '--delete', manifest.release);
     git('tag', `${manifest.release}-rc.1`);
     refuses(/has no release tag/);
-    const check = run('--check');
-    assert.equal(check.status, 0, check.stderr);
-    assert.ok(check.stderr.includes(`did not verify the tag ${manifest.release}`), check.stderr);
+    const missing = refuses(/that tag is missing/, '--check');
+    assert.ok(missing.includes(`git clone --branch "${manifest.release}" https://github.com/Thundernirmal/zsh.git`), missing);
 
-    // A tag that is not the recorded tag makes the snapshot stale.
+    // A different release tag at the commit does not replace the recorded tag.
     git('tag', 'v1999.01.01');
-    refuses(/Generated data is stale: src\/data\/source\.json/, '--check');
+    refuses(/that tag is missing/, '--check');
 
     git('commit', '--quiet', '--allow-empty', '-m', 'Commit after the release');
+    // The recorded tag moved to a different commit.
+    git('tag', '--annotate', '-m', 'Moved', manifest.release);
+    const moved = git('rev-parse', 'HEAD');
+    git('checkout', '--quiet', '--detach', manifest.commit);
+    refuses(new RegExp(`that tag is at commit ${moved.slice(0, 8)}`), '--check');
+    git('checkout', '--quiet', '--detach', moved);
+    git('tag', '--delete', manifest.release);
     assert.match(refuses(/has no release tag/), /gh release view -R Thundernirmal\/zsh/);
     const mismatch = refuses(/The snapshot documents shell release/, '--check');
     assert.ok(mismatch.includes(manifest.release), mismatch);
