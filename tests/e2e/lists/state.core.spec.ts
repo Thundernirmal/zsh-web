@@ -414,6 +414,24 @@ test('a list keeps its state after a second reload, if the first reload could no
 	await expectChangedList(page);
 });
 
+test('a list keeps a new position if the code of the header did not load', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	await showAllRows(page);
+	await scrollPage(page, 4500);
+	await page.route('**/_astro/Header*.js', (route) => route.abort());
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
+	await page.unroute('**/_astro/Header*.js');
+	await scrollPage(page, 1200);
+	await page.reload();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 1200)).toBeLessThanOrEqual(24);
+});
+
 test('a step to an entry without a state does not use the state of a different entry', async ({ page }) => {
 	// The code does not load, so the first entry has no state.
 	await page.route('**/_astro/*.js', (route) => route.abort());

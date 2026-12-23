@@ -39,9 +39,6 @@ function load() {
   } catch { /* Storage can be disabled. */ }
 }
 
-// The lists use the positions also if the code of the header does not load.
-load();
-
 function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
 }
@@ -64,6 +61,19 @@ export const entryPosition = () => positions.get(entryId()!);
 
 const restorePosition = () => scrollTo({ top: entryPosition(), behavior: 'instant' });
 
+// The lists use this file also if the code of the header does not load.
+if (!import.meta.env.SSR) {
+  load();
+  addEventListener('pagehide', () => {
+    record();
+    // The router restores a position itself, but on a new document only after the first paint. The
+    // browser is faster there, so it does the restore after a reload or Back from a different document.
+    // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
+    history.scrollRestoration = 'auto';
+    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
+  });
+}
+
 export function initScrollPositions() {
   const openPage = () => {
     if (restoredEntry) restorePosition();
@@ -76,14 +86,6 @@ export function initScrollPositions() {
     // than the old position.
     if (!shown && touched && entryId() && location.pathname === shownPath) showEntry();
     record();
-  });
-  addEventListener('pagehide', () => {
-    record();
-    // The router restores a position itself, but on a new document only after the first paint. The
-    // browser is faster there, so it does the restore after a reload or Back from a different document.
-    // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
-    history.scrollRestoration = 'auto';
-    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
