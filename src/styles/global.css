@@ -162,8 +162,9 @@
     content: "·" / "";
   }
 
-  .footer-external {
-    @apply ml-0.5 size-3.5 shrink-0;
+  /* The arrow of a link that opens a new tab (ExternalLink.tsx). */
+  .external-mark {
+    @apply ml-0.5 inline size-3.5 shrink-0;
   }
 
   .footer-top {

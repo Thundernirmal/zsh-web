@@ -1,6 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import PageHeader from '@/components/PageHeader.astro';
+import { ExternalLink } from '@/components/ExternalLink';
 import DocsSearch from '@/components/docs/DocsSearch.astro';
 import DocsTopicNav from '@/components/docs/DocsTopicNav.astro';
 import { ArrowLeftIcon, ArrowRightIcon, BookOpenIcon, ChevronDownIcon } from 'lucide-react';
@@ -73,7 +74,7 @@ const outline = overview ? [] : headings.filter((heading) => heading.depth <= 4)
       </section>}
 
       <aside class="docs-snapshot" aria-label="Guide source">
-        <a class="text-link" href={`${source.repository}/releases/tag/${source.release}`}>Shell release {source.release}</a><a class="text-link" href={`${source.repository}/tree/${source.commit}`}>Source commit {source.commit.slice(0, 8)}</a><a class="text-link" href={`${source.repository}/blob/${source.commit}/GUIDE.md`}>Open GUIDE.md</a>
+        <ExternalLink className="text-link" href={`${source.repository}/releases/tag/${source.release}`}>Shell release {source.release}</ExternalLink><ExternalLink className="text-link" href={`${source.repository}/tree/${source.commit}`}>Source commit {source.commit.slice(0, 8)}</ExternalLink><ExternalLink className="text-link" href={`${source.repository}/blob/${source.commit}/GUIDE.md`}>Open GUIDE.md</ExternalLink>
       </aside>
 
       <nav class="docs-pagination" aria-label="Guide pagination">

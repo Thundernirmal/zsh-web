@@ -1,5 +1,6 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import { ExternalLink } from '@/components/ExternalLink';
 import PageHeader from '@/components/PageHeader.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
 import source from '@/data/source.json';
@@ -28,7 +29,7 @@ const git = 'git -C "$HOME/.config/zsh"';
       <div>
       <ul class="grid list-disc gap-1.5 pl-5">
         <li>The configuration operates only on GNU/Linux. It does not support macOS or BSD.</li>
-        <li>The pickers must have fzf {source.fzfMinimum} or newer. If your distribution supplies an older version, install a version from the <a class="text-link" href="https://github.com/junegunn/fzf/releases">fzf releases</a>.</li>
+        <li>The pickers must have fzf {source.fzfMinimum} or newer. If your distribution supplies an older version, install a version from the <ExternalLink className="text-link" href="https://github.com/junegunn/fzf/releases">fzf releases</ExternalLink>.</li>
         <li>The full setup also uses <code translate="no">git</code>, <span class="code-end"><code translate="no">curl</code>,</span> <code translate="no">ss</code>, <code translate="no">lsd</code> and <code translate="no">zoxide</code>.</li>
         <li>The configuration replaces the aliases <code translate="no">ls</code>, <code translate="no">ll</code>, <code translate="no">la</code>, <code translate="no">lt</code>, <code translate="no">grep</code> and <code translate="no">diff</code>.</li>
         <li>It saves the history in <code translate="no">~/.zsh_history</code>, and all open shells share it. To use a different file, set <code translate="no">ZSH_HISTFILE</code>.</li>

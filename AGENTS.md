@@ -18,6 +18,7 @@ Keep this section identical in `Thundernirmal/blog`, `Thundernirmal/zsh-web` and
 
 - **All pages:** `src/layouts/Layout.astro`, and `Header.astro` and `Footer.astro` in `src/components/layout/`. `src/lib/theme.ts` keeps the selected theme, and `src/lib/nav-underline.ts` moves the line below the current section.
 - **Styles:** the tokens are in `src/styles/tokens.css`. `global.css` has the base styles and the rules of shared components. After those rules, it imports one file for each area in the `components` layer: `terminal.css`, `commands.css`, `command-details.css`, `setup.css` and `prose.css` (Markdown). Keep the imports at that position and in that sequence, because a later rule replaces an earlier rule. `docs.css` has the layout of the Guide pages. `print.css` loads with `media="print"`, and paper always shows Latte.
+- **Outside links:** `src/components/ExternalLink.tsx`. In the Guide, `src/lib/external-links-plugin.mjs` changes the links of the generated Markdown.
 - **Home:** `src/pages/index.astro` with `src/styles/home.css`. Only the home page and the 404 page load that file.
 - **Commands:** `src/pages/commands.astro`, `src/pages/commands/[slug].astro`, `SearchCommands.tsx`, `CommandDetails.tsx` and `CopyButton.tsx`. `src/lib/command-search.ts` finds and ranks the results.
 - **Tips:** `src/pages/tips.astro`, `TipsExplorer.tsx` and `TipRoulette.astro`.
