@@ -16,6 +16,8 @@ export const shellCommandSchema = z
 		source: z.string().min(1).optional(),
 		availability: z.string().min(1).optional(),
 		dependencies: z.string().min(1).optional(),
+		/** Other spellings of an action, for example `npkg rm` for `npkg remove`. */
+		aliases: z.array(z.string().min(1)).optional(),
 		examples: z.array(z.string().min(1)).optional(),
 		features: z.array(z.string().min(1)).optional(),
 		notes: z.array(z.string().min(1)).optional(),

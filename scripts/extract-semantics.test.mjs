@@ -220,6 +220,18 @@ test('each command with options in its help text lists them one time', () => {
   assert.deepEqual(subcommands('zmachine'), ['show', 'snapshot', 'compare FILE']);
 });
 
+test('the names of subcommands that only the Guide gives are in the data', () => {
+  const aliases = (commandData('npkg').features ?? []).map((feature) => feature.split(/\s{2,}/)).filter(([, text]) => text.startsWith('Alias for '));
+  assert.deepEqual(Object.fromEntries(aliases.map(([name, text]) => [name.split(' ')[0], text.slice(10)])), {
+    install: 'add', i: 'add', pick: 'find', fzf: 'find', s: 'search', ls: 'list', rm: 'remove', uninstall: 'remove', delete: 'remove',
+    check: 'outdated', diff: 'outdated', up: 'upgrade', update: 'upgrade',
+  });
+  assert.deepEqual(commandData('npkg-remove').aliases, ['npkg rm', 'npkg uninstall', 'npkg delete']);
+  // The help text of upkg gives each name, so none is there two times.
+  const upkg = commandData('upkg').features.map((feature) => feature.split(/\s+/)[0]);
+  assert.equal(new Set(upkg).size, upkg.length);
+});
+
 test('each command has a readable slug', () => {
   assert.equal(commandSlug('cgm-check'), 'cgm-check');
   assert.equal(commandSlug('G'), 'g');

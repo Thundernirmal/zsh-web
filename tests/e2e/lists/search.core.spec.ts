@@ -34,6 +34,9 @@ for (const [phrase, name] of [
 	['password', 'cgm'],
 	['port 3000', 'ports'],
 	['uninstall', 'npkg-remove'],
+	['npkg rm', 'npkg-remove'],
+	['npkg update', 'npkg'],
+	['npkg ls', 'npkg'],
 	['untar', 'extract'],
 	['large files', 'bigfiles'],
 ]) {

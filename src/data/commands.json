@@ -714,7 +714,19 @@
       "outdated             Compare the installed and the evaluated Nix outputs",
       "refresh              Build the cache of nixpkgs attributes again",
       "upgrade [pkg ...]    Upgrade all packages, or only the packages that you name",
-      "help                 Show this help text"
+      "help                 Show this help text",
+      "i                    Alias for add",
+      "pick                 Alias for find",
+      "fzf                  Alias for find",
+      "s                    Alias for search",
+      "ls                   Alias for list",
+      "rm                   Alias for remove",
+      "uninstall            Alias for remove",
+      "delete               Alias for remove",
+      "check                Alias for outdated",
+      "diff                 Alias for outdated",
+      "up                   Alias for upgrade",
+      "update               Alias for upgrade"
     ],
     "notes": [
       "npkg add changes a name such as bat to nixpkgs#bat",
@@ -744,6 +756,11 @@
     "dependencies": "nix; jq and fzf 0.68.0+ for optional workflows",
     "examples": [
       "npkg remove"
+    ],
+    "aliases": [
+      "npkg rm",
+      "npkg uninstall",
+      "npkg delete"
     ],
     "canonical": "npkg",
     "mutation": "write"

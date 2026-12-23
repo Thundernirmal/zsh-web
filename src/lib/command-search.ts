@@ -154,6 +154,7 @@ function optionTexts(command: ShellCommand) {
 export function searchableText(command: ShellCommand): string {
   return [
     command.name,
+    ...(command.aliases ?? []),
     command.command,
     command.usage,
     command.description,
@@ -183,6 +184,7 @@ export function matchingDetailSections(command: ShellCommand, query: string): st
     .toLowerCase();
   if (summary.includes(normalized)) return [];
   const fields: Array<[string, Array<string | undefined>]> = [
+    ['Aliases', command.aliases ?? []],
     ['Command', [command.command]],
     ['Usage', [command.usage]],
     ['Availability', [command.availability]],
@@ -250,7 +252,7 @@ export function matchesTerms(text: string, terms: string[][]): boolean {
  */
 export function matchRank(command: ShellCommand, terms: string[][]): number {
   const fields = [
-    [command.name],
+    [command.name, ...(command.aliases ?? [])],
     [command.description],
     [command.usage, command.command, command.type, command.category, ...searchableFeatures(command), ...optionTexts(command), ...meaningfulExamples(command)],
     [searchableText(command)],

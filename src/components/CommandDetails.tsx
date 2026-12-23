@@ -256,6 +256,7 @@ function NotesList({ id, notes, query }: { id: string; notes: string[]; query: s
 export function CommandMetadata({ command, query = "" }: { command: ShellCommand; query?: string }) {
   const hasBadges = command.interactive || command.terminalAdaptive || command.requires?.length;
   const rows = [
+    ['Also known as', command.aliases?.join(', ')],
     ['Availability', command.availability],
     ['Tools', command.dependencies],
     ['Optional tools', command.optional?.join(', ')],
@@ -290,7 +291,7 @@ export function CommandMetadata({ command, query = "" }: { command: ShellCommand
           {rows.map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-wrap gap-x-3">
               <dt className="w-28 font-medium text-muted-foreground" data-detail-label>{label}</dt>
-              <dd className="min-w-0 flex-[1_1_12rem] text-pretty text-foreground" translate={label === 'Optional tools' ? 'no' : undefined}>{highlightText(value, query)}</dd>
+              <dd className="min-w-0 flex-[1_1_12rem] text-pretty text-foreground" translate={label === 'Optional tools' || label === 'Also known as' ? 'no' : undefined}>{highlightText(value, query)}</dd>
             </div>
           ))}
         </dl>

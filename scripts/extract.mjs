@@ -520,6 +520,21 @@ function extractFunctionDefinitions(content) {
   return definitions;
 }
 
+// The Guide gives the short names of subcommands, for example `npkg remove` / `rm`,
+// and the help text does not give all of them. The code must accept each name.
+function guideSubcommandAliases(name, body) {
+  const aliases = [];
+  for (const [, subcommand, others] of readSource(GUIDE_SOURCE).matchAll(new RegExp(`^\\| \`${name} ([a-z]+)[^\`]*\`((?: / \`[a-z]+\`)+) \\|`, 'gm'))) {
+    const words = [...others.matchAll(/`([a-z]+)`/g)].map((match) => match[1]);
+    const accepted = [...body.matchAll(/^\s*([a-z]+(?:\|[a-z]+)+)\)/gm)].map((match) => match[1].split('|'));
+    if (!accepted.some((arm) => [subcommand, ...words].every((word) => arm.includes(word)))) {
+      throw new Error(`${GUIDE_SOURCE}: the code of ${name} does not accept ${words.join(', ')} for ${subcommand}`);
+    }
+    aliases.push(...words.map((alias) => ({ alias, subcommand })));
+  }
+  return aliases;
+}
+
 function extractFunctionDocumentation(name, definition, docIndex) {
   const helperName = FUNCTION_DOC_HELPERS[name];
   const helper = helperName ? docIndex.get(helperName) : undefined;
@@ -529,6 +544,8 @@ function extractFunctionDocumentation(name, definition, docIndex) {
   }
   const inspectedBody = [definition.body, helper?.body].filter(Boolean).join('\n');
   const dependencies = inferFunctionDependencies(inspectedBody);
+  const subcommands = new Set(help.commands.map((entry) => entry.split(/\s+/)[0]));
+  const aliases = help.commands.length > 0 ? guideSubcommandAliases(name, definition.body) : [];
   const notes = [...help.options.map((entry) => `Flag: ${entry}`), ...help.notes];
 
   if (name === 'gitcount') {
@@ -537,7 +554,11 @@ function extractFunctionDocumentation(name, definition, docIndex) {
 
   return {
     examples: maybeList(help.examples),
-    features: maybeList(help.commands),
+    features: maybeList([
+      ...help.commands,
+      ...aliases.filter(({ alias }) => !subcommands.has(alias)).map(({ alias, subcommand }) => `${alias.padEnd(20)} Alias for ${subcommand}`),
+    ]),
+    aliases,
     notes: maybeList(notes),
     requires: maybeList(dependencies.requires),
     optional: maybeList(dependencies.optional),
@@ -726,6 +747,9 @@ function buildCommands(catalogue) {
         availability: HELP_CHECK_AVAILABILITY[help.check],
         dependencies: help.dependencies === 'none' ? undefined : help.dependencies,
         examples: maybeList([help.example]),
+        aliases: maybeList((parent.docs?.aliases ?? [])
+          .filter(({ subcommand }) => help.name === `${parentName}-${subcommand}`)
+          .map(({ alias }) => `${parentName} ${alias}`)),
       };
     }
 
@@ -917,7 +941,7 @@ function main() {
       };
     });
 
-  const manifest = { ...SOURCE_REVISION, schemaVersion: 11, fzfMinimum: FZF_MIN_VERSION };
+  const manifest = { ...SOURCE_REVISION, schemaVersion: 12, fzfMinimum: FZF_MIN_VERSION };
   const guide = rewriteGuideLinks(readSource(GUIDE_SOURCE), manifest.repository, manifest.commit);
   const guidePages = generateGuideDocs(guide);
   const outputs = [
