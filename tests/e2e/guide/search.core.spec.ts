@@ -255,6 +255,30 @@ test('a reload before the code runs does not use the query of the page before', 
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
+test('the position stays correct after the user cancels a search that Back started', async ({ page }) => {
+  await page.goto('/docs/themes/?q=nix');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  const results = page.getByRole('list', { name: 'Guide search results' });
+  await expect(results).toBeVisible();
+  await scrollPage(page, 500);
+  await page.evaluate(() => { location.hash = 'custom-palette-contract'; });
+  await expect(page.locator('#custom-palette-contract')).toBeInViewport();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  await page.reload();
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=nix$/);
+  await input.fill('');
+  await scrollPage(page, 1800);
+  // The search is not complete, and it does not have an effect on the position.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(1800);
+  release();
+  await expect(input).toHaveValue('');
+});
+
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
   let attempts = 0;
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });

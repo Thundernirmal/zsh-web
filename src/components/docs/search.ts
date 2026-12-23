@@ -96,6 +96,7 @@ function initSearch() {
   document.addEventListener('astro:before-preparation', () => clearTimeout(urlTimer), { signal: listeners.signal });
   // Each search, and also the end of this page, makes the searches before it obsolete.
   let version = 0;
+  const { pathname } = location;
   document.addEventListener('astro:before-swap', () => {
     version += 1;
     clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
@@ -142,13 +143,15 @@ function initSearch() {
       error.hidden = false;
     }
   };
-  input.addEventListener('input', () => { remember(); void search(); syncUrl(); });
+  // A change by the user cancels a search that Back started. Then the page stays in its position.
+  const change = () => { remember(); void search(); if (pathname === location.pathname) showEntry(); };
+  input.addEventListener('input', () => { change(); syncUrl(); });
   // The keyboard of a phone hides the lower half of the screen. Put the field below the header, so that
   // results stay in view.
   input.addEventListener('focus', () => {
     if (matchMedia('(pointer: coarse), (max-height: 30rem)').matches) root.scrollIntoView({ behavior: 'instant' });
   });
-  const reset = () => { input.value = ''; remember(); void search(); syncUrl(true); input.focus(); };
+  const reset = () => { input.value = ''; change(); syncUrl(true); input.focus(); };
   clear.addEventListener('click', reset);
   retry.addEventListener('click', () => { resetCatalog(); input.focus(); void search(); });
   // Arrow keys walk the results; ArrowUp from the first result or Escape returns to the field.
@@ -205,7 +208,6 @@ function initSearch() {
   });
   input.value = new URL(location.href).searchParams.get('q') ?? '';
   if (restoredEntry) recall();
-  const pathname = location.pathname;
   addEventListener('popstate', ({ state }) => {
     // Without a state, the event is for a new entry, and the page moves to a section.
     if (!state || pathname !== location.pathname) return;
