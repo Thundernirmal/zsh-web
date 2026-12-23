@@ -214,6 +214,32 @@ test('a slow reload keeps a query that is newer than the URL', async ({ page }) 
   await expect(page).toHaveURL(/q=nix\+profiles/);
 });
 
+test('an old search does not move the page after Back', async ({ page }) => {
+  await page.goto('/docs/themes/?q=nix');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  await scrollPage(page, 500);
+  await page.locator('.markdown-doc h2 a, .docs-outline a, .docs-topic-sections a').and(page.locator('[href$="#custom-palette-contract"]')).first().evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveURL(/#custom-palette-contract$/);
+  await page.reload();
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/docs-search.json?*', async (route) => { await held; await route.continue(); });
+  const swapped = page.evaluate(() => new Promise<void>((resolve) => { document.addEventListener('astro:page-load', () => resolve(), { once: true }); }));
+  await page.goBack();
+  await swapped;
+  await expect(input).toHaveValue('nix');
+  await input.fill('');
+  await scrollPage(page, 1600);
+  const answer = page.waitForResponse('**/docs-search.json?*');
+  release();
+  await answer;
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => Math.round(scrollY))).toBe(1600);
+  await expect(input).toHaveValue('');
+});
+
 test('failed search stays failed while typing until Retry or topic navigation', async ({ page }) => {
   let attempts = 0;
   await page.route('**/docs-search.json?*', (route) => { attempts += 1; return route.abort(); });

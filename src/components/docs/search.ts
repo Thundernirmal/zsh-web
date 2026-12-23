@@ -63,7 +63,6 @@ function initSearch() {
   };
   const syncUrl = (force = false) => {
     clearTimeout(urlTimer);
-    if (!root.isConnected) return;
     const remaining = 1000 - (Date.now() - lastHistoryWrite);
     if (!force && remaining > 0) { urlTimer = setTimeout(syncUrl, remaining); return; }
     const url = new URL(location.href);
@@ -80,7 +79,6 @@ function initSearch() {
     if (statusTimer) return;
     statusTimer = setTimeout(() => {
       statusTimer = undefined;
-      if (!root.isConnected) return;
       if (status.textContent !== statusMessage) status.textContent = statusMessage;
       status.className = statusMessage === IDLE_STATUS ? 'sr-only' : '';
     }, 500);
@@ -95,11 +93,13 @@ function initSearch() {
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  document.addEventListener('astro:before-preparation', () => { clearTimeout(urlTimer); }, { signal: listeners.signal });
-  document.addEventListener('astro:before-swap', () => {
-    clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
-  }, { once: true, signal: listeners.signal });
+  document.addEventListener('astro:before-preparation', () => clearTimeout(urlTimer), { signal: listeners.signal });
+  // Each search, and also the end of this page, makes the searches before it obsolete.
   let version = 0;
+  document.addEventListener('astro:before-swap', () => {
+    version += 1;
+    clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
+  }, { signal: listeners.signal });
   const search = async () => {
     const current = ++version;
     const query = normalize(input.value.trim());
@@ -113,7 +113,7 @@ function initSearch() {
     if (!catalog) updateStatus('Search in progress…');
     try {
       const entries = await load(root.dataset.indexUrl!);
-      if (current !== version || !root.isConnected) return;
+      if (current !== version) return;
       const matches = rank(entries, query);
       updateStatus(matches.length ? `${matches.length} section${matches.length === 1 ? '' : 's'} found` : 'No section found. Enter a command name or different words.');
       for (const { entry, needles, start: match } of matches) {
@@ -137,7 +137,7 @@ function initSearch() {
       }
       panel.hidden = !matches.length;
     } catch {
-      if (current !== version || !root.isConnected) return;
+      if (current !== version) return;
       updateStatus('Search is not available');
       error.hidden = false;
     }
@@ -214,8 +214,9 @@ function initSearch() {
     // In the same page, the router put back the position before the results opened or closed. Put it back again.
     const id = entryId();
     const top = entryPosition();
+    const current = version + 1;
     void search().then(() => {
-      if (id !== entryId()) return;
+      if (current !== version || id !== entryId()) return;
       scrollTo({ top, behavior: 'instant' });
       showEntry();
     });
