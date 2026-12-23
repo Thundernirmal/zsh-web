@@ -252,12 +252,15 @@ export function matchesTerms(text: string, terms: string[][]): boolean {
  */
 export function matchRank(command: ShellCommand, terms: string[][]): number {
   const fields = [
-    [command.name, ...(command.aliases ?? [])],
+    [command.name],
     [command.description],
     [command.usage, command.command, command.type, command.category, ...searchableFeatures(command), ...optionTexts(command), ...meaningfulExamples(command)],
     [searchableText(command)],
   ].map((values) => values.filter(Boolean).join('\n').toLowerCase());
+  // An alias has words. "install" is in "npkg uninstall", but it is the opposite, so only the start of a word counts.
+  const aliasWords = (command.aliases ?? []).flatMap((alias) => alias.toLowerCase().split(' '));
   const rank = (term: string) => {
+    if (!fields[0].includes(term) && aliasWords.some((word) => word.startsWith(term))) return 1;
     const field = fields.findIndex((text) => text.includes(term));
     if (field < 0) return fields.length * 2;
     // The name itself has no words, so only its start counts.
