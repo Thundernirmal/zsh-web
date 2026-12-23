@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { headerLink, scrollPage, waitForSearchIsland } from '../helpers';
+import { expectRoute, headerLink, scrollPage, waitForSearchIsland } from '../helpers';
 
 const rows = (page: Page) => page.locator('[data-command]');
 const row = (page: Page, name: string) => page.locator(`[data-command="${name}"]`);
@@ -294,6 +294,32 @@ test('two fast steps back do not change the position of the page between them', 
 	await expect(page.getByRole('listitem')).toHaveCount(72);
 	await waitForReady(page);
 	await expect.poll(async () => Math.abs(await scrollY(page) - 3000)).toBeLessThanOrEqual(24);
+});
+
+test('two fast steps back from a list keep its rows and its position', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('a[href="/troubleshooting/"]').first().evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/troubleshooting/');
+	await headerLink(page, '/tips/').evaluate((link: HTMLElement) => link.click());
+	await expectRoute(page, '/tips/');
+	await waitForSearchIsland(page);
+	for (const count of [48, 72]) {
+		await page.getByRole('button', { name: /^Show 24 more tips$/i }).click();
+		await expect(page.getByRole('listitem')).toHaveCount(count);
+	}
+	await scrollPage(page, 5000);
+	await page.evaluate(() => {
+		history.back();
+		addEventListener('popstate', () => { history.back(); }, { once: true });
+	});
+	await expectRoute(page, '/');
+	await page.goForward();
+	await expectRoute(page, '/troubleshooting/');
+	await page.goForward();
+	await expectRoute(page, '/tips/');
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 5000)).toBeLessThanOrEqual(24);
 });
 
 test('a reload directly after a scroll keeps the new position', async ({ page }) => {
