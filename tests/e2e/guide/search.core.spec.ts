@@ -245,10 +245,10 @@ test('a reload before the code runs does not use the query of the page before', 
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
   await scrollPage(page, 350);
   let blocked = 0;
-  await page.route('**/_astro/Header*.js', (route) => { blocked += 1; return route.abort(); });
+  await page.route('**/_astro/*.js', (route) => { blocked += 1; return route.abort(); });
   await page.goto('/docs/themes/?q=fakeroot', { waitUntil: 'domcontentloaded' });
   await expect.poll(() => blocked).toBeGreaterThan(0);
-  await page.unroute('**/_astro/Header*.js');
+  await page.unroute('**/_astro/*.js');
   await page.reload();
   await expect(page.getByRole('searchbox', { name: 'Search the Guide', exact: true })).toHaveValue('fakeroot');
   await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
