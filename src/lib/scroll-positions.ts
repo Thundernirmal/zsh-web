@@ -1,3 +1,5 @@
+import { ENTRY_KEY } from './entry-bootstrap';
+
 /**
  * The scroll position of each history entry. The router of Astro has its own list of positions, but:
  * - It does not share the list. The lists and the Guide change their height after the router moved the
@@ -7,7 +9,6 @@
  * - It ignores an entry that the browser makes, for example for a section from the address bar.
  */
 let positions = new Map<string, number>();
-const KEY = 'scroll-positions';
 const MAX_POSITIONS = 100;
 
 /** The entry with its page on the screen. After Back, the history is at the next entry before its page opens. */
@@ -18,25 +19,25 @@ let lastState = {};
 /** True if the browser made the current entry, until the router opens an entry. */
 export let nativeEntry = false;
 
-const navigationType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-/** True when reload, Back or Forward put this entry on screen, with its own query and scroll position. */
-export let restoredEntry = navigationType === 'reload' || navigationType === 'back_forward';
-
 export const newId = () => Math.random().toString(36).slice(2);
 
 /** Each entry has an ID when its page is on the screen. */
 export const entryId = (): string | undefined => history.state?.list?.id ?? history.state?.entryId;
 
+/**
+ * True if the user saw this entry before, thus after reload, Back or Forward. It has its own query and
+ * scroll position. The script in `entry-bootstrap.ts` runs first, so an entry of the past has its ID here.
+ * The build also reads this file, and it has no history.
+ */
+export let restoredEntry = typeof history !== 'undefined' && Boolean(entryId());
+
 function load() {
   try {
-    const [state, time, ...entries] = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
-    positions = new Map(entries);
-    // If the state of an entry changes while the browser waits for a reload, Chromium and WebKit remove
-    // the state. A reload stays in the same entry, so the state of the page directly before is correct.
-    // Only that page closed after the navigation to this document started.
-    if (navigationType === 'reload' && !entryId() && time > performance.timeOrigin) history.replaceState({ ...state, ...history.state }, '');
+    positions = new Map(JSON.parse(sessionStorage.getItem(ENTRY_KEY)!).slice(3));
   } catch { /* Storage can be disabled. */ }
 }
+// The lists use the positions also if the code of the header does not load.
+load();
 
 function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
@@ -73,7 +74,7 @@ export function initScrollPositions() {
     // browser is faster there, so it does the restore after a reload or Back from a different document.
     // The router sets this in `beforeunload`, but Safari on a phone does not have that event.
     history.scrollRestoration = 'auto';
-    try { sessionStorage.setItem(KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
+    try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify([history.state, performance.timeOrigin + performance.now(), !shown && location.href, ...[...positions].slice(-MAX_POSITIONS)])); } catch { /* Storage can be disabled. */ }
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
@@ -99,6 +100,5 @@ export function initScrollPositions() {
   addEventListener('hashchange', () => { if (!history.state) showEntry(); });
   document.addEventListener('astro:before-swap', (event) => { shown = undefined; restoredEntry = event.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', openPage);
-  load();
   openPage();
 }

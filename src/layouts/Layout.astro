@@ -4,6 +4,7 @@ import printStyles from '../styles/print.css?url';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { ClientRouter } from 'astro:transitions';
+import { entryBootstrap } from '@/lib/entry-bootstrap';
 import sansFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-standard-normal.woff2?url';
 import jetbrainsFont from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 
@@ -20,6 +21,7 @@ const isNotFound = currentPath.startsWith('/404');
 const pageTitle = isHome ? "Nirmal's Shell" : `${title} | Nirmal's Shell`;
 const canonicalUrl = new URL(currentPath, Astro.site ?? Astro.url);
 const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
+const themeBootstrap = `(()=>{let t;try{t=localStorage.getItem('theme')}catch{}if(t!='latte'&&t!='mocha')t=matchMedia('(prefers-color-scheme: dark)').matches?'mocha':'latte';document.documentElement.dataset.theme=t;for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=t=='latte'?'#eff1f5':'#1e1e2e'})()`;
 ---
 
 <!doctype html>
@@ -42,8 +44,9 @@ const ogImageUrl = new URL('/og-image.png', Astro.site ?? Astro.url);
 		<meta name="theme-color" content="#1e1e2e" media="(prefers-color-scheme: dark)" />
 		{/* Before first paint, as on nirmalkatariya.com: a stored "latte"/"mocha" choice wins, otherwise
 		    the system scheme. It follows the theme-color metas so it can retint them. Navigation and live
-		    system changes are handled in src/lib/theme.ts; without scripts the CSS media query applies. */}
-		<script is:inline>(()=>{let t;try{t=localStorage.getItem('theme')}catch{}if(t!='latte'&&t!='mocha')t=matchMedia('(prefers-color-scheme: dark)').matches?'mocha':'latte';document.documentElement.dataset.theme=t;for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=t=='latte'?'#eff1f5':'#1e1e2e'})()</script>
+		    system changes are handled in src/lib/theme.ts; without scripts the CSS media query applies.
+		    The same element has the script for the history entry, which must also run before the other code. */}
+		<script is:inline set:html={`${themeBootstrap};${entryBootstrap}`}></script>
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />

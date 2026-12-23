@@ -353,13 +353,19 @@ test('a reload during Back does not copy the search to a different list', async 
 	await expect.poll(async () => Math.abs(await scrollY(page) - 5000)).toBeLessThanOrEqual(24);
 });
 
-test('a slow reload directly after a change keeps the search, the rows and the position', async ({ page }) => {
+/**
+ * Changes a list, and starts a reload before the browser has the last update of the URL. The reloaded page
+ * cannot load the `blocked` code.
+ */
+async function reloadAfterChange(page: Page, blocked?: string) {
 	await page.goto('/tips/?q=a');
 	await waitForSearchIsland(page);
+	// Only this reload is slow.
 	await page.route('**/tips/?*', async (route) => {
-		if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 1500));
+		await new Promise((resolve) => setTimeout(resolve, 1500));
 		await route.continue();
-	});
+	}, { times: 1 });
+	if (blocked) await page.route(blocked, (route) => route.abort());
 	// The first text goes into the URL immediately. The update for the second text comes 500ms later, while
 	// the browser waits for the reload.
 	await page.evaluate(async () => {
@@ -381,10 +387,31 @@ test('a slow reload directly after a change keeps the search, the rows and the p
 		location.reload();
 	});
 	await expect(page.locator('html')).not.toHaveAttribute('data-old');
+}
+
+async function expectChangedList(page: Page) {
 	await waitForReady(page);
 	await expect(page.locator('#tips-search')).toHaveValue('e');
 	await expect(page.getByRole('listitem')).toHaveCount(72);
 	await expect.poll(async () => Math.abs(await scrollY(page) - 4500)).toBeLessThanOrEqual(24);
+}
+
+test('a slow reload directly after a change keeps the search, the rows and the position', async ({ page }) => {
+	await reloadAfterChange(page);
+	await expectChangedList(page);
+});
+
+test('a list keeps its state after a reload that could not load the code of the header', async ({ page }) => {
+	await reloadAfterChange(page, '**/_astro/Header*.js');
+	await expectChangedList(page);
+});
+
+test('a list keeps its state after a second reload, if the first reload could not load code', async ({ page }) => {
+	await reloadAfterChange(page, '**/_astro/*.js');
+	await page.waitForLoadState();
+	await page.unroute('**/_astro/*.js');
+	await page.reload();
+	await expectChangedList(page);
 });
 
 test('a reload directly after a scroll keeps the new position', async ({ page }) => {
