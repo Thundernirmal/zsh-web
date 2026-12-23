@@ -450,6 +450,18 @@ html.theme-switching *::after {
   view-transition-name: none !important;
 }
 
+/* Browsers with an address bar that moves, such as Chrome on Android, can give a sticky element an
+   incorrect position during a view transition, and the header goes out of view. A fixed element
+   stays in place. The padding keeps the space of the header, thus the page does not move. */
+html.theme-switching .site-header {
+  position: fixed;
+  inset-inline: 0;
+}
+
+html.theme-switching #top {
+  padding-top: var(--site-header-height, 3.5rem);
+}
+
 /* On a page change the header keeps its own snapshot, and all other content fades in place. A
    snapshot of a full page would also move from the old scroll position to the new one. */
 ::view-transition-old(root),
