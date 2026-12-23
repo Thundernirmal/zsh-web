@@ -35,8 +35,9 @@ const ASSET_BUDGETS = {
   // Astro's 4 KB inline limit and became a cacheable module: about 1.3 KB gzip
   // left every HTML response and about 2.4 KB joined the first load.
   'index.html': { jsGzip: 11_500, cssGzip: 23_000, fontBytes: 220_000 },
-  // The search uses the visible labels, and says when the filters hide the matches: 162,154 bytes.
-  'commands/index.html': { jsGzip: 162_500, cssGzip: 23_000, fontBytes: 220_000 },
+  // The search uses the visible labels, and says when the filters hide the matches. With
+  // the hold of the sticky elements during a theme change, the sum is 162,549 bytes in CI.
+  'commands/index.html': { jsGzip: 162_700, cssGzip: 23_000, fontBytes: 220_000 },
   'tips/index.html': { jsGzip: 148_000, cssGzip: 23_000, fontBytes: 220_000 },
 };
 // Docs include shared router navigation, independent entry snapshots,
