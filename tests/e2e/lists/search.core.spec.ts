@@ -141,3 +141,18 @@ test('a search finds each type and category label that the page shows', async ({
 		await expect(page.getByRole('listitem').filter({ hasText: label }).first(), label).toBeVisible();
 	}
 });
+
+test('the commands say that the filters hide the matches, and suggest no different command', async ({ page }) => {
+	await page.goto('/commands/?q=upkg&cat=meta&type=function');
+	await waitForSearchIsland(page);
+	const empty = page.locator('[data-slot="empty"]');
+	await expect(empty).toBeVisible();
+	const hidden = Number((await empty.innerText()).match(/hide (\d+) command/)?.[1]);
+	expect(hidden).toBeGreaterThan(1);
+	await expect(empty.getByText(/Did you mean/)).toHaveCount(0);
+	await empty.getByRole('button', { name: 'Search all commands' }).click();
+	await expect(page.locator('[data-command]')).toHaveCount(hidden);
+	await expect(page.getByRole('searchbox')).toHaveValue('upkg');
+	await expect(page.getByRole('searchbox')).toBeFocused();
+	await expect(page).toHaveURL((url) => url.search === '?q=upkg');
+});
