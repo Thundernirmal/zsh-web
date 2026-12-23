@@ -96,3 +96,17 @@ test('a long word does not make the page wider', async ({ page }) => {
 		}
 	}
 });
+
+test('a word that is also a property of each JavaScript object is only text', async ({ page }) => {
+	for (const route of ['/commands/', '/tips/']) {
+		await page.goto(`${route}?type=constructor&cat=constructor`);
+		await waitForSearchIsland(page);
+		const search = page.getByRole('searchbox');
+		for (const query of ['constructor', '__proto__', 'toString']) {
+			await search.fill(query);
+			await expect(page.locator('[data-search-page]'), `${route} ${query}`).toContainText(`“${query}”`);
+		}
+		await search.fill('croot');
+		await expect(page.locator('[data-search-page]').getByText('croot').first()).toBeVisible();
+	}
+});
