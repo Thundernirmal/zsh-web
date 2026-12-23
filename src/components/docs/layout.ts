@@ -30,7 +30,9 @@ const alignSection = async () => {
 };
 
 const initDocs = () => {
-  const nativeFragment = !Number.isFinite(history.state?.index);
+  // This code stays in the browser after a visit to the Guide.
+  if (!document.querySelector('[data-docs-layout]')) return;
+  const nativeFragment = !history.state;
   preserveRouterState();
   const link = hashTarget();
   if (isLegacyLink(link)) {

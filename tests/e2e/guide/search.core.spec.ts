@@ -119,9 +119,6 @@ test('a rejected history write does not block search and is retried', async ({ p
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/docs/');
   await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
-  // On touch, focus scrolls the page, and the router then stores the position. The mock must not reject that write.
-  await page.getByRole('searchbox', { name: 'Search the Guide', exact: true }).focus();
-  await expect.poll(() => page.evaluate(() => history.state.scrollY === scrollY)).toBe(true);
   await page.evaluate(() => {
     const original = history.replaceState.bind(history);
     let reject = true;

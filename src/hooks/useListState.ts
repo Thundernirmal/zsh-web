@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { entryPosition, newId, showEntry } from '@/lib/scroll-positions';
 
 /** Each value goes in the URL, but `count`, the number of visible rows, goes in the history entry. */
 type ListValues = { q: string; count: number };
@@ -10,13 +11,6 @@ const RETRY_INTERVAL = 1000;
 let lastWrite = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pending: (() => void) | undefined;
-
-// If the user goes Back quickly, the router can write the position of the page that closes into the
-// entry of the page that opens. The event still has the correct position.
-let poppedTop: number | undefined;
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', (event) => { poppedTop = event.state?.scrollY; });
-}
 
 function cancelWrite() {
   clearTimeout(timer);
@@ -99,18 +93,20 @@ function writeEntry<T extends ListValues>(state: T, initial: T) {
     if (value !== initial[key as keyof T]) url.searchParams.set(key, String(value));
     else url.searchParams.delete(key);
   }
-  // The router of Astro keeps `index`, `scrollX` and `scrollY` in the same object. `list` also
-  // shows that the user saw this entry before, and its ID connects the entry to a draft.
-  const id = entryId() ?? Math.random().toString(36).slice(2);
+  // The router of Astro keeps its own values in the same object. `list` also shows that the user saw
+  // this entry before, and its ID connects the entry to a draft and to a scroll position.
+  const oldId = entryId();
+  const id = oldId ?? newId();
   const list = state.count === initial.count ? { id } : { id, count: state.count };
   window.history.replaceState({ index: 0, scrollX, scrollY, ...window.history.state, list }, '', url);
+  if (!oldId) showEntry();
   writeDrafts(readDrafts().filter((draft) => draft.id !== id));
 }
 
 /**
  * The state of a list page, shared by the commands and the tips. It comes from the URL, the history
  * entry and the text in the field, and each change goes back to the first two. The inline script in
- * `list-bootstrap.ts` hides the list and records the scroll position before this code loads.
+ * `list-bootstrap.ts` hides the list and asks for the scroll position before this code loads.
  *
  * `clean` corrects a state. It gets the previous state for a change by the user, and no previous
  * state when the values come from the URL. `arrival` is the first state of a new visit. It is not set
@@ -136,8 +132,7 @@ export function useListState<T extends ListValues>(
     // If a smooth scroll of the router is in progress, Chromium adds its last step to the new
     // position. The second call removes that step.
     requestAnimationFrame(move);
-    // The entry can have the position of the page before it had all its rows. A reload would use it.
-    try { window.history.replaceState({ ...window.history.state, scrollX, scrollY }, ''); } catch { /* The router writes it later. */ }
+    showEntry();
   }, [state]);
 
   useLayoutEffect(() => {
@@ -155,18 +150,18 @@ export function useListState<T extends ListValues>(
     const values = { ...readEntry(initial), ...draft };
     // The user can type before this code runs. That text is newer than the URL.
     apply({ ...values, q: searchRef.current?.value || values.q }, !seen && !window.location.hash);
-    if (page?.dataset.scroll) scrollTarget.current = poppedTop ?? Number(page.dataset.scroll);
-    poppedTop = undefined;
+    if (page?.dataset.restore !== undefined) scrollTarget.current = entryPosition();
     page?.removeAttribute('data-list-wait');
     scheduleWrite(() => writeEntry(current.current, initial));
     // The entry must have its ID before the user can change the list.
     flushWrite();
+    if (scrollTarget.current === undefined) showEntry();
 
-    const onPopState = (event: PopStateEvent) => {
+    const onPopState = () => {
       if (pending && changedEntry.current) saveDraft({ id: changedEntry.current, path, state: current.current });
       cancelWrite();
       if (window.location.pathname !== path) return;
-      scrollTarget.current = event.state?.scrollY;
+      scrollTarget.current = entryPosition();
       const entryDraft = readDraft();
       apply({ ...readEntry(initial), ...entryDraft });
       if (entryDraft) scheduleWrite(() => writeEntry(current.current, initial));

@@ -1,5 +1,6 @@
 import { navigate } from 'astro:transitions/client';
 import { preserveRouterState, restoredEntry } from './history';
+import { entryPosition, newId, showEntry } from '@/lib/scroll-positions';
 import { highlight, indexEntry, normalize, rank, type Entry, type IndexedEntry } from './match';
 
 let catalog: Promise<IndexedEntry[]> | undefined;
@@ -46,6 +47,7 @@ function initSearch() {
   const reload = select<HTMLAnchorElement>('[data-search-reload]');
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
+  let leaving = false;
   let statusMessage = status.textContent ?? '';
   const listeners = new AbortController();
   // History writes can be throttled by the browser. Save every edit separately.
@@ -53,11 +55,21 @@ function initSearch() {
   // identity once per entry and retain it on reload/traversal instead.
   const entryKey = () => {
     const state = preserveRouterState();
-    if (!state.docsQueryId) history.replaceState({ ...state, docsQueryId: Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) => word.toString(16)).join('-') }, '');
+    if (!state.docsQueryId) {
+      history.replaceState({ ...state, docsQueryId: newId() }, '');
+      if (!leaving) showEntry();
+    }
     return `docs-query:${history.state.docsQueryId}`;
   };
   const remember = () => {
     try { sessionStorage.setItem(entryKey(), input.value); } catch { /* Storage may be disabled. URL flushing remains available. */ }
+  };
+  const recall = () => {
+    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
+  };
+  const addQuery = (url: URL) => {
+    if (input.value.trim()) url.searchParams.set('q', input.value);
+    else url.searchParams.delete('q');
   };
   const syncUrl = (force = false) => {
     clearTimeout(urlTimer);
@@ -65,8 +77,7 @@ function initSearch() {
     const remaining = 1000 - (Date.now() - lastHistoryWrite);
     if (!force && remaining > 0) { urlTimer = setTimeout(syncUrl, remaining); return; }
     const url = new URL(location.href);
-    if (input.value.trim()) url.searchParams.set('q', input.value);
-    else url.searchParams.delete('q');
+    addQuery(url);
     if (url.href === location.href) return;
     lastHistoryWrite = Date.now();
     try { history.replaceState(history.state, '', url); remember(); }
@@ -89,14 +100,11 @@ function initSearch() {
     if (event.target instanceof Element && event.target.closest('a[href]')) syncUrl(true);
   }, { capture: true, signal: listeners.signal });
   document.addEventListener('docs:legacy-navigation', (event) => {
-    const url = (event as CustomEvent<URL>).detail;
-    if (input.value.trim()) url.searchParams.set('q', input.value);
-    else url.searchParams.delete('q');
+    addQuery((event as CustomEvent<URL>).detail);
     remember();
   }, { signal: listeners.signal });
   // Traversal changes history before the old document is swapped. A pending
   // URL flush must never save the outgoing input into the destination entry.
-  let leaving = false;
   document.addEventListener('astro:before-preparation', () => { leaving = true; clearTimeout(urlTimer); }, { signal: listeners.signal });
   document.addEventListener('astro:before-swap', () => {
     clearTimeout(urlTimer); clearTimeout(statusTimer); listeners.abort();
@@ -207,16 +215,18 @@ function initSearch() {
     if (event.key === 'ArrowDown' && !panel.hidden) { event.preventDefault(); results.querySelector('a')?.focus(); }
   });
   input.value = new URL(location.href).searchParams.get('q') ?? '';
-  if (restoredEntry) {
-    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
-  }
+  if (restoredEntry) recall();
   const pathname = location.pathname;
   window.addEventListener('popstate', () => {
     if (pathname !== location.pathname || !history.state?.docsQueryId) return;
-    try { input.value = sessionStorage.getItem(entryKey()) ?? input.value; } catch { /* Storage may be disabled. */ }
+    recall();
     // In the same page, the router put back the position before the results opened or closed. Put it back again.
-    const { scrollY: top } = history.state;
-    void search().then(() => { if (!leaving) scrollTo({ top, behavior: 'instant' }); });
+    const top = entryPosition();
+    void search().then(() => {
+      if (leaving) return;
+      scrollTo({ top, behavior: 'instant' });
+      showEntry();
+    });
   }, { signal: listeners.signal });
   remember();
   syncUrl();
