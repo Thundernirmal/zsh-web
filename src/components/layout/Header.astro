@@ -3,7 +3,7 @@ const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/';
 // Lucide's BookOpen, Terminal and Lightbulb, each flattened to one path to keep the header's DOM small.
 const links = [
-	{ href: '/docs/', label: 'Docs', active: currentPath.startsWith('/docs'), icon: 'M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' },
+	{ href: '/docs/', label: 'Guide', active: currentPath.startsWith('/docs'), icon: 'M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' },
 	{ href: '/commands/', label: 'Commands', active: currentPath.startsWith('/commands'), icon: 'M12 19h8M4 17l6-6-6-6' },
 	{ href: '/tips/', label: 'Tips', active: currentPath.startsWith('/tips'), icon: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4' },
 ];
@@ -28,9 +28,7 @@ const links = [
 			class:list={['site-brand hidden sm:inline-flex', isHome && 'site-brand-scroll']}
 			data-scroll-brand={isHome ? '' : undefined}
 			data-visible={isHome ? 'false' : undefined}
-			aria-hidden={isHome ? 'true' : undefined}
-			tabindex={isHome ? -1 : undefined}
-			aria-label="Nirmal's Shell, home"
+			aria-label="~/shell, home page"
 			translate="no"
 		>
 			<span class="text-primary">~/</span>shell
@@ -40,9 +38,10 @@ const links = [
 			{/* The wordmark is hidden on phones, so Lucide's ChevronRight alone links Home, on every route, and leaves room
 			    for three labelled sections. */}
 			<a href="/" aria-current={isHome ? 'page' : undefined} aria-label="Home" class="site-nav-link site-nav-home sm:hidden" data-astro-prefetch="hover"><svg class="site-nav-home-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+			{/* Only the page of a section has aria-current="page"; a page below it has "true". */}
 			{/* On Pages, prefetching search HTML also fetches React through HTTP Link headers. */}
 			{links.map(({ href, label, active, icon }) => (
-				<a href={href} aria-current={active ? 'page' : undefined} class="site-nav-link" data-astro-prefetch={href === '/docs/' ? 'hover' : 'false'}>
+				<a href={href} aria-current={currentPath === href ? 'page' : active ? 'true' : undefined} class="site-nav-link" data-astro-prefetch={href === '/docs/' ? 'hover' : 'false'}>
 					<span class="site-nav-label">
 						<svg class="site-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
 						{label}{active && <span class="site-nav-underline" aria-hidden="true" />}
@@ -78,9 +77,27 @@ const links = [
 	initTheme();
 	initNavUnderline();
 
+	// Scrolls are instant (global.css). Only a click on a link to a near place on the same page moves
+	// smoothly. The browser reads the value when the scroll starts, so two frames are sufficient.
+	document.addEventListener('click', ({ target }) => {
+		const link = (target as Element).closest('a');
+		if (!link?.hash || link.pathname + link.search !== location.pathname + location.search) return;
+		const place = document.getElementById(link.hash.slice(1));
+		if (!place || Math.abs(place.getBoundingClientRect().top) > 3 * innerHeight) return;
+		const { style } = document.documentElement;
+		style.scrollBehavior = 'smooth';
+		requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
+	}, true);
+
+	// The router restores a position itself, but on a new document only after the first paint. The
+	// browser is faster there, so it does the restore after a reload or Back from a different document.
+	addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; });
+	addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; });
+
 	let brandObserver: IntersectionObserver | undefined;
 	let cleanUpHeaderHeight: (() => void) | undefined;
 
+	// The hidden brand has visibility: hidden, so it gets no focus and assistive technology ignores it.
 	const setupScrollBrand = () => {
 		brandObserver?.disconnect();
 
@@ -93,14 +110,6 @@ const links = [
 		const setBrandVisible = (visible: boolean) => {
 			brand.dataset.visible = String(visible);
 			navigation.dataset.brandVisible = String(visible);
-
-			if (visible) {
-				brand.removeAttribute('aria-hidden');
-				brand.removeAttribute('tabindex');
-			} else {
-				brand.setAttribute('aria-hidden', 'true');
-				brand.tabIndex = -1;
-			}
 		};
 
 		brandObserver = new IntersectionObserver(

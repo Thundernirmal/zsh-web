@@ -42,8 +42,12 @@ const ASSET_BUDGETS = {
 // keyboard navigation, plus the shared header module and the manual-copy
 // fallback. Reserve compression headroom across Node versions;
 // the on-demand index remains separately budgeted below.
-const docsAssets = { jsGzip: 14_000, cssGzip: 23_000, fontBytes: 220_000 };
-const docsBudget = { rawBytes: 55_000, gzipBytes: 15_000, elements: 800 };
+// The Guide search ranks its results, and the shared header sends lost clicks, follows the theme of
+// other tabs and restores positions. The sum was 14,205 bytes, 205 more than the previous limit.
+const docsAssets = { jsGzip: 14_600, cssGzip: 23_000, fontBytes: 220_000 };
+// The Guide keeps inline code and the punctuation after it on one line with one element for each pair.
+// /docs/commands/ has 86 of them, for a sum of 880 elements.
+const docsBudget = { rawBytes: 55_000, gzipBytes: 15_000, elements: 920 };
 for (const topic of guidePages) {
   const file = `${guideUrl(topic.slug).slice(1)}index.html`;
   BUDGETS[file] ??= docsBudget;

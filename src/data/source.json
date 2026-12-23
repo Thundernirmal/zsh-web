@@ -1,7 +1,8 @@
 {
   "repository": "https://github.com/Thundernirmal/zsh",
-  "commit": "cd515399c9b1075b14c00f48dc434320ad419b08",
-  "sourceDate": "2026-12-22T07:32:54+05:30",
-  "schemaVersion": 9,
+  "release": "v2026.12.23",
+  "commit": "f67deb9f881f87a9e4ed7a60d504b775764cdf52",
+  "sourceDate": "2026-12-22T17:12:12+05:30",
+  "schemaVersion": 12,
   "fzfMinimum": "0.68.0"
 }

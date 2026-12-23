@@ -1,0 +1,271 @@
+import { expect, test, type Page } from '@playwright/test';
+import { headerLink, waitForSearchIsland } from '../helpers';
+
+const rows = (page: Page) => page.locator('[data-command]');
+const row = (page: Page, name: string) => page.locator(`[data-command="${name}"]`);
+const opened = (page: Page) => page.locator('[data-slot="accordion-content"]');
+const trigger = (page: Page, name: string) => row(page, name).locator('[data-slot="accordion-trigger"]');
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** Keeps the code of the search island on hold, as on a slow connection. */
+async function holdIsland(page: Page) {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => { release = resolve; });
+	await page.route(/\/_astro\/(SearchCommands|TipsExplorer)[^/]*\.js/, async (route) => {
+		await released;
+		await route.continue();
+	});
+	return release;
+}
+
+for (const { route, noun, list } of [
+	{ route: '/commands/', noun: 'result', list: '[data-command]' },
+	{ route: '/tips/', noun: 'tip', list: '[role="listitem"]' },
+]) {
+	test(`text that a user types before ${route} is ready stays and filters the list`, async ({ page }) => {
+		const release = await holdIsland(page);
+		await page.goto(route, { waitUntil: 'domcontentloaded' });
+		const search = page.getByRole('searchbox');
+		await search.pressSequentially('croot');
+		release();
+		await waitForSearchIsland(page);
+		await expect(search).toHaveValue('croot');
+		const count = page.getByText(new RegExp(`^\\d+ ${noun}s?$`)).first();
+		await expect(count).toBeVisible();
+		await expect.poll(async () => Number.parseInt(await count.innerText(), 10) === await page.locator(list).count()).toBe(true);
+		await expect(page).toHaveURL(/q=croot/);
+	});
+
+	test(`${route} keeps its content while a user types fast`, async ({ page }) => {
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(error.message));
+		const search = page.getByRole('searchbox');
+		await search.evaluate(async (element: HTMLInputElement) => {
+			const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+			for (let press = 1; press <= 150; press += 1) {
+				setValue.call(element, 'upkg'.slice(0, 1 + (press % 4)));
+				element.dispatchEvent(new Event('input', { bubbles: true }));
+				await new Promise((resolve) => { setTimeout(resolve, 5); });
+			}
+		});
+		await search.fill('upkg');
+		await expect(search).toHaveValue('upkg');
+		await expect(page.locator(list).first()).toBeVisible();
+		await expect(page).toHaveURL(/q=upkg$/);
+		expect(errors).toEqual([]);
+	});
+}
+
+test('a filter that hides the open row removes it from the URL, and the search stays after reload and Back', async ({ page }) => {
+	await page.goto('/commands/?command=function%3Aupkg');
+	await expect(trigger(page, 'upkg')).toBeFocused();
+	const search = page.getByRole('searchbox');
+	await search.fill('commit');
+	await expect(row(page, 'gun')).toBeVisible();
+	await expect(row(page, 'upkg')).toHaveCount(0);
+	await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'commit' && !url.searchParams.has('command'));
+	const names = await rows(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-command')));
+
+	await row(page, 'gun').locator('a[href="/commands/gun/"]').click();
+	await expect(page).toHaveURL(/\/commands\/gun\/$/);
+	await page.goBack();
+	for (const step of ['Back', 'reload']) {
+		if (step === 'reload') await page.reload();
+		await waitForSearchIsland(page);
+		await expect(search, step).toHaveValue('commit');
+		await expect.poll(() => rows(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-command'))), step).toEqual(names);
+		await expect(opened(page), step).toHaveCount(0);
+	}
+});
+
+test('a reload directly after one paste keeps the text', async ({ page }) => {
+	for (const route of ['/commands/', '/tips/']) {
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		// The time since the last history update is longer than the interval between updates.
+		await page.waitForTimeout(700);
+		await page.getByRole('searchbox').fill('croot');
+		await page.reload();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('croot');
+		await expect(page).toHaveURL(/q=croot$/);
+	}
+});
+
+test('a reload directly after a key press keeps all the text', async ({ page }) => {
+	for (const route of ['/commands/', '/tips/']) {
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		await page.keyboard.type('croot');
+		await page.reload();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox')).toHaveValue('croot');
+		await expect(page).toHaveURL(/q=croot$/);
+		// A new visit does not use the old text.
+		await page.goto('/troubleshooting/');
+		await page.goto(route);
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox')).toHaveValue('');
+	}
+});
+
+test('Back directly after a change keeps the change for Forward', async ({ page }) => {
+	await page.goto('/troubleshooting/');
+	for (const route of ['/commands/', '/tips/']) {
+		await headerLink(page, route).click();
+		await expect(page).toHaveURL(new RegExp(`${route}$`));
+		await waitForSearchIsland(page);
+		// The first key makes a history update, and the other keys wait for the next one.
+		await page.keyboard.type('croot');
+		await page.evaluate(() => history.back());
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+		await page.goForward();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('croot');
+		await expect(page).toHaveURL(/q=croot$/);
+
+		await page.goBack();
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+		// A new visit does not use the old text.
+		await headerLink(page, route).click();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('');
+		await page.goBack();
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+	}
+});
+
+test('Back after the page changed keeps the number of tips for Forward', async ({ page }) => {
+	await page.goto('/troubleshooting/');
+	await headerLink(page, '/tips/').click();
+	await expect(page).toHaveURL(/\/tips\/$/);
+	await waitForSearchIsland(page);
+	await page.evaluate(() => {
+		const more = () => [...document.querySelectorAll('button')].find((button) => /^Show 24 more tips$/i.test(button.textContent!.trim()))!;
+		more().click();
+		return new Promise<void>((resolve) => { setTimeout(() => { more().click(); history.back(); resolve(); }, 100); });
+	});
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Troubleshooting');
+	await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition', /.+/);
+	await page.goForward();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+});
+
+test('reload, Back and the top link do not move the page to the open row', async ({ page }) => {
+	await page.goto('/commands/?command=function%3Aupkg');
+	await expect(trigger(page, 'upkg')).toBeFocused();
+	await expect(opened(page)).toBeVisible();
+	await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => Math.round((history.state as { scrollY: number }).scrollY))).toBe(400);
+
+	await page.reload();
+	await expect(opened(page)).toBeVisible();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 400)).toBeLessThanOrEqual(24);
+
+	// A click on a link in the sticky header makes Playwright scroll the page, so use the keyboard.
+	await headerLink(page, '/tips/').evaluate((element) => element.focus({ preventScroll: true }));
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/tips\/$/);
+	await page.goBack();
+	await expect(opened(page)).toBeVisible();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 400)).toBeLessThanOrEqual(24);
+
+	await page.locator('a.footer-top').click();
+	await expect(page).toHaveURL(/#top$/);
+	await expect(opened(page)).toBeVisible();
+	await waitForReady(page);
+	await expect.poll(() => scrollY(page)).toBe(0);
+	await page.waitForTimeout(500);
+	expect(await scrollY(page)).toBe(0);
+	// The row stays open for the user who goes down again.
+	await expect(row(page, 'upkg').locator('[data-slot="accordion-content"]')).toBeAttached();
+});
+
+/** The island has applied its state, and the page has had time to move. */
+async function waitForReady(page: Page) {
+	await expect(page.locator('[data-search-page] astro-island[ssr]')).toHaveCount(0);
+	await page.waitForTimeout(400);
+}
+
+test('Back before the search of the next page is ready keeps the position', async ({ page }) => {
+	await page.goto('/commands/?command=function%3Aupkg');
+	await expect(trigger(page, 'upkg')).toBeFocused();
+	await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => Math.round((history.state as { scrollY: number }).scrollY))).toBe(400);
+
+	const releaseIsland = await holdIsland(page);
+	await headerLink(page, '/tips/').evaluate((element) => element.focus({ preventScroll: true }));
+	await page.keyboard.press('Enter');
+	await expect(page.locator('#tips-search')).toBeVisible();
+	let releasePage = () => {};
+	const released = new Promise<void>((resolve) => { releasePage = resolve; });
+	await page.route('**/commands/?command=*', async (route) => {
+		await released;
+		await route.continue();
+	});
+	await page.goBack();
+	// The router writes a late scroll of the tips into the entry of the commands.
+	await page.evaluate(() => window.scrollTo({ top: 50, behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => (history.state as { scrollY: number }).scrollY)).toBe(50);
+	// The search of the tips starts while the address is already the address of the commands.
+	releaseIsland();
+	await expect(page.locator('#tips-search')).toBeAttached();
+	await expect(page.locator('[data-search-page] astro-island[ssr]')).toHaveCount(0);
+	releasePage();
+
+	await expect(opened(page)).toBeVisible();
+	await waitForReady(page);
+	await expect.poll(async () => Math.abs(await scrollY(page) - 400)).toBeLessThanOrEqual(24);
+	await expect(page).toHaveURL(/command=function%3Aupkg$/);
+});
+
+test('Back keeps the number of tips and the position', async ({ page }) => {
+	await page.goto('/tips/');
+	await waitForSearchIsland(page);
+	const tips = page.getByRole('listitem');
+	for (const count of [48, 72]) {
+		await page.getByRole('button', { name: /^Show 24 more tips$/i }).click();
+		await expect(tips).toHaveCount(count);
+	}
+	const link = tips.locator('a[href^="/commands/"]').nth(40);
+	await link.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+	await expect.poll(() => page.evaluate(() => Math.abs((history.state as { scrollY: number }).scrollY - window.scrollY) < 1)).toBe(true);
+	// Compare the position of the row on the screen, because a font that loads can move the page by some pixels.
+	const linkTop = () => link.evaluate((element) => element.getBoundingClientRect().top);
+	const before = await linkTop();
+	expect(await scrollY(page)).toBeGreaterThan(1000);
+	await link.click();
+	await expect(page).toHaveURL(/\/commands\/[^/]+\/$/);
+	await page.goBack();
+	await expect(tips).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await linkTop() - before)).toBeLessThanOrEqual(24);
+	await page.reload();
+	await expect(tips).toHaveCount(72);
+	await expect.poll(async () => Math.abs(await linkTop() - before)).toBeLessThanOrEqual(24);
+});
+
+test('a URL with a filter shows no row before the filter applies', async ({ page }) => {
+	const release = await holdIsland(page);
+	for (const [route, list, count] of [
+		['/commands/?q=croot', '[data-command]', 55],
+		['/commands/?cat=git', '[data-command]', 55],
+		['/tips/?q=croot', '[role="listitem"]', 24],
+	] as const) {
+		await page.goto(route, { waitUntil: 'domcontentloaded' });
+		await expect(page.getByRole('searchbox')).toBeVisible();
+		await expect(page.locator(list)).toHaveCount(count);
+		await expect(page.locator(list).first()).toBeHidden();
+		await expect(page.locator('main [data-list-results]').first()).toBeHidden();
+	}
+	// A page without a filter shows its list at once.
+	await page.goto('/commands/', { waitUntil: 'domcontentloaded' });
+	await expect(rows(page).first()).toBeVisible();
+	await page.goto('/commands/?q=croot', { waitUntil: 'domcontentloaded' });
+	release();
+	await expect(row(page, 'croot')).toBeVisible();
+	await expect.poll(() => rows(page).count()).toBeLessThan(55);
+});

@@ -2,7 +2,7 @@ import { getCollection, render } from 'astro:content';
 
 import { commandLinkTargets, resolveCommandLink } from '@/lib/command-links-plugin.mjs';
 import { guideNavigationTitle, guidePages, guideUrl } from '@/lib/guide-topics.mjs';
-import type { ShellCommand } from '@/lib/shell-docs';
+import { commandHref, type ShellCommand } from '@/lib/shell-docs';
 
 export interface GuideSection {
   href: string;
@@ -19,7 +19,9 @@ let mentions: Promise<Map<string, GuideTopicMentions[]>> | undefined;
 
 /**
  * Guide sections that mention each command, keyed by the command's reference
- * href. Uses the same matching rules as the guide's inline command links.
+ * href. Uses the same matching rules as the guide's inline command links. The
+ * names of global aliases (`G`, `NE`) are too short to match in prose, so their
+ * link goes to the section that lists them and tells how to enable them.
  */
 export function guideMentions(commands: ShellCommand[]) {
   return (mentions ??= collectMentions(commands));
@@ -73,6 +75,19 @@ async function collectMentions(commands: ShellCommand[]) {
         `Guide mentions for ${page.slug} found ${headingIndex + 1} Markdown headings but ${headings.length} rendered headings.`,
       );
     }
+  }
+
+  const globalAliases = commands.filter(({ type }) => type === 'global_alias');
+  if (globalAliases.length === 0) return result;
+  const page = guidePages.find(({ slug }) => slug === 'shell-basics');
+  const entry = entries.find(({ id }) => id === page?.slug);
+  const heading = entry && (await render(entry)).headings.find(({ slug }) => slug === 'global-aliases');
+  if (!page || !heading) throw new Error('The Guide has no "Global aliases" section in shell-basics.');
+  const href = guideUrl(page.slug);
+  for (const command of globalAliases) {
+    result.set(commandHref(command), [
+      { topic: guideNavigationTitle(page), href, sections: [{ href: `${href}#${heading.slug}`, title: heading.text }] },
+    ]);
   }
   return result;
 }

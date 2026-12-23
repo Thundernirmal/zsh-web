@@ -10,8 +10,10 @@ const { slug, sections = [] } = Astro.props;
 <nav aria-label="Guide navigation" class="docs-topic-nav">
   {guidePages.map((page) => <>
     <a href={guideUrl(page.slug)} aria-current={page.slug === slug ? 'page' : undefined} data-topic-link>{guideNavigationTitle(page)}</a>
-    {page.slug === slug && sections.length > 0 && <ul class="docs-topic-sections" aria-label="On This Page">
-      {sections.map((heading) => <li><a href={`#${heading.slug}`} class:list={{ 'docs-outline-nested': heading.depth > 2 }}>{heading.text}</a></li>)}
-    </ul>}
+    {page.slug === slug && sections.length > 0 && <div role="group" class="docs-topic-sections" aria-label="On this page">
+      {sections.map((heading) => <a href={`#${heading.slug}`} data-depth={heading.depth}>{heading.text}</a>)}
+    </div>}
   </>)}
+  <a href="/get-started/" class="docs-setup-link">Get started</a>
+  <a href="/troubleshooting/">Troubleshooting</a>
 </nav>

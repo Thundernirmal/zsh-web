@@ -1,107 +1,101 @@
 ---
-import { RefreshCwIcon } from 'lucide-react';
-import { getCollection } from 'astro:content';
+import { CheckIcon, CopyIcon, RefreshCwIcon } from 'lucide-react';
 import { CategoryIcon } from '@/components/CategoryBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { categoryLabels, categoryOrder, categoryTokens } from '@/lib/categories';
-import { formatLabel, tipSourceLabel } from '@/lib/shell-docs';
+import { cn } from '@/lib/utils';
+import { homeTips } from '@/pages/tips.json';
 
-const rouletteCategories = categoryOrder;
-const tips = (await getCollection('tips')).map(({ data }) => data);
-// The card opens on a real tip (the catalogue's first, so builds stay deterministic)
-// instead of placeholder badges that a click would swap out.
-const initialTip = tips[0];
-const initialLabel = initialTip ? (categoryLabels[initialTip.category] ?? formatLabel(initialTip.category)) : '';
-const initialToken = initialTip ? (categoryTokens[initialTip.category] ?? initialTip.category) : '';
-const initialSource = initialTip ? tipSourceLabel(initialTip, initialLabel) : undefined;
-const iconCategory = initialTip && rouletteCategories.includes(initialTip.category as (typeof rouletteCategories)[number]) ? initialTip.category : 'fallback';
+const tips = await homeTips();
+// The card starts with a real tip. It is the first tip of the catalogue, so each build gives the same page.
+const tip = tips[0]!;
+const [before, ...after] = tip.name ? tip.text.split(tip.name) : [tip.text];
 // Invisible copies of the longest tip and availability note share the grid cell with the
 // live text, so the card is always as tall as its tallest content and never shifts.
 // Height depends on width and on long unbreakable tokens, so a few likely-tallest candidates
 // (longest overall and longest single word) are stacked; the script trims them to the tallest.
 const candidates = (values: string[]) => {
   const longestWord = (value: string) => Math.max(...value.split(/\s+/).map((word) => word.length));
-  const byLength = [...values].sort((a, b) => b.length - a.length).slice(0, 3);
-  const byWord = [...values].sort((a, b) => longestWord(b) - longestWord(a)).slice(0, 3);
+  const byLength = [...values].sort((a, b) => b.length - a.length).slice(0, 2);
+  const byWord = [...values].sort((a, b) => longestWord(b) - longestWord(a)).slice(0, 2);
   return [...new Set([...byLength, ...byWord])];
 };
 const textCandidates = candidates(tips.map((tip) => tip.text));
 const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availability ? [tip.availability] : [])));
+const categories = categoryOrder.filter((category) => tips.some((entry) => entry.category === category));
+/** The part of the taxonomy that the script uses. */
+const forScript = (values: Readonly<Record<string, string>>) => JSON.stringify(Object.fromEntries(categories.map((category) => [category, values[category]])));
+const copyNoun = tip.copy ? 'command' : 'tip';
 ---
 
 <div
 	class="tip-field"
-	style={initialTip ? `--roulette-category: var(--category-${initialToken})` : undefined}
+	style={`--roulette-category: var(--category-${categoryTokens[tip.category]})`}
 	data-tip-roulette
-	data-category-labels={JSON.stringify(categoryLabels)}
-	data-category-tokens={JSON.stringify(categoryTokens)}
+	data-category-labels={forScript(categoryLabels)}
+	data-category-tokens={forScript(categoryTokens)}
 >
 	<div class="sr-only" aria-live="polite" aria-atomic="true" data-tip-announcement></div>
 
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
-		<div class="tip-text grid items-start">
+		<div class="tip-text grid grid-cols-[minmax(0,1fr)] items-start wrap-anywhere">
 			{textCandidates.map((candidate, index) => (
 				<p class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</p>
 			))}
-			<p class="col-start-1 row-start-1 text-pretty" data-tip-text>
-				{initialTip?.text ?? 'Choose Show Random Tip to explore shell shortcuts, functions, and keybindings.'}
-			</p>
+			<p class="col-start-1 row-start-1 text-pretty" data-tip-text>{before}{tip.name && <a class="text-link" href={tip.href} translate="no">{tip.name}</a>}{after.join(tip.name)}</p>
 		</div>
 
-		<div class="tip-meta grid gap-1" data-tip-metadata>
+		<div class="tip-meta grid grid-cols-[minmax(0,1fr)] gap-1">
 			<div class="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1">
-				<span class="inline-flex" data-tip-category-wrapper hidden={!initialTip}>
-					<Badge variant="plain" className="text-(--roulette-category,var(--foreground))" data-tip-category data-category={initialTip?.category}>
-						{rouletteCategories.map((category) => (
-							<CategoryIcon category={category} className={category === iconCategory ? undefined : 'hidden'} data-icon="inline-start" data-tip-category-icon={category} />
+				<span class="inline-flex">
+					<Badge variant="plain" className="text-(--roulette-category,var(--foreground))" data-tip-category data-category={tip.category}>
+						{categories.map((category) => (
+							<CategoryIcon category={category} className={category === tip.category ? undefined : 'hidden'} data-icon="inline-start" data-tip-category-icon={category} />
 						))}
-						<CategoryIcon category="all" className={iconCategory === 'fallback' ? undefined : 'hidden'} data-icon="inline-start" data-tip-category-icon="fallback" />
-						<span data-tip-category-label>{initialLabel}</span>
+						<span data-tip-category-label>{categoryLabels[tip.category]}</span>
 					</Badge>
 				</span>
-				<span class="inline-flex" data-tip-source-wrapper hidden={!initialSource}>
-					<Badge variant="plain" data-tip-source>{initialSource}</Badge>
+				<span class="inline-flex" hidden={!tip.source}>
+					<Badge variant="plain" data-tip-source>{tip.source}</Badge>
 				</span>
 			</div>
-			<div class="grid text-sm leading-6 sm:text-base">
+			<div class="grid grid-cols-[minmax(0,1fr)] wrap-anywhere text-sm leading-6 sm:text-base">
 				{availabilityCandidates.map((candidate, index) => (
 					<span class="invisible col-start-1 row-start-1 text-pretty" aria-hidden="true" data-tip-availability-sizer={index === 0 ? '' : undefined} data-tip-sizer-extra={index === 0 ? undefined : ''}>{candidate}</span>
 				))}
-				<span class="col-start-1 row-start-1 text-pretty" data-tip-availability hidden={!initialTip?.availability}>{initialTip?.availability}</span>
+				<span class="col-start-1 row-start-1 text-pretty" data-tip-availability hidden={!tip.availability}>{tip.availability}</span>
 			</div>
 		</div>
 	</div>
 
-	<button
-		type="button"
-		class:list={[buttonVariants({ size: 'lg' }), 'w-full sm:w-auto sm:justify-self-start']}
-		data-tip-action
-	>
-		<RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-		<span data-tip-action-label>Show Random Tip</span>
-	</button>
+	<div class="flex flex-wrap gap-2">
+		<button type="button" class={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-11 flex-1 whitespace-normal')} data-tip-action>
+			<RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+			<span data-tip-action-label>Show random tip</span>
+		</button>
+		{/* The script of ShellSnippet operates this button. It reads the text, the noun and the label at each click. */}
+		<div data-shell-snippet data-copy-text={tip.copy ?? tip.text} data-copy-noun={copyNoun} data-copy-label={`Copy ${copyNoun}`}>
+			<button type="button" class={cn(buttonVariants({ variant: 'outline' }), 'size-11 aria-disabled:opacity-50 sm:size-11')} data-copy-button aria-label={`Copy ${copyNoun}`} title={`Copy ${copyNoun}`}>
+				<CopyIcon data-copy-icon aria-hidden="true" />
+				<CheckIcon className="hidden" data-copied-icon aria-hidden="true" />
+			</button>
+			<span class="sr-only" data-copy-status role="status"></span>
+		</div>
+	</div>
 </div>
 
 <script>
-	import { formatLabel, tipSourceLabel } from '@/lib/shell-docs';
+	import type { HomeTip } from '@/pages/tips.json';
 
-	interface ShellTip {
-		text: string;
-		category: string;
-		source?: string;
-		availability?: string;
-		commandName?: string;
-	}
-
-	let tipsPromise: Promise<ShellTip[]> | undefined;
+	let tipsPromise: Promise<HomeTip[]> | undefined;
 	let cleanUpRoulette: (() => void) | undefined;
 
 	const loadTips = () => {
 		tipsPromise ??= fetch('/tips.json')
 			.then((response) => {
-				if (!response.ok) throw new Error('Unable to load tips');
-				return response.json() as Promise<ShellTip[]>;
+				if (!response.ok) throw new Error('No tips');
+				return response.json() as Promise<HomeTip[]>;
 			})
 			.catch((error) => {
 				tipsPromise = undefined;
@@ -115,37 +109,30 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 		cleanUpRoulette?.();
 
 		const root = document.querySelector<HTMLElement>('[data-tip-roulette]');
-		const text = root?.querySelector<HTMLElement>('[data-tip-text]');
-		const announcement = root?.querySelector<HTMLElement>('[data-tip-announcement]');
-		const category = root?.querySelector<HTMLElement>('[data-tip-category]');
-		const categoryWrapper = root?.querySelector<HTMLElement>('[data-tip-category-wrapper]');
-		const categoryLabel = root?.querySelector<HTMLElement>('[data-tip-category-label]');
-		const categoryIcons = Array.from(root?.querySelectorAll<SVGElement>('[data-tip-category-icon]') ?? []);
-		const source = root?.querySelector<HTMLElement>('[data-tip-source]');
-		const sourceWrapper = root?.querySelector<HTMLElement>('[data-tip-source-wrapper]');
-		const availability = root?.querySelector<HTMLElement>('[data-tip-availability]');
-		const action = root?.querySelector<HTMLButtonElement>('[data-tip-action]');
-		const textSizer = root?.querySelector<HTMLElement>('[data-tip-sizer]');
-		const availabilitySizer = root?.querySelector<HTMLElement>('[data-tip-availability-sizer]');
-		const actionLabel = root?.querySelector<HTMLElement>('[data-tip-action-label]');
+		if (!root) return;
+		const select = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+		const text = select('tip-text');
+		const announcement = select('tip-announcement');
+		const category = select('tip-category');
+		const source = select('tip-source');
+		const availability = select('tip-availability');
+		const action = select('tip-action');
+		const actionLabel = select('tip-action-label');
+		const copy = select('shell-snippet');
+		const copyButton = select<HTMLButtonElement>('copy-button');
 
-		if (!root || !text || !announcement || !category || !categoryWrapper || !categoryLabel || !source || !sourceWrapper || !availability || !action || !actionLabel) return;
-
-		const categoryLabels: Record<string, string> = JSON.parse(root.dataset.categoryLabels ?? '{}');
-		const categoryTokens: Record<string, string> = JSON.parse(root.dataset.categoryTokens ?? '{}');
+		const categoryLabels: Record<string, string> = JSON.parse(root.dataset.categoryLabels!);
+		const categoryTokens: Record<string, string> = JSON.parse(root.dataset.categoryTokens!);
 
 		const controller = new AbortController();
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		let interval = 0;
-		let finalTip: ShellTip | undefined;
-		let spinning = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let finalTip: HomeTip | undefined;
 
 		// The build-time sizers hold the longest strings, but wrapping depends on width and on
 		// unbreakable tokens. Once the catalogue is loaded, keep whichever entry renders tallest at
 		// the current width so no tip can grow the card, and re-measure when the width changes.
-		let loadedTips: ShellTip[] | undefined;
-		const fitTallest = (sizer: HTMLElement | null | undefined, values: string[]) => {
-			if (!sizer || values.length === 0) return;
+		let loadedTips: HomeTip[] | undefined;
+		const fitTallest = (sizer: HTMLElement, values: string[]) => {
 			let tallest = sizer.textContent ?? '';
 			let height = 0;
 			for (const value of values) {
@@ -166,8 +153,8 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 			if (!loadedTips) return;
 			// Measuring needs one sizer per slot; the extra build-time sizers can go.
 			root.querySelectorAll('[data-tip-sizer-extra]').forEach((extra) => extra.remove());
-			fitTallest(textSizer, [...textCandidates, ...loadedTips.map((tip) => tip.text)]);
-			fitTallest(availabilitySizer, [...availabilityCandidates, ...loadedTips.flatMap((tip) => (tip.availability ? [tip.availability] : []))]);
+			fitTallest(select('tip-sizer'), [...textCandidates, ...loadedTips.map((tip) => tip.text)]);
+			fitTallest(select('tip-availability-sizer'), [...availabilityCandidates, ...loadedTips.flatMap((tip) => (tip.availability ? [tip.availability] : []))]);
 		};
 		let measuredWidth = root.clientWidth;
 		const resizeObserver = new ResizeObserver(() => {
@@ -177,75 +164,92 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 		});
 		resizeObserver.observe(root);
 
-		const showTip = (tip: ShellTip, announce = false) => {
+		// Without a category, the text is a message and not a tip.
+		const showTip = (tip: Partial<HomeTip> & { text: string }) => {
+			const { name, href } = tip;
 			text.textContent = tip.text;
+			if (name && href) {
+				const start = tip.text.indexOf(name);
+				const link = Object.assign(document.createElement('a'), { className: 'text-link', href, textContent: name, translate: false });
+				text.replaceChildren(tip.text.slice(0, start), link, tip.text.slice(start + name.length));
+			}
+			category.parentElement!.hidden = copy.hidden = !tip.category;
 			category.dataset.category = tip.category;
-			const label = categoryLabels[tip.category] ?? formatLabel(tip.category);
-			categoryLabel.textContent = label;
-			const selectedIcon = categoryIcons.find((icon) => icon.dataset.tipCategoryIcon === tip.category)
-				?? categoryIcons.find((icon) => icon.dataset.tipCategoryIcon === 'fallback');
-			categoryIcons.forEach((icon) => icon.classList.toggle('hidden', icon !== selectedIcon));
-			categoryWrapper.hidden = false;
-
-			const sourceLabel = tipSourceLabel(tip, label);
-			source.textContent = sourceLabel ?? '';
-			sourceWrapper.hidden = !sourceLabel;
+			select('tip-category-label').textContent = categoryLabels[tip.category!];
+			root.querySelectorAll<SVGElement>('[data-tip-category-icon]').forEach((icon) => icon.classList.toggle('hidden', icon.dataset.tipCategoryIcon !== tip.category));
+			source.textContent = tip.source ?? '';
+			source.parentElement!.hidden = !tip.source;
 			availability.textContent = tip.availability ?? '';
 			availability.hidden = !tip.availability;
 
-			if (announce) announcement.textContent = tip.text;
+			const noun = tip.copy ? 'command' : 'tip';
+			copy.dataset.copyText = tip.copy ?? tip.text;
+			copy.dataset.copyNoun = noun;
+			copy.dataset.copyLabel = copyButton.title = `Copy ${noun}`;
+			copyButton.setAttribute('aria-label', copyButton.title);
+			copy.dispatchEvent(new Event('snippet-change'));
 		};
 
-		const finish = (tip: ShellTip) => {
-			if (interval) window.clearInterval(interval);
-			interval = 0;
-			spinning = false;
+		const finish = (tip: HomeTip) => {
+			clearTimeout(timer);
 			finalTip = undefined;
-			showTip(tip, true);
-			// The label takes the colour of the tip it lands on, once, rather than flashing through the spin.
-			root.style.setProperty('--roulette-category', `var(--category-${categoryTokens[tip.category] ?? tip.category})`);
-			actionLabel.textContent = 'Show Random Tip';
+			copyButton.removeAttribute('aria-disabled');
+			showTip(tip);
+			announcement.textContent = tip.text;
+			// The label gets the color of the last tip one time only, so it does not flash.
+			root.style.setProperty('--roulette-category', `var(--category-${categoryTokens[tip.category]})`);
 		};
 
 		const spin = async () => {
-			if (spinning && finalTip) {
+			// A second press shows the last tip immediately.
+			if (finalTip) {
 				finish(finalTip);
 				return;
 			}
-
-			action.disabled = true;
-			actionLabel.textContent = 'Loading…';
+			// A disabled button loses the focus, so this one stays enabled and ignores the press.
+			if (action.hasAttribute('aria-disabled')) return;
+			action.setAttribute('aria-disabled', 'true');
+			actionLabel.textContent = 'Wait…';
 
 			try {
 				const tips = await loadTips();
 				if (controller.signal.aborted) return;
-				if (tips.length === 0) throw new Error('No tips available');
+				if (tips.length === 0) throw new Error('No tips');
 				if (!loadedTips) {
 					loadedTips = tips;
 					reserveSpace();
 				}
 
-				finalTip = tips[Math.floor(Math.random() * tips.length)];
-				if (reducedMotion.matches) {
-					finish(finalTip);
+				actionLabel.textContent = 'Show random tip';
+				const randomTip = () => tips[Math.floor(Math.random() * tips.length)];
+				const last = randomTip();
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					finish(last);
 					return;
 				}
 
-				spinning = true;
-				actionLabel.textContent = 'Show Tip Now';
-				let iterations = 0;
-				interval = window.setInterval(() => {
-					showTip(tips[Math.floor(Math.random() * tips.length)]);
-					iterations += 1;
-					if (iterations >= 12 && finalTip) finish(finalTip);
-				}, 80);
+				// Five changes in 600ms. Each one comes 30ms later than the one before it.
+				finalTip = last;
+				// The text changes faster than a user can read it, so Copy waits for the last tip.
+				copyButton.setAttribute('aria-disabled', 'true');
+				const step = (delay: number) => {
+					timer = setTimeout(() => {
+						if (delay === 180) {
+							finish(last);
+							return;
+						}
+						showTip(randomTip());
+						step(delay + 30);
+					}, delay);
+				};
+				step(60);
 			} catch {
 				if (controller.signal.aborted) return;
-				text.textContent = 'Tips could not be loaded. Try again.';
+				showTip({ text: 'The tips did not load. Try again.' });
 				announcement.textContent = text.textContent;
-				actionLabel.textContent = 'Try Again';
+				actionLabel.textContent = 'Try again';
 			} finally {
-				if (!controller.signal.aborted) action.disabled = false;
+				action.removeAttribute('aria-disabled');
 			}
 		};
 
@@ -254,7 +258,7 @@ const availabilityCandidates = candidates(tips.flatMap((tip) => (tip.availabilit
 		cleanUpRoulette = () => {
 			controller.abort();
 			resizeObserver.disconnect();
-			if (interval) window.clearInterval(interval);
+			clearTimeout(timer);
 		};
 	};
 

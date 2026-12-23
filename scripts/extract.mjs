@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, commandSlug, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -55,6 +55,82 @@ if (unknownArguments.length > 0) {
   throw new Error(`Unknown extractor argument${unknownArguments.length === 1 ? '' : 's'}: ${unknownArguments.join(', ')}`);
 }
 
+const REPOSITORY = 'https://github.com/Thundernirmal/zsh';
+const RELEASE_TAG = /^v\d{4}\.\d{2}\.\d{2}(?:\.\d+)?$/;
+
+function stop(message) {
+  console.error(`[extract] ${message}`);
+  process.exit(1);
+}
+
+function git(...args) {
+  return execFileSync('git', ['-C', ZSH_DIR, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function cloneSteps(tag, script) {
+  return [
+    '  src=$(mktemp -d)',
+    `  git clone --branch "${tag}" ${REPOSITORY}.git "$src/zsh"`,
+    `  ZSH_CONFIG_DIR="$src/zsh" npm run ${script}`,
+  ].join('\n');
+}
+
+// The site documents a release of the shell repository, not a commit of its
+// branch. Check this first: a source at a different commit can also have
+// different files, and the errors about these files do not show the cause.
+function readSourceRevision() {
+  let commit;
+  try {
+    commit = git('rev-parse', 'HEAD');
+  } catch {
+    stop(`${ZSH_DIR} is not a Git checkout. Set ZSH_CONFIG_DIR to a clean clone of a shell release tag.`);
+  }
+
+  const pinnedFile = path.join(DATA_DIR, 'source.json');
+  const pinned = CHECK_ONLY && fs.existsSync(pinnedFile) ? JSON.parse(fs.readFileSync(pinnedFile, 'utf8')) : undefined;
+  if (pinned && pinned.commit !== commit) {
+    stop(
+      `The snapshot documents shell release ${pinned.release} (commit ${pinned.commit.slice(0, 8)}), but ${ZSH_DIR} is at commit ${commit.slice(0, 8)}.\n`
+      + `Clone the release, then check again:\n${cloneSteps(pinned.release, 'sync:check')}`,
+    );
+  }
+
+  if (git('status', '--porcelain')) {
+    stop(`${ZSH_DIR} has changes that are not in a commit. Use a clean clone of a shell release tag.`);
+  }
+
+  const releases = git('tag', '--points-at', 'HEAD', '--sort=-version:refname').split('\n').filter((tag) => RELEASE_TAG.test(tag));
+  // The installation instructions clone the recorded tag. If the tag is not at the
+  // recorded commit, a user gets different files, or the clone fails.
+  if (pinned && !releases.includes(pinned.release)) {
+    let tagged;
+    try {
+      tagged = git('rev-parse', '--verify', '--quiet', `refs/tags/${pinned.release}^{commit}`);
+    } catch {
+      tagged = undefined;
+    }
+    stop(
+      `The snapshot documents shell release ${pinned.release} (commit ${commit.slice(0, 8)}), but in ${ZSH_DIR} that tag `
+      + `${tagged ? `is at commit ${tagged.slice(0, 8)}` : 'is missing'}.\n`
+      + 'If the tag is correct on GitHub, get the tags or clone the release, then check again:\n'
+      + `${cloneSteps(pinned.release, 'sync:check')}\n`
+      + 'If the tag moved or is not on GitHub, sync again from the latest release.',
+    );
+  }
+  const release = pinned?.release ?? releases[0];
+  if (!release) {
+    stop(
+      `Commit ${commit.slice(0, 8)} in ${ZSH_DIR} has no release tag. The site documents only a shell release.\n`
+      + 'Clone the latest release, then sync again:\n'
+      + `  tag=$(gh release view -R Thundernirmal/zsh --json tagName --jq .tagName)\n${cloneSteps('$tag', 'sync')}`,
+    );
+  }
+
+  return { repository: REPOSITORY, release, commit, sourceDate: git('show', '-s', '--format=%cI', 'HEAD') };
+}
+
+const SOURCE_REVISION = readSourceRevision();
+
 // Single authoritative floor for every fuzzy picker: 40-fzf.zsh hard-blocks
 // older builds, so availability text must quote the same version it enforces.
 function extractFzfMinVersion() {
@@ -74,7 +150,7 @@ const FZF_MIN_LABEL = `fzf ${FZF_MIN_VERSION}+`;
 const HELP_CHECK_AVAILABILITY = {
   zoxide: 'Available when zoxide is installed',
   'zoxide-fzf': `Available when zoxide is installed and ${FZF_MIN_LABEL} is ready`,
-  peek: 'Available when bat or cat is installed',
+  peek: 'Available when bat, batcat or sed is installed',
   disk: 'Available when GNU find and du are installed',
   'file-search': 'Available when fd, fdfind, or GNU find is installed',
   'text-search': 'Available when ripgrep or grep is installed',
@@ -95,12 +171,20 @@ const HELP_CHECK_AVAILABILITY = {
   tail: 'Available when tail is installed',
 };
 
+// The function that prints the help text of a command.
 const FUNCTION_DOC_HELPERS = {
   upkg: '_upkg_usage',
   npkg: '_npkg_usage',
   cgm: '_cgm_usage',
   ztheme: '_ztheme_usage',
   zhelp: '_zsh_help_usage',
+  ff: '_ff_usage',
+  ft: '_ft_usage',
+  extract: '_extract_usage',
+  fkill: '_fkill_usage',
+  zdoctor: '_zdoctor_usage',
+  zmachine: '_zmachine_usage',
+  zwork: 'zwork',
 };
 
 function ensureDataDir() {
@@ -134,15 +218,6 @@ function ensureSourceFilesAvailable() {
 
 function serializeJson(data) {
   return `${JSON.stringify(data, null, 2)}\n`;
-}
-
-function slugify(value) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    || 'item';
 }
 
 function hashString(value) {
@@ -265,50 +340,6 @@ function validateGuideCoverage(catalogue) {
   }
 }
 
-function cleanDocItem(text) {
-  const trimmed = text.trim();
-  if (trimmed.startsWith('--')) {
-    return trimmed;
-  }
-
-  return trimmed.replace(/^(?:[-*]\s+|\d+\.\s+)/, '').trim();
-}
-
-function parsePrintedSections(body) {
-  const sections = new Map();
-  let currentSection = null;
-
-  for (const rawLine of body.split('\n')) {
-    const line = rawLine.trim();
-    const match = line.match(/^print\s+(['"])(.*)\1$/);
-
-    if (!match) {
-      continue;
-    }
-
-    const text = match[2];
-
-    if (!text.trim()) {
-      currentSection = null;
-      continue;
-    }
-
-    if (/^[A-Z][A-Za-z /-]+:$/.test(text)) {
-      currentSection = text.slice(0, -1).toLowerCase();
-      if (!sections.has(currentSection)) {
-        sections.set(currentSection, []);
-      }
-      continue;
-    }
-
-    if (currentSection && sections.has(currentSection)) {
-      sections.get(currentSection).push(cleanDocItem(text));
-    }
-  }
-
-  return sections;
-}
-
 function conditionHasCommand(condition, command) {
   return condition.includes(`command -v ${command}`) || condition.includes(`$+commands[${command}]`);
 }
@@ -396,9 +427,8 @@ function describeCondition(condition) {
     return 'Available when fzf is installed in an interactive shell';
   }
 
-  const globalAliasMatch = condition.match(/\$\{\+\s*galiases\[([A-Za-z])\]\s*\}/);
-  if (globalAliasMatch) {
-    return `Available when the ${globalAliasMatch[1]} global alias is defined`;
+  if (/\$\{\+\s*galiases\[[A-Za-z]+\]\s*\}/.test(condition)) {
+    return GLOBAL_ALIAS_AVAILABILITY;
   }
 
   if (condition.includes('alias lt')) {
@@ -490,29 +520,45 @@ function extractFunctionDefinitions(content) {
   return definitions;
 }
 
+// The Guide gives the short names of subcommands, for example `npkg remove` / `rm`,
+// and the help text does not give all of them. The code must accept each name.
+function guideSubcommandAliases(name, body) {
+  const aliases = [];
+  for (const [, subcommand, others] of readSource(GUIDE_SOURCE).matchAll(new RegExp(`^\\| \`${name} ([a-z]+)[^\`]*\`((?: / \`[a-z]+\`)+) \\|`, 'gm'))) {
+    const words = [...others.matchAll(/`([a-z]+)`/g)].map((match) => match[1]);
+    const accepted = [...body.matchAll(/^\s*([a-z]+(?:\|[a-z]+)+)\)/gm)].map((match) => match[1].split('|'));
+    if (!accepted.some((arm) => [subcommand, ...words].every((word) => arm.includes(word)))) {
+      throw new Error(`${GUIDE_SOURCE}: the code of ${name} does not accept ${words.join(', ')} for ${subcommand}`);
+    }
+    aliases.push(...words.map((alias) => ({ alias, subcommand })));
+  }
+  return aliases;
+}
+
 function extractFunctionDocumentation(name, definition, docIndex) {
   const helperName = FUNCTION_DOC_HELPERS[name];
   const helper = helperName ? docIndex.get(helperName) : undefined;
-  const helperSections = helper ? parsePrintedSections(helper.body) : new Map();
+  const help = parseHelpText(helper?.body ?? '');
+  if (helperName && help.commands.length + help.options.length === 0) {
+    throw new Error(`${name}: no commands or options found in the help text of ${helperName}`);
+  }
   const inspectedBody = [definition.body, helper?.body].filter(Boolean).join('\n');
   const dependencies = inferFunctionDependencies(inspectedBody);
-  const features = [
-    ...(helperSections.get('commands') ?? []),
-    ...(helperSections.get('options') ?? []),
-  ];
-  const notes = [
-    ...(helperSections.get('flags') ?? []).map((entry) => `Flag: ${entry}`),
-    ...(helperSections.get('supported manager ids') ?? []).map((entry) => `Manager: ${entry}`),
-    ...(helperSections.get('notes') ?? []),
-  ];
+  const subcommands = new Set(help.commands.map((entry) => entry.split(/\s+/)[0]));
+  const aliases = help.commands.length > 0 ? guideSubcommandAliases(name, definition.body) : [];
+  const notes = [...help.options.map((entry) => `Flag: ${entry}`), ...help.notes];
 
   if (name === 'gitcount') {
     notes.push('Alias gcount points to gitcount for compatibility');
   }
 
   return {
-    examples: maybeList(helperSections.get('examples') ?? []),
-    features: maybeList(features),
+    examples: maybeList(help.examples),
+    features: maybeList([
+      ...help.commands,
+      ...aliases.filter(({ alias }) => !subcommands.has(alias)).map(({ alias, subcommand }) => `${alias.padEnd(20)} Alias for ${subcommand}`),
+    ]),
+    aliases,
     notes: maybeList(notes),
     requires: maybeList(dependencies.requires),
     optional: maybeList(dependencies.optional),
@@ -527,8 +573,9 @@ function extractFunctionDocumentation(name, definition, docIndex) {
 
 function extractAliases() {
   const aliases = [];
+  const source = readSource(ALIASES_SOURCE);
 
-  for (const rawLine of readSource(ALIASES_SOURCE).split('\n')) {
+  for (const rawLine of source.split('\n')) {
     const line = rawLine.trim();
     const match = line.match(/^alias(?:\s+--)?\s+([^=]+)=(['"])(.*)\2$/);
 
@@ -538,7 +585,7 @@ function extractAliases() {
 
     aliases.push({
       name: match[1].trim(),
-      command: match[3],
+      command: aliasExpansion(match[3], source),
       type: 'alias',
       source: ALIASES_SOURCE,
     });
@@ -700,6 +747,9 @@ function buildCommands(catalogue) {
         availability: HELP_CHECK_AVAILABILITY[help.check],
         dependencies: help.dependencies === 'none' ? undefined : help.dependencies,
         examples: maybeList([help.example]),
+        aliases: maybeList((parent.docs?.aliases ?? [])
+          .filter(({ subcommand }) => help.name === `${parentName}-${subcommand}`)
+          .map(({ alias }) => `${parentName} ${alias}`)),
       };
     }
 
@@ -726,7 +776,9 @@ function buildCommands(catalogue) {
       type: implementation.type,
       category: help.category,
       source: implementation.source,
-      availability: HELP_CHECK_AVAILABILITY[help.check],
+      availability: implementation.type === 'global_alias'
+        ? globalAliasAvailability(help.check === 'none' ? undefined : help.check)
+        : HELP_CHECK_AVAILABILITY[help.check],
       dependencies: help.dependencies === 'none' ? undefined : help.dependencies,
       examples,
       features: docs.features,
@@ -861,8 +913,7 @@ function main() {
   const contentCommands = [...commands]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((command) => {
-      const base = slugify(command.name);
-      const slug = base === 'item' ? `item-${hashString(command.name).slice(0, 6)}` : base;
+      const slug = commandSlug(command.name);
       let id = `command-${slug}`;
       let suffix = 2;
       while (seenCommandIds.has(id)) {
@@ -890,17 +941,7 @@ function main() {
       };
     });
 
-  const git = (...args) => execFileSync('git', ['-C', ZSH_DIR, ...args], { encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain', '--untracked-files=no')) {
-    throw new Error('Commit tracked shell changes before syncing a reproducible snapshot.');
-  }
-  const manifest = {
-    repository: 'https://github.com/Thundernirmal/zsh',
-    commit: git('rev-parse', 'HEAD'),
-    sourceDate: git('show', '-s', '--format=%cI', 'HEAD'),
-    schemaVersion: 9,
-    fzfMinimum: FZF_MIN_VERSION,
-  };
+  const manifest = { ...SOURCE_REVISION, schemaVersion: 12, fzfMinimum: FZF_MIN_VERSION };
   const guide = rewriteGuideLinks(readSource(GUIDE_SOURCE), manifest.repository, manifest.commit);
   const guidePages = generateGuideDocs(guide);
   const outputs = [

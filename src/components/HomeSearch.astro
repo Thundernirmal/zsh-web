@@ -1,0 +1,28 @@
+---
+import { SearchIcon } from 'lucide-react';
+---
+
+{/* A plain GET form: the reference reads ?q=, so the search needs no script here. The page loads home.css. */}
+<form class="home-search" action="/commands/" role="search">
+	<SearchIcon aria-hidden="true" />
+	<input name="q" type="search" aria-label="Search commands" placeholder="Search commands…" autocomplete="off" spellcheck="false" />
+	<kbd class="keyboard-hint hidden bg-muted px-1.5 text-xs text-muted-foreground sm:inline" aria-hidden="true">/</kbd>
+	<button type="submit">Search</button>
+</form>
+
+<script>
+	// "/" and Ctrl or Cmd+K focus the search, as on the other pages. A navigation can run this script again,
+	// but the listener stays. Thus it is added one time, and it looks for the field at each key press.
+	const onKey = (event: KeyboardEvent) => {
+		const field = document.querySelector<HTMLInputElement>('.home-search input');
+		const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+		const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && event.target !== field;
+		if (!field || !(commandK || slash)) return;
+		event.preventDefault();
+		field.focus();
+		if (commandK) field.select();
+	};
+	const state = document as Document & { homeSearchKeys?: boolean };
+	if (!state.homeSearchKeys) document.addEventListener('keydown', onKey);
+	state.homeSearchKeys = true;
+</script>

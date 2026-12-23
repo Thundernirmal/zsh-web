@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GIT_COMMAND_WORD, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import fs from 'node:fs';
+import { GIT_COMMAND_WORD, aliasExpansion, commandSlug, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+
+const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
+const commandData = (name) => readData('commands').find((command) => command.name === name);
 
 test('capability requirements preserve all/any semantics without shell expressions', () => {
   assert.equal(describeCommandCondition('if (( $+commands[pacman] && $+commands[checkupdates] && $+commands[fakeroot] )); then'), 'Available when pacman, checkupdates, and fakeroot are installed');
@@ -112,4 +116,128 @@ test('named-workspace tips are filed under navigation, like the zwork command', 
   assert.equal(inferTipCategory('Use zwork save app in a project, then zwork go app from anywhere'), 'navigation');
   assert.equal(inferTipCategory('Run zwork --pick app to filter workspaces, then Ctrl+U to see them all'), 'navigation');
   assert.equal(inferTipCategory('Use --help with any helper to see its usage'), 'utility');
+});
+
+test('global aliases and their tips give the setting that starts them', () => {
+  const setting = 'Off by default. Set ZSH_GLOBAL_ALIASES=1 before you load init.zsh.';
+  const availability = Object.fromEntries(readData('commands')
+    .filter((command) => command.type === 'global_alias')
+    .map((command) => [command.name, command.availability]));
+  assert.deepEqual(availability, {
+    G: `${setting} The tool grep must also be installed.`,
+    H: `${setting} The tool head must also be installed.`,
+    L: `${setting} The tool less must also be installed.`,
+    NE: setting,
+    NUL: setting,
+    T: `${setting} The tool tail must also be installed.`,
+    W: `${setting} The tool wc must also be installed.`,
+  });
+  const tips = readData('tips').filter((tip) => /\bNUL\b|\bG, L\b|global alias/.test(tip.text));
+  assert.deepEqual(tips.map((tip) => tip.availability), [setting, setting, setting]);
+});
+
+test('peek names the viewers that it uses', () => {
+  assert.equal(commandData('peek').availability, 'Available when bat, batcat or sed is installed');
+});
+
+test('an alias of a private function shows the command that the function runs', () => {
+  assert.equal(commandData('bcat').command, 'bat --style=numbers --paging=never');
+  const source = [
+    '  typeset -g _VIEWER=less',
+    '  _zsh_view() {',
+    '    if [[ $1 == -e ]]; then',
+    '      command cat "$@"',
+    '    fi',
+    '    command "$_VIEWER" --quiet "$@"',
+    '  }',
+  ].join('\n');
+  assert.equal(aliasExpansion('_zsh_view', source), 'less --quiet');
+  assert.equal(aliasExpansion('cd ..', source), 'cd ..');
+  assert.throws(() => aliasExpansion('_zsh_other', source), /private function _zsh_other/);
+});
+
+test('help text gives subcommands, options and notes without a lost line', () => {
+  const help = parseHelpText([
+    "  if (( $# == 0 )); then",
+    "    print 'Before the help text'",
+    '  fi',
+    "  print 'Usage: demo [--pick] <name>'",
+    "  print 'Find an item. The search ignores letter case.'",
+    "  print ''",
+    "  print 'Commands:'",
+    "  print '  list         Show the items (default)'",
+    "  print -r -- '  save NAME    Save an item'",
+    '  print',
+    "  print 'Flags:'",
+    "  print '  -k, --keep <dir>  Keep the item'",
+    "  print ''",
+    "  print 'Options:'",
+    "  print '  --pick       Select an item and open it'",
+    "  print -r -- '               in $VISUAL or $EDITOR'",
+    "  print '  --           End the options'",
+    "  print ''",
+    "  print 'demo examines these items:'",
+    "  print '  - The names'",
+    "  print '  - The paths of'",
+    "  print '    all items'",
+    "  print ''",
+    "  print 'Notes:'",
+    "  print '  - It writes no files'",
+    "  print ''",
+    "  print 'The exit status is 1'",
+    "  print 'if there is no match.'",
+    '  return 0',
+    "  print 'After the help text'",
+  ].join('\n'));
+  assert.deepEqual(help, {
+    commands: ['list         Show the items (default)', 'save NAME    Save an item'],
+    options: ['--pick       Select an item and open it in $VISUAL or $EDITOR', '--           End the options', '-k, --keep <dir>  Keep the item'],
+    examples: [],
+    notes: [
+      'It writes no files',
+      'demo examines these items: The names; The paths of all items',
+      'The search ignores letter case.',
+      'The exit status is 1 if there is no match.',
+    ],
+  });
+  assert.deepEqual(parseHelpText("print 'No help text'"), { commands: [], options: [], examples: [], notes: [] });
+});
+
+test('each command with options in its help text lists them one time', () => {
+  const options = (name) => (commandData(name).notes ?? [])
+    .filter((note) => note.startsWith('Flag: '))
+    .map((note) => note.slice(6).split(/\s{2,}/)[0]);
+  assert.deepEqual(options('ff'), ['--hidden', '--no-hidden', '--no-ignore', '--follow', '--no-follow', '--pick', '-h, --help', '--']);
+  assert.deepEqual(options('ft'), ['--hidden', '--no-ignore', '--follow', '-F, --fixed-strings', '-i, --ignore-case', '-w, --word-regexp', '--pick', '-h, --help', '--']);
+  assert.deepEqual(options('extract'), ['-k, --keep, --keep-input', '-C, --destination, --dest <dir>', '-h, --help', '--']);
+  assert.deepEqual(options('fkill'), ['-a, --all', '-h, --help']);
+  assert.deepEqual(options('zdoctor'), ['--network', '--secrets', '-h, --help']);
+  assert.deepEqual(options('zmachine'), ['-h, --help']);
+  assert.deepEqual(options('zhelp'), ['--all', '--plain', '-h, --help']);
+  assert.ok(commandData('ft').notes.some((note) => note.endsWith('open the file at that line in $VISUAL or $EDITOR')));
+  const subcommands = (name) => commandData(name).features.map((feature) => feature.split(/\s{2,}/)[0]);
+  assert.deepEqual(subcommands('zwork'), ['list', '--pick [query ...]', 'go NAME', 'path NAME', 'run NAME COMMAND [ARG...]', 'save NAME', 'check', '-h, --help']);
+  assert.deepEqual(subcommands('zmachine'), ['show', 'snapshot', 'compare FILE']);
+});
+
+test('the names of subcommands that only the Guide gives are in the data', () => {
+  const aliases = (commandData('npkg').features ?? []).map((feature) => feature.split(/\s{2,}/)).filter(([, text]) => text.startsWith('Alias for '));
+  assert.deepEqual(Object.fromEntries(aliases.map(([name, text]) => [name.split(' ')[0], text.slice(10)])), {
+    install: 'add', i: 'add', pick: 'find', fzf: 'find', s: 'search', ls: 'list', rm: 'remove', uninstall: 'remove', delete: 'remove',
+    check: 'outdated', diff: 'outdated', up: 'upgrade', update: 'upgrade',
+  });
+  assert.deepEqual(commandData('npkg-remove').aliases, ['npkg rm', 'npkg uninstall', 'npkg delete']);
+  // The help text of upkg gives each name, so none is there two times.
+  const upkg = commandData('upkg').features.map((feature) => feature.split(/\s+/)[0]);
+  assert.equal(new Set(upkg).size, upkg.length);
+});
+
+test('each command has a readable slug', () => {
+  assert.equal(commandSlug('cgm-check'), 'cgm-check');
+  assert.equal(commandSlug('G'), 'g');
+  assert.throws(() => commandSlug('@'), /no slug/);
+  const commands = readData('commands');
+  const slugs = Object.fromEntries(commands.map((command) => [command.name, command.id.replace(/^command-/, '')]));
+  assert.deepEqual([slugs['..'], slugs['...'], slugs['....'], slugs['-']], ['dot-dot', 'dot-dot-dot', 'dot-dot-dot-dot', 'dash']);
+  assert.equal(new Set(Object.values(slugs)).size, commands.length);
 });

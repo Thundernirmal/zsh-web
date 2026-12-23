@@ -35,18 +35,8 @@ function applyTheme(theme: Theme, doc: Document = document): void {
   }
 }
 
-// On phones the view-transition snapshot covers the large viewport, including the strip
-// under the collapsible URL bar, so innerHeight alone can leave a corner that snaps over.
-function snapshotSize(): { width: number; height: number } {
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100lvh;visibility:hidden;pointer-events:none';
-  document.body.append(probe);
-  const { width, height } = probe.getBoundingClientRect();
-  probe.remove();
-  return { width: Math.max(width, innerWidth), height: Math.max(height, innerHeight) };
-}
-
 let activeTransition: ViewTransition | undefined;
+let pageTransition: ViewTransition | undefined;
 let requestedTheme: Theme | undefined;
 
 /**
@@ -85,10 +75,8 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   }
 
   const rect = (origin ?? document.querySelector('[data-theme-toggle]'))?.getBoundingClientRect();
-  const { width, height } = snapshotSize();
-  const x = rect ? rect.left + rect.width / 2 : width / 2;
+  const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
   const y = rect ? rect.top + rect.height / 2 : 0;
-  const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
   // Named page regions would otherwise cross-fade on their own instead of joining the reveal.
   root.classList.add('theme-switching');
   activeTransition?.skipTransition();
@@ -97,9 +85,11 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   transition.ready.then(() => {
     if (activeTransition !== transition) return;
     root.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      // 142% of the reference radius is the diagonal of the snapshot, so the circle covers all of it,
+      // also the area under the URL bar of a phone.
+      { clipPath: [`circle(0% at ${x}px ${y}px)`, `circle(142% at ${x}px ${y}px)`] },
       {
-        duration: Math.min(650, Math.max(350, 220 + radius * 0.2)),
+        duration: Math.min(650, 220 + Math.hypot(innerWidth, innerHeight) * 0.2),
         // Ease-out sine: moving from the first frame and slowing evenly.
         easing: 'cubic-bezier(0.61, 1, 0.88, 1)',
         pseudoElement: '::view-transition-new(root)',
@@ -113,23 +103,47 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   });
 }
 
-let initialized = false;
-
 export function initTheme(): void {
-  if (initialized) return;
-  initialized = true;
-
   applyTheme(currentTheme());
 
   // ClientRouter copies the incoming page's <html> attributes, which carry no theme.
-  document.addEventListener('astro:before-swap', (event) => applyTheme(requestedTheme ?? currentTheme(), event.newDocument));
+  document.addEventListener('astro:before-swap', (event) => {
+    pageTransition = event.viewTransition;
+    // A skipped transition rejects this promise, and the browser then reports an error.
+    pageTransition.ready?.catch(() => {});
+    applyTheme(requestedTheme ?? currentTheme(), event.newDocument);
+  });
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
     if (!storedTheme()) setTheme(event.matches ? 'mocha' : 'latte', null, false);
   });
 
+  // A choice in one tab applies to all open tabs.
+  addEventListener('storage', ({ key }) => {
+    const theme = storedTheme();
+    if (key === 'theme' && theme) setTheme(theme, null, false);
+  });
+
+  // During a view transition, its snapshots cover the page, and <html> gets each click. Stop the
+  // transition when the button goes down. Then send the click to the element at that position. The
+  // snapshots can stay for a moment, thus wait for the end if there is no such element.
+  const transitions = () => [activeTransition, pageTransition];
+  document.addEventListener('pointerdown', ({ target }) => {
+    if (target === root) transitions().forEach((transition) => transition?.skipTransition());
+  });
+
   // Delegated so the toggle in each swapped-in header works without rebinding.
   document.addEventListener('click', (event) => {
+    if (event.target === root && event.isTrusted) {
+      const send = () => {
+        const element = document.elementFromPoint(event.clientX, event.clientY);
+        if (element === root) return false;
+        element?.dispatchEvent(new MouseEvent('click', event));
+        return true;
+      };
+      if (!send()) Promise.allSettled(transitions().map((transition) => transition?.finished)).then(send);
+      return;
+    }
     const toggle = event.target instanceof Element ? event.target.closest('[data-theme-toggle]') : null;
     if (!toggle) return;
     haptic('toggle');

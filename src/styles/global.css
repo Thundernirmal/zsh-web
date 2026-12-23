@@ -11,15 +11,17 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html {
-    @apply scroll-smooth bg-background font-sans;
+    @apply bg-background font-sans;
     scrollbar-gutter: stable;
     /* Inherited by every scroller (page, docs sidebar, code blocks, tables), so scrollbars use
        the theme's own surfaces instead of the browser's default grays in either flavour. */
     scrollbar-color: var(--ctp-surface2) transparent;
+    /* Scrolls are instant, so Back, reload and links from other pages show no movement. A click on
+       a link to a place on the same page sets "smooth" for that click only (Header.astro). */
     scroll-padding-top: calc(var(--site-header-height, 5rem) + 1rem);
     -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 24%, transparent);
   }
@@ -40,7 +42,22 @@
   }
 
   :not(pre) > code {
-    @apply rounded-md border bg-background px-1.5 py-0.5 text-[0.875em] text-category-git;
+    /* An option such as --plain goes to the next line as one unit, and does not break after its hyphens. */
+    @apply inline-block max-w-full rounded-md border bg-background px-1.5 py-0.5 text-[0.875em] leading-[1.35] text-category-git;
+  }
+
+  /* The code and the punctuation after it (code-punctuation-plugin.mjs). The code itself can break. */
+  .code-end {
+    white-space: nowrap;
+
+    code {
+      white-space: normal;
+    }
+  }
+
+  /* An inline-block does not get the underline of its link. */
+  a > code {
+    text-decoration: inherit;
   }
 
   a {
@@ -65,6 +82,17 @@
     z-index: 60;
   }
 
+  /* Focus: a 3px ring in the full ring color. In forced-colors mode, which removes the ring,
+     outline-hidden draws an outline. It is for the focused control only, or each control gets one. */
+  .skip-link,
+  .site-header :is(a, button),
+  .text-link,
+  .footer-link,
+  .footer-top,
+  .manual-copy :is(textarea, button) {
+    @apply focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring;
+  }
+
   .content-shell {
     @apply mx-auto w-full max-w-[1600px];
     padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
@@ -74,7 +102,13 @@
     padding-block-start: env(safe-area-inset-top);
   }
 
-  .site-header:has([data-navigation-status]:not(:empty))::after {
+  /* The sticky header is always in view. Without this, focus on one of its controls scrolls the
+     page, because scroll-padding-top puts the header outside the area that focus must reach. */
+  .site-header :is(a, button) {
+    scroll-margin-top: calc(-1 * (var(--site-header-height, 5rem) + 1rem));
+  }
+
+  .site-header:has([data-line]:not(:empty))::after {
     content: "";
     position: absolute;
     inset: auto 0 -1px;
@@ -85,7 +119,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .site-header:has([data-navigation-status]:not(:empty))::after {
+    .site-header:has([data-line]:not(:empty))::after {
       animation: navigation-progress 8s ease-out forwards;
     }
   }
@@ -109,26 +143,17 @@
 
   .text-link,
   .footer-link {
-    @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+    @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary;
+  }
+
+  /* tokens.css gives the name of the theme in view. */
+  .footer-theme-name::after {
+    content: var(--theme-name);
   }
 
   /* Footer links stay quiet like the portfolio's, but keep an underline so they read as links. */
-  .footer-theme-name::after {
-    content: "Latte";
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="latte"]) .footer-theme-name::after {
-      content: "Mocha";
-    }
-  }
-
-  :root[data-theme="mocha"] .footer-theme-name::after {
-    content: "Mocha";
-  }
-
   .footer-link {
-    @apply inline-flex min-h-11 items-center text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:min-h-6;
+    @apply inline-flex min-h-11 items-center font-normal text-muted-foreground decoration-current/40 hover:text-foreground hover:decoration-current sm:pointer-fine:min-h-6;
   }
 
   /* Joins "Source updated" to the commit with a dot from sm up; on phones it starts its own row. */
@@ -142,7 +167,7 @@
   }
 
   .footer-top {
-    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm font-mono text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6;
+    @apply inline-flex min-h-11 items-center sm:pointer-fine:min-h-6 gap-1.5 rounded-sm font-mono text-sm text-muted-foreground hover:text-foreground;
   }
 
   /* --tone-green is Catppuccin green darkened in Latte until it holds contrast on the base. */
@@ -177,13 +202,13 @@
   }
 
   .manual-copy textarea {
-    @apply w-full resize-none border border-input bg-terminal-background p-3 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply w-full resize-none border border-input bg-terminal-background p-3 font-mono text-sm leading-6 focus-visible:border-ring;
     field-sizing: content;
     max-height: 50dvh;
   }
 
   .manual-copy button {
-    @apply -my-2 -mr-2 inline-flex min-h-11 items-center justify-self-end px-2 text-xs font-semibold tracking-[0.14em] text-foreground uppercase outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply -my-2 -mr-2 inline-flex min-h-11 items-center justify-self-end px-2 text-xs font-semibold tracking-[0.14em] text-foreground uppercase hover:text-primary;
   }
 
   /* Typography roles shared with nirmalkatariya.com. */
@@ -242,12 +267,6 @@
     overflow: hidden;
   }
 
-  @media (width < 40rem) {
-    .terminal-body {
-      @apply p-3 text-[0.8125rem];
-    }
-  }
-
   .field .terminal-window {
     @apply border-0;
     box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
@@ -255,7 +274,7 @@
 
   /* The portfolio's brand is a mono path, "~/nirmal", with a mauve "~/"; this site's is "~/shell". */
   .site-brand {
-    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply min-h-[44px] shrink-0 items-center font-mono text-[0.8125rem] font-medium whitespace-nowrap text-foreground transition-colors hover:text-primary;
   }
 
   /* On the home page the brand waits until the page title scrolls away, as the portfolio's does. */
@@ -292,7 +311,7 @@
      nirmalkatariya.com, hover only changes the text colour; the underline is reserved for the
      current section, so the two never look alike. */
   .site-nav-link {
-    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-0 sm:text-xs;
+    @apply relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-muted-foreground uppercase select-none sm:min-w-0 sm:text-xs;
     --site-nav-tracking: 0.1em;
     letter-spacing: var(--site-nav-tracking);
     transition: color var(--motion-hover) ease;
@@ -305,7 +324,7 @@
   }
 
   .site-nav-link[aria-busy],
-  .site-nav-link[aria-current="page"] {
+  .site-nav-link[aria-current] {
     @apply text-primary;
   }
 
@@ -360,6 +379,18 @@
     pointer-events: none;
   }
 
+  /* Forced-colors mode replaces each background color, but keeps system colors. */
+  @media (forced-colors: active) {
+    .site-nav-underline,
+    .site-header::after {
+      background: Highlight !important;
+    }
+
+    .site-nav-link[aria-current] {
+      color: Highlight;
+    }
+  }
+
   .site-nav-home {
     @apply justify-start;
   }
@@ -370,23 +401,11 @@
 
   /* Theme toggle, after nirmalkatariya.com: only shown once a script can act on it. */
   .theme-toggle {
-    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 sm:-mr-2.5 sm:size-[36px];
+    @apply hidden size-[44px] items-center justify-center text-muted-foreground transition-[color,transform] hover:text-foreground active:scale-90 sm:-mr-2.5 sm:pointer-fine:size-[36px];
   }
 
   :root[data-theme] .theme-toggle {
     @apply inline-flex;
-  }
-
-  /* Touch tablets keep the phone's 44px target; the smaller box is for fine pointers only. */
-  @media (pointer: coarse) {
-    .theme-toggle {
-      @apply size-[44px];
-    }
-
-    .footer-link,
-    .footer-top {
-      @apply min-h-11;
-    }
   }
 
   .theme-icons {
@@ -404,306 +423,15 @@
     opacity: 0;
     transform: rotate(-90deg) scale(0.5);
   }
-
-  /* Terminal window shared by the home hero and the 404 page. */
-  .terminal-window {
-    @apply grid min-w-0 overflow-hidden border bg-terminal-background font-mono;
-  }
-
-  .terminal-titlebar {
-    @apply grid h-9 grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-3 border-b bg-terminal-toolbar px-3.5;
-  }
-
-  .terminal-lights {
-    @apply flex gap-1.5;
-  }
-
-  .terminal-lights > span {
-    @apply size-2.5 rounded-full;
-    background: var(--light);
-  }
-
-  .terminal-lights > span:nth-child(1) { --light: var(--ctp-red); }
-  .terminal-lights > span:nth-child(2) { --light: var(--ctp-yellow); }
-  .terminal-lights > span:nth-child(3) { --light: var(--ctp-green); }
-
-  .terminal-title {
-    @apply truncate text-xs text-muted-foreground;
-  }
-
-  .terminal-tag {
-    @apply justify-self-end text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase;
-  }
-
-  .terminal-body {
-    @apply overflow-x-auto p-4 text-sm leading-6 break-words whitespace-pre-wrap sm:px-6 sm:py-5;
-  }
-
-  .terminal-status {
-    @apply flex h-7 min-w-0 items-center gap-3 border-t bg-terminal-toolbar pr-3.5 text-[0.6875rem] text-muted-foreground;
-  }
-
-  .terminal-status-session {
-    @apply flex h-full items-center bg-primary px-2.5 font-semibold text-primary-foreground;
-  }
-
-  .terminal-status-end {
-    @apply ml-auto truncate;
-  }
-
-  .command-reference-link {
-    @apply mt-[6px] inline-flex h-11 shrink-0 items-center justify-center border border-border px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-[color,background-color,border-color] hover:border-ring hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:mt-[15px] sm:h-7;
-  }
-
-  /* A command in the reference: name and kind on one line with the description below, then three
-     aligned columns once there is room. */
-  .command-row {
-    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 pr-2;
-  }
-
-  .command-row-name {
-    @apply font-mono text-lg leading-7 font-medium tracking-[-0.03em] text-foreground;
-  }
-
-  .command-row-meta {
-    @apply flex flex-wrap items-center gap-x-3;
-  }
-
-  .command-row-text {
-    @apply basis-full text-pretty text-base leading-6 font-normal text-muted-foreground;
-  }
-
-  /* Container rems follow enlarged text, so the columns give way to the stacked row when it needs the room. */
-  @container (min-width: 58rem) {
-    .command-row {
-      @apply grid items-baseline gap-x-6;
-      grid-template-columns: 14rem minmax(0, 1fr) 17rem;
-    }
-
-    .command-row-text {
-      @apply leading-7;
-      grid-area: 1 / 2;
-    }
-
-    .command-row-meta {
-      @apply grid;
-      grid-template-columns: minmax(0, 1fr) 6.5rem;
-    }
-
-    /* A label that wraps before its font loads leaves WebKit a two-line row, so labels never wrap here. */
-    .command-row-meta > * {
-      @apply whitespace-nowrap!;
-    }
-
-    .command-row-meta > :nth-child(3) {
-      grid-column: 1 / -1;
-    }
-  }
-
-  [data-command]:hover .command-row-name {
-    @apply text-primary;
-  }
-
-  /* A command's page: the reference, then where else to look beside it. */
-  .command-page {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-8 border-t pt-6;
-  }
-
-  .command-page-aside {
-    @apply grid min-w-0 content-start gap-8;
-  }
-
-  @media (min-width: 64rem) {
-    .command-page {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
-      column-gap: clamp(2.5rem, 4vw, 4rem);
-    }
-  }
-
-  /* Setup and troubleshooting: what it is about on the left, what to do on the right. */
-  .steps > section {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 border-t py-6 leading-7 wrap-anywhere sm:py-8 sm:text-[1.0625rem];
-  }
-
-  .steps > section > div {
-    @apply grid min-w-0 max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-3.5;
-  }
-
-  .steps-note {
-    @apply border-t pt-6 leading-7 text-muted-foreground;
-  }
-
-  @media (min-width: 64rem) {
-    .steps > section {
-      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
-      column-gap: 2.5rem;
-    }
-  }
-
-  .markdown-doc a {
-    @apply rounded-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:text-foreground hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
-  }
-
-  .markdown-doc {
-    @apply grid w-full min-w-0 max-w-[68ch] grid-cols-[minmax(0,1fr)] gap-4 text-base leading-7 text-foreground;
-  }
-
-  .markdown-doc h1 {
-    @apply text-pretty text-4xl leading-none font-medium tracking-[-0.03em];
-  }
-
-  .markdown-doc h2 {
-    @apply mt-8 text-pretty text-2xl leading-tight font-medium tracking-[-0.025em] sm:text-3xl;
-  }
-
-  /* A topic opens right below its search field. */
-  .markdown-doc > :is(h2, .heading-group):first-child {
-    @apply mt-0!;
-  }
-
-  .markdown-doc h3 {
-    @apply mt-5 text-pretty text-xl leading-snug font-medium tracking-[-0.015em];
-  }
-
-  .markdown-doc h4 {
-    @apply mt-3 text-pretty text-lg leading-snug font-semibold;
-  }
-
-  /* Headings with a self-link sit in a wrapper so the link stays out of the
-     heading's accessible name; the wrapper takes over spacing. */
-  .markdown-doc .heading-group {
-    @apply flex min-w-0 items-baseline gap-2;
-  }
-
-  .markdown-doc .heading-group > :is(h2, h3, h4) {
-    @apply mt-0 min-w-0;
-  }
-
-  .markdown-doc .heading-group:has(> h2) {
-    @apply mt-8;
-  }
-
-  .markdown-doc .heading-group:has(> h3) {
-    @apply mt-5;
-  }
-
-  .markdown-doc .heading-group:has(> h4) {
-    @apply mt-3;
-  }
-
-  /* Self-links appear on hover/focus; touch screens without hover keep a faint mark. */
-  .markdown-doc .heading-anchor {
-    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-base font-normal text-muted-foreground no-underline opacity-0 transition-opacity before:content-['#'] hover:text-primary focus-visible:opacity-100;
-  }
-
-  .markdown-doc .heading-group:hover .heading-anchor {
-    @apply opacity-100;
-  }
-
-  @media (hover: none) {
-    .markdown-doc .heading-anchor {
-      @apply opacity-60;
-    }
-  }
-
-  .markdown-doc :where(p, li) {
-    @apply text-pretty wrap-break-word;
-  }
-
-  .markdown-doc :where(ul, ol) {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-2 pl-6;
-  }
-
-  .markdown-doc ul {
-    @apply list-disc;
-  }
-
-  .markdown-doc ol {
-    @apply list-decimal;
-  }
-
-  .markdown-doc li > :where(ul, ol) {
-    @apply mt-2;
-  }
-
-  .markdown-doc pre {
-    @apply max-w-full overflow-x-auto rounded-lg border bg-terminal-background p-4 text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
-  }
-
-  .markdown-doc pre code {
-    @apply border-0 bg-transparent p-0 text-inherit;
-  }
-
-  .markdown-doc :not(pre) > code {
-    overflow-wrap: anywhere;
-  }
-
-  /* Linked code must read as a link, not as plain inline code. */
-  .markdown-doc a > code {
-    @apply border-primary/45 text-primary transition-colors;
-  }
-
-  .markdown-doc a:hover > code {
-    @apply bg-primary/10 text-foreground;
-  }
-
-  .markdown-doc table code {
-    white-space: nowrap;
-  }
-
-  .markdown-doc table {
-    @apply block w-full max-w-full overflow-x-auto border-separate border-spacing-0 text-left text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
-  }
-
-  .markdown-doc th {
-    @apply border-y bg-card px-3 py-2 text-sm font-semibold whitespace-nowrap;
-  }
-
-  .markdown-doc th:first-child {
-    @apply border-l;
-  }
-
-  .markdown-doc th:last-child {
-    @apply border-r;
-  }
-
-  .markdown-doc td {
-    @apply border-b px-3 py-2 align-top;
-  }
-
-  .markdown-doc td:first-child {
-    @apply border-l;
-  }
-
-  .markdown-doc td:last-child {
-    @apply border-r;
-  }
-
-  .markdown-doc blockquote {
-    @apply grid gap-3 border-l-2 border-category-git pl-4 text-muted-foreground;
-  }
-
-  .markdown-doc hr {
-    @apply my-4 border-border;
-  }
-
-  /* Reading roles: 12px remains reserved for badges, counts, and keyboard hints. */
-  .detail-section-heading {
-    @apply text-pretty font-heading text-lg leading-7 font-medium tracking-[-0.01em] text-foreground;
-  }
-
-  .detail-label {
-    @apply text-base leading-6 font-semibold text-muted-foreground md:text-sm md:leading-5;
-  }
-
-  .detail-body {
-    @apply text-pretty text-base leading-6 md:text-sm;
-  }
-
-  .detail-code {
-    @apply min-w-0 whitespace-pre-wrap break-words font-mono text-base leading-6 font-medium text-foreground md:text-sm md:leading-5;
-  }
 }
+
+/* Page-specific component rules, one file for each area. Tailwind replaces each import with the
+   file content at this position, so these rules stay after the shared component rules above. */
+@import "./terminal.css" layer(components);
+@import "./commands.css" layer(components);
+@import "./command-details.css" layer(components);
+@import "./setup.css" layer(components);
+@import "./prose.css" layer(components);
 
 /* While the theme swaps, colour transitions hold off so the circular reveal doesn't repaint
    every frame, and named router regions join the root snapshot instead of cross-fading. */
@@ -712,6 +440,13 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition-property: transform, translate, scale, rotate, opacity !important;
   view-transition-name: none !important;
+}
+
+/* On a page change the header keeps its own snapshot, and all other content fades in place. A
+   snapshot of a full page would also move from the old scroll position to the new one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
 }
 
 html.theme-switching::view-transition-old(root),

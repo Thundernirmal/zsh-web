@@ -3,19 +3,26 @@ import Layout from '../layouts/Layout.astro';
 import SearchCommands from '../components/SearchCommands.tsx';
 import PageHeader from '../components/PageHeader.astro';
 import { getCollection } from 'astro:content';
+import { listBootstrap } from '@/hooks/list-bootstrap';
 
-const commands = (await getCollection('commands')).map(({ data }) => data);
+// The same sequence as on the home page: by character, so the dot aliases are first.
+const commands = (await getCollection('commands')).map(({ data }) => data)
+	.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
 ---
 
-<Layout title="Commands" description={`Search ${commands.length} aliases, global aliases, and functions extracted from Nirmal's Zsh config.`}>
-	<PageHeader title="Command Reference">
+<Layout title="Commands" description={`Search ${commands.length} aliases, functions and subcommands from the Zsh configuration of Nirmal Katariya.`}>
+	<PageHeader title="Command reference">
 		<p>
-			{commands.length} commands with usage and examples, extracted from the zsh sources.
+			{commands.length} commands with syntax and examples. The text comes from the Zsh files.
 		</p>
 	</PageHeader>
 
 	<div class="reading-width grid gap-4" data-search-page>
-
+		<script is:inline data-astro-rerun set:html={listBootstrap}></script>
+		<noscript>
+			<style is:inline>[data-list-controls],[data-slot="accordion-trigger-icon"]{display:none}</style>
+			<p class="text-muted-foreground">Search and filters need JavaScript. Select “Details” to read about a command.</p>
+		</noscript>
 		<SearchCommands client:visible commands={commands} />
 	</div>
 </Layout>

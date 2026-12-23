@@ -1,0 +1,26 @@
+/* Setup and troubleshooting: what it is about on the left, what to do on the right. */
+.steps > section {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 border-t py-6 leading-7 wrap-anywhere sm:py-8 sm:text-[1.0625rem];
+}
+
+.steps > section > div {
+  @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5;
+}
+
+.steps-note {
+  @apply border-t pt-6 leading-7 text-muted-foreground;
+}
+
+@media (min-width: 64rem) {
+  .steps > section {
+    /* The text column ends where the lines end, at the edge of .reading-width. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 44rem);
+    column-gap: 2.5rem;
+  }
+}
+
+/* The script in the page head sets the theme before the first paint. Without it, the copy buttons, the
+   random tip button, the shortcut hint and the searches that open /commands/ have no effect, so they are not visible. */
+:root:not([data-theme]) :is([data-copy-button], [data-copy-control], [data-tip-action], .keyboard-hint, .home-search) {
+  display: none !important;
+}

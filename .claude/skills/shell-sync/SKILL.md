@@ -1,118 +1,151 @@
 ---
 name: shell-sync
-description: Sync the site's reference data to a newer commit of the companion Zsh repository, then prove the result end to end — regenerate with `npm run sync`, review every generated change, run all static and browser checks, manually review the UI at desktop and mobile widths, and fix what the review finds, all as small local commits. Ends by asking the user before anything is pushed or a pull request is opened. Use when asked to sync, update, or bump the shell snapshot, or to document a new Thundernirmal/zsh commit.
+description: Sync the reference data of the site to the latest release tag of the Zsh repository, and prove the result. Run `npm run sync`, read each generated change, run all static and browser checks, look at the UI on desktop and phone widths, and correct what you find, in small local commits. Ask the user before you push or open a pull request. Use this skill when the user asks to sync, update or bump the shell snapshot, or to document a new Thundernirmal/zsh release.
 ---
 
-# Shell snapshot sync
+# Sync the shell snapshot
 
-Bring `src/data/` and `src/content/docs/docs/` up to date with a newer Thundernirmal/zsh commit, prove the site still works and looks right, and hand the user a reviewed, commit-by-commit branch.
+Update `src/data/` and `src/content/docs/docs/` to the latest release tag of Thundernirmal/zsh. Prove that the site operates and looks correct. Then give the user a branch with small commits that you examined.
 
-Read `AGENTS.md` and `README.md` first: their rules on generated files, one concern per commit, budgets, hydration, and guide snapshots all apply here. This skill adds the order of work.
+Read `AGENTS.md` and `README.md` first. Their rules for generated files, commits, budgets, hydration and Guide snapshots apply here. This skill adds the sequence of the work.
 
-## Hard rules
+## Rules
 
-- **Local only until the user says yes.** Do not `git push`, open a PR, comment on GitHub, or trigger workflows until the user explicitly approves in step 9. Approval covers this branch once; a later change needs a new approval.
-- **Never edit generated files by hand.** Fix the shell source, `src/lib/guide-topics.mjs`, or the extractor, then re-run `npm run sync`. Never change only the SHA in `source.json`.
-- **Never modify the shell repository.** If its `GUIDE.md`, registry, or tips are wrong, stop and tell the user; the fix belongs in a shell commit, after which you sync to that commit.
-- **Never weaken a gate to get green.** No skipped tests, `--no-verify`, loosened assertions, or silent budget raises. A budget raise is allowed only as its own `perf(budget)` commit with measured numbers, and it must be called out to the user in step 9.
-- **One concern per commit**, each message describing every behavior change in it. Never one large commit.
-- Every finding is either fixed in a commit or reported to the user in step 9. Nothing gets silently dropped.
+- **Work locally until the user says yes.** Do not run `git push`, open a PR, write a comment on GitHub or start a workflow before the user approves in step 9. One approval is for this branch and one time only. A later change needs a new approval.
+- **Do not change a generated file by hand.** Correct the shell source, `src/lib/guide-topics.mjs` or the extractor, and run `npm run sync` again. Do not change only the SHA in `source.json`.
+- **Document only a release.** The site documents the latest release of the shell repository, not a newer commit of `master`. Drafts and prereleases are not releases. `npm run sync` stops if the source commit has no release tag.
+- **Do not use or change `~/.config/zsh`.** It is the live shell configuration of the user, and it can contain commits that are not in a release. Work only from the temporary clone of step 1.
+- **Do not change the shell repository.** If its `GUIDE.md`, registry or tips are incorrect, stop and tell the user. The repair needs a new shell release. Then sync again to that release.
+- **Do not make a check weaker to get a pass.** Do not skip a test, use `--no-verify`, relax an assertion or increase a budget silently. An increase of a budget must be its own `perf(budget)` commit with the measured values. Tell the user about it in step 9.
+- **Make one commit for each subject.** Each message describes each change of behavior in the commit. Do not make one large commit.
+- **Keep each finding.** Correct it in a commit, or tell the user in step 9.
 
-## 1. Check the shell source
+## 1. Get the latest shell release
 
-The source is always `~/.config/zsh` at its current `HEAD` (`$SRC` below). Do not check out, commit, or create worktrees there. If the user wants a different shell commit, ask them to check it out in `~/.config/zsh` first.
+Find the tag of the latest release. This command ignores drafts and prereleases:
 
 ```bash
-SRC=~/.config/zsh
-git -C "$SRC" fetch origin
-git -C "$SRC" status --short --untracked-files=no   # must print nothing
-git -C "$SRC" branch -r --contains HEAD             # must print a remote branch
-git -C "$SRC" rev-parse --short HEAD                # the <short-sha> used below
+TAG=$(gh release view -R Thundernirmal/zsh --json tagName --jq .tagName)
+git fetch origin
+git show origin/main:src/data/source.json   # "release" is the release that the site documents now
 ```
 
-Stop and ask the user if the source has uncommitted tracked changes (sync refuses them), or if its `HEAD` is not on the remote (CI checks out the pinned SHA and fails if it was never pushed). If `HEAD` equals the `commit` in `src/data/source.json`, there is nothing to sync: say so and stop.
+If the two tags are the same, there is nothing to sync. Say so and stop. Do this check before you make a branch or a clone.
 
-## 2. Branch from remote main
+Then clone the tag into a new temporary directory. Do not use a shallow clone, because step 3 needs the history:
 
-Work in this checkout on a new branch. Do not create a worktree.
+```bash
+TMP=$(mktemp -d)
+SRC="$TMP/zsh"
+git clone --branch "$TAG" https://github.com/Thundernirmal/zsh.git "$SRC"
+git -C "$SRC" status --short                      # must print nothing
+git -C "$SRC" tag --points-at HEAD                # must contain $TAG
+git -C "$SRC" log --oneline "$TAG"..origin/master   # commits after the release
+echo "$TAG $TMP $SRC"                             # record the values
+```
+
+If `master` has commits after the tag, tell the user in step 9. Do not sync these commits.
+
+Each shell call can start with an empty environment. Set `TAG` and `SRC` again from the recorded values when you need them. Set `ZSH_CONFIG_DIR="$SRC"` for each `npm run sync`, `npm run verify` and `npm test`. Without it, these commands read `~/.config/zsh`.
+
+## 2. Make a branch from the remote main
+
+Work in this checkout on a new branch. Do not make a worktree.
 
 ```bash
 git status --short          # must print nothing; otherwise stop and ask
 git fetch origin
-git switch --no-track -c sync/shell-<short-sha> origin/main
+git switch --no-track -c "sync/shell-$TAG" origin/main
 npm ci                      # if npm reports EALLOWSCRIPTS: env -u npm_config_allow_scripts -u NPM_CONFIG_ALLOW_SCRIPTS npm ci
 npx playwright install chromium firefox webkit
 ```
 
-`--no-track` matters: a branch that tracks `origin/main` turns a bare `git push` into a push to `main`. If the branch name already exists, stop and ask; do not delete or reuse it. `npm ci` enforces `package.json#engines`, so a Node version that installs cleanly is supported even when it differs from `.nvmrc`; if the engines check fails, stop and ask instead of changing versions.
+`--no-track` is important. If a branch tracks `origin/main`, a plain `git push` can push to `main`. If the branch name exists, stop and ask. Do not delete that branch or use it again.
 
-## 3. Understand the upstream change before generating
+`npm ci` applies `package.json#engines`. If the installation is successful, the Node.js version is correct, also if it is not the version in `.nvmrc`. If the check of the version fails, stop and ask. Do not change a version.
+
+## 3. Read the shell change before the sync
 
 ```bash
-git -C "$SRC" log --oneline <old-sha>..<new-sha>
-git -C "$SRC" diff --stat <old-sha>..<new-sha>
-git -C "$SRC" diff <old-sha>..<new-sha> -- GUIDE.md lib/command-registry.zsh lib/tips-catalogue.zsh
+OLD=$(node -p "require('./src/data/source.json').commit")
+git -C "$SRC" log --oneline "$OLD..$TAG"
+git -C "$SRC" diff --stat "$OLD..$TAG"
+git -C "$SRC" diff "$OLD..$TAG" -- GUIDE.md lib/command-registry.zsh lib/tips-catalogue.zsh
 ```
 
-Note what should change on the site: added, renamed, moved, or removed `##`/`###` guide sections; new or changed commands and their dependencies; new tips; moved files that guide links point at. Write this down as the expectation the generated diff is checked against.
+Write down what must change on the site:
 
-## 4. Prep commits, then the snapshot commit
+- `##` and `###` sections of the Guide that are new, moved, removed or have a new name
+- New or changed commands and their tools
+- New tips
+- Moved files that a link of the Guide uses
 
-Run `npm run sync`. If it fails or the output needs a non-generated fix, discard the generated output (`git restore --staged --worktree src/data src/content/docs/docs`, then `git clean -fd src/content/docs/docs`), make the fix as its own commit, and re-run sync. Typical prep commits, each with tests:
+Compare the generated diff with this list in step 5.
 
-- `feat(docs)`/`fix(docs)`: `src/lib/guide-topics.mjs` assignments for added, renamed, or removed `##` sections.
-- `fix(sync)`: extractor corrections, with regression tests in `scripts/*.test.mjs`, for anything the shell change exposes (new syntax, availability checks, tip formats, categories).
-- `perf(budget)`: only when step 6 proves a budget is exceeded by legitimate content, with before/after measurements and the reason in the message.
+## 4. Make the necessary commits, then the snapshot commit
 
-Then commit **only** regenerated files as `chore(sync): update shell snapshot to <short-sha>`. Its body summarizes the upstream changes by guide topic, lists new tips, new heading mappings, and changed dependency lists.
+Run `ZSH_CONFIG_DIR="$SRC" npm run sync`. If it fails, or if the output needs a change in a different file, do these steps:
 
-Commits that precede the snapshot can fail `sync:check` because the generated data still describes the old source. That is expected; each one must still pass `npm run test:extract`, `npm run lint`, and `npm run check`. The branch tip must pass everything.
+1. Remove the generated output with `git restore --staged --worktree src/data src/content/docs/docs`. Then run `git clean -fd src/content/docs/docs`.
+2. Make the correction in its own commit.
+3. Run the sync again.
 
-## 5. Review the generated diff
+These commits are usual. Give each one its tests:
 
-Read the whole diff of the snapshot commit against the expectation from step 3:
+- `feat(docs)` or `fix(docs)`: the map in `src/lib/guide-topics.mjs`, for `##` sections that are new, removed or have a new name.
+- `fix(sync)`: a correction of the extractor, with tests in `scripts/*.test.mjs`. New syntax, availability checks, tip formats or categories in the shell can make this necessary.
+- `perf(budget)`: only if step 6 shows that correct content is larger than a budget. Give the values before and after, and the reason, in the message.
 
-- `source.json`: correct repository, full SHA, and source date.
-- `commands.json`: compare each changed command's `requires`/`optional` dependencies with the shell code. A probe that only reports and continues is optional, not required; a first-available loop lists every alternative. Check categories, availability, and notes. Confirm commands you did not expect to change did not change.
-- `tips.json`: new tips have sensible categories and command links, and no tip got duplicated or dropped.
-- `src/content/docs/docs/*.md`: new sections are on the right topic page; repository links are pinned to the new SHA; cross-topic anchors, repository file paths, and images resolve (sync does not validate every link).
-- `docs-links.json`: every new heading maps to its topic. A renamed heading or reordered duplicate heading breaks old public `/docs/#heading` links; tell the user in step 9 if compatibility handling is needed.
-- `docs-search.json`: contains the new text.
+Then commit **only** the generated files as `chore(sync): update shell snapshot to <tag>`. In the body, give a summary of the shell changes for each topic. Also list the new tips, the new headings and the changed tools of commands.
 
-Anything wrong goes back to step 4 as a fix to the source map or extractor, never as a hand edit.
+A commit before the snapshot can fail `sync:check`, because the data still describes the old source. This is correct. Each of these commits must pass `npm run test:extract`, `npm run lint` and `npm run check`. The last commit of the branch must pass all checks.
 
-## 6. Automated checks
+## 5. Examine the generated diff
+
+Read the full diff of the snapshot commit. Compare it with the list of step 3:
+
+- `source.json`: the repository, the release tag, the full SHA and the source date are correct.
+- `commands.json`: compare `requires` and `optional` of each changed command with the shell code. If the code only reports a missing tool and continues, the tool is optional. If the code uses the first available tool from a list, the data lists all of them. Examine the categories, the availability and the notes. Make sure that no other command changed.
+- `tips.json`: new tips have a correct category and command link. No tip is missing or occurs two times.
+- `src/content/docs/docs/*.md`: new sections are on the correct topic page, and links to the repository have the new SHA. The links between topics, the file paths and the images operate. Sync does not check each link.
+- `docs-links.json`: each new heading has its topic. A heading with a new name breaks old public `/docs/#heading` links, and so does a new sequence of equal headings. Tell the user in step 9 if an old link needs a rule.
+- `docs-search.json`: the index contains the new text.
+
+If something is incorrect, go back to step 4. Correct the map or the extractor, not the generated file.
+
+## 6. Run the automated checks
 
 ```bash
+export ZSH_CONFIG_DIR="$SRC"
 npm run verify     # extract tests, sync:check, lint, knip, astro check, build, budgets
 npm run test:e2e   # rebuild plus the full Playwright matrix
 ```
 
-Both must pass at the branch tip. Record exact totals (passed, skipped and why) for the PR body. When a check fails, find the cause; fix it in a commit or report it, without retrying it into passing.
+The two commands must pass at the last commit of the branch. Record the exact totals for the PR body: passed, skipped, and the reason for each skip. If a check fails, find the cause. Correct it in a commit or report it. Do not only run it again until it passes.
 
-If e2e tests fail, re-run only those tests a few times to tell real failures from flaky ones:
+If a browser test fails, run only that test some times. This shows if the failure is real or if the test is unstable:
 
 ```bash
 npx playwright test <spec> -g "<test title>" --project=<project> --repeat-each 5
 ```
 
-- Fails every time: a real failure. Find the cause and fix it in a commit.
-- Fails only sometimes, and the test does not cover anything this sync changed: a flaky test. Do not fix it on this branch, change retries, or build a separate baseline checkout. Report it in step 9 with the test name, browser, and failure rate.
+- **It fails each time:** the failure is real. Find the cause and correct it in a commit.
+- **It fails only sometimes, and the sync did not change its subject:** the test is unstable. Do not correct it on this branch, change the number of retries or make a different checkout to compare. Report the name of the test, the browser and the failure rate in step 9.
 
-## 7. Manual UI review
+## 7. Look at the site
 
-Tests don't catch everything, so look at the site the way a reader would. Serve the production build:
+The tests do not find each problem. Look at the site as a reader does. Serve the production build:
 
 ```bash
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4321   # run in the background
 ```
 
-Drive it with the Playwright MCP tools (`browser_navigate`, `browser_resize`, `browser_snapshot`, `browser_take_screenshot`, `browser_evaluate`, `browser_press_key`, `browser_console_messages`). Keep screenshots under `.playwright-mcp/`, which is gitignored. If the Playwright MCP tools are unavailable, skip this step and tell the user in step 9 that the manual review did not run. For a baseline, compare against the live site, https://zsh.nirmalkatariya.com, which serves `main`.
+Use the Playwright MCP tools (`browser_navigate`, `browser_resize`, `browser_snapshot`, `browser_take_screenshot`, `browser_evaluate`, `browser_press_key`, `browser_console_messages`). Keep the screenshots in `.playwright-mcp/`, which Git ignores. If these tools are not available, do not do this step, and tell the user in step 9. To compare, use the live site, https://zsh.nirmalkatariya.com, which shows `main`.
 
-**Routes**: `/`, `/get-started/`, `/commands/`, the detail page of every changed command, `/tips/`, `/docs/`, every guide topic page, `/troubleshooting/`, and `/404.html`.
+**Pages**: `/`, `/get-started/`, `/commands/`, the page of each changed command, `/tips/`, `/docs/`, each topic page, `/troubleshooting/` and `/404.html`.
 
-**At 1280px and 375px on each route** (and 320px on pages with new code blocks or tables), run this audit and look at a screenshot:
+**On each page at 1280px and 375px**, run this check and look at a screenshot. Use also 320px for a page with new code or a new table:
 
 ```js
 () => ({
@@ -125,48 +158,50 @@ Drive it with the Playwright MCP tools (`browser_navigate`, `browser_resize`, `b
 })
 ```
 
-Expect no overflow, exactly one `h1`, no heading skips, and no console errors. Collect internal links across all routes and confirm each returns 200 from the preview server.
+The correct result is no overflow, one `h1`, no missing heading level and no console error. Collect the internal links of all pages. Make sure that each one returns 200 from the preview server.
 
-**Change-specific checks**:
+**Checks for the change**:
 
-- New guide sections read correctly on mobile: code blocks scroll inside their container and tables don't widen the page.
-- Guide search finds new text; arrow keys and Enter navigate results; `/` focuses search and Ctrl+K selects the query; Escape clears it.
-- `/docs/#<new-or-moved-heading>` redirects to the right topic and heading.
-- Changed commands show correct dependency badges, descriptions, and examples on `/commands/` and their detail pages; filters and search find them.
-- New tips appear in the roulette and on `/tips/`; copy works and is announced.
-- The skip link works and focus stays visible while tabbing through changed areas.
+- New sections are easy to read on a phone. Code scrolls in its block, and a table does not make the page wider.
+- The Guide search finds the new text. The arrow keys and Enter operate in the results. `/` moves the focus to the search, Ctrl+K selects the query, and Escape removes it.
+- `/docs/#<heading>` opens the correct topic and heading for each new or moved heading.
+- Changed commands show the correct tools, descriptions and examples on `/commands/` and on their own page. The filters and the search find them.
+- New tips show on `/tips/` and in the random tips. The copy button operates and gives a message.
+- The skip link operates, and the focus is visible in the changed areas.
 
-Every visual defect becomes its own `fix(...)` commit with an e2e test that asserts the real DOM or focus outcome (the Playwright specs poll for hydration with `expect.poll`; follow that pattern). Then re-run steps 6 and 7 for the affected areas.
+Correct each visual problem in its own `fix(...)` commit with a browser test. The test must examine the real DOM or focus. The tests wait for hydration with `expect.poll`; do the same. Then do steps 6 and 7 again for the changed areas.
 
-## 8. Final audit
+## 8. Do the last checks
 
-- `npm test` passes at the branch tip.
-- `git status` is clean, with no stray screenshots, reports, or temp files tracked.
-- `git log --oneline origin/main..HEAD` reads as a series of single concerns. For each commit, `git show --stat <sha>` matches its message, with no unexplained files and no accidental reversion of older work.
+- `ZSH_CONFIG_DIR="$SRC" npm test` passes at the last commit of the branch.
+- `git status` is clean. Git tracks no screenshot, report or temporary file.
+- `git log --oneline origin/main..HEAD` shows one subject for each commit. For each commit, `git show --stat <sha>` agrees with the message. There is no unknown file and no old value that came back.
 
-Draft the PR in the format of earlier sync PRs (for example #21), in a file outside the repository such as `/tmp/sync-<short-sha>-pr.md`:
+Write the PR in the format of earlier sync PRs, for example [Thundernirmal/zsh-web#21](https://github.com/Thundernirmal/zsh-web/pull/21). Use a file outside the repository, for example `/tmp/sync-<tag>-pr.md`:
 
-- An opening line linking `Thundernirmal/zsh@<short-sha>` with its date.
-- **User-facing changes**: one bullet per visible change, each tagged with the commit type that ships it, so every bullet maps to commits and back.
-- **Non-visible changes**: budgets (with numbers), extractor and test changes.
-- **Verification**: `npm test` totals with the reason for each skip, any flaky tests from step 6, plus the manual review: widths, routes, and what was checked.
+- A first line with a link to the shell release `<tag>`, its commit and its date.
+- **User-facing changes**: one line for each visible change, with the type of the commit that contains it.
+- **Non-visible changes**: budgets with their values, and changes of the extractor and the tests.
+- **Verification**: the totals of `npm test`, the reason for each skip, the unstable tests of step 6, and the widths and pages that you looked at.
 
-## 9. Ask before publishing
+## 9. Ask before you publish
 
-Stop and present to the user:
+Stop and show the user:
 
-1. The commit list (`git log --oneline origin/main..HEAD`) with one line on each.
-2. Check results: `verify` and e2e totals, plus a manual-review summary with key screenshots.
-3. Anything needing a decision: budget raises, broken legacy links, flaky tests, shell-side issues you did not fix, and remaining doubts.
-4. The draft PR title and body.
+1. The commit list (`git log --oneline origin/main..HEAD`) with one line for each commit.
+2. The totals of `verify` and the browser tests, and a summary of step 7 with the important screenshots.
+3. Each item that needs a decision: budgets, old links that stop, unstable tests, problems in the shell repository, commits on `master` after the release, and doubts.
+4. The title and the body of the PR.
 
-Then ask: **"Push `sync/shell-<short-sha>` and open the PR against `main`?"** Use the AskUserQuestion tool where available, otherwise ask in plain text, and end your turn. Do not push in the same turn as the question.
+Then ask: **"Push `sync/shell-<tag>` and open the PR against `main`?"** Use the AskUserQuestion tool if it is available. If not, ask in text. Then end your turn. Do not push in the same turn as the question.
 
-Only after an explicit yes:
+Only after a clear yes:
 
 ```bash
-git push -u origin sync/shell-<short-sha>
-gh pr create --base main --head sync/shell-<short-sha> --title "Sync shell snapshot to <short-sha>" --body-file /tmp/sync-<short-sha>-pr.md
+git push -u origin sync/shell-<tag>
+gh pr create --base main --head sync/shell-<tag> --title "Sync shell snapshot to <tag>" --body-file /tmp/sync-<tag>-pr.md
 ```
 
-If the harness offers a pull-request linking tool, register the PR URL. Report the PR URL. Never merge, force-push, or delete the branch unless asked. If the user asks for changes instead, make them as new commits, re-run the affected checks, and ask again.
+If the environment has a tool that links a pull request, register the URL. Give the user the URL. Do not merge, force-push or delete the branch if the user does not ask. If the user asks for changes, make new commits, run the related checks and ask again.
+
+At the end, delete the temporary directory of step 1. Write the recorded path in full in the `rm -rf` command. Do not use a variable, because an empty variable can delete the incorrect directory. Do this also if the sync stops early.

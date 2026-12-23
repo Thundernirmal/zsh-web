@@ -1,0 +1,10 @@
+# Cloudflare Pages redirects: https://developers.cloudflare.com/pages/configuration/redirects/
+# Before, the pages of the commands "..", "...", "...." and "-" had a hash in the URL.
+/commands/item-a3d4a7 /commands/dot-dot/ 301
+/commands/item-a3d4a7/ /commands/dot-dot/ 301
+/commands/item-0ac31c /commands/dot-dot-dot/ 301
+/commands/item-0ac31c/ /commands/dot-dot-dot/ 301
+/commands/item-28256a /commands/dot-dot-dot-dot/ 301
+/commands/item-28256a/ /commands/dot-dot-dot-dot/ 301
+/commands/item-280c94 /commands/dash/ 301
+/commands/item-280c94/ /commands/dash/ 301

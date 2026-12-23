@@ -1,47 +1,57 @@
 # Nirmal's Shell
 
-A searchable Astro reference for the aliases, functions, tips, and workflows in [Nirmal Katariya's Zsh config](https://github.com/Thundernirmal/zsh).
+This is a reference for the aliases, functions and tips of [Nirmal Katariya's Zsh configuration](https://github.com/Thundernirmal/zsh). Astro makes the site, and each page is static.
 
-The site is published at [zsh.nirmalkatariya.com](https://zsh.nirmalkatariya.com).
+The site is at [zsh.nirmalkatariya.com](https://zsh.nirmalkatariya.com).
 
-## How the data stays in sync
+## Source of the data
 
-The extractor reads the local Zsh source directory (`~/.config/zsh` by default), validates every registered command against `GUIDE.md` and its implementation, and writes the committed frontend datasets:
+The site documents the latest release of the shell repository. It does not document a newer commit of `master`. Drafts and prereleases do not count as a release.
 
-- `src/data/commands.json`, built from `lib/command-registry.zsh`, aliases, globals, and domain function documentation
-- `src/data/tips.json`, built from `lib/tips-catalogue.zsh` with inferred categories, sources, and availability
-- `src/content/docs/docs/*.md`, partitioned from `GUIDE.md` into a custom guide overview and ten topic pages, with repository-relative links pinned to the source commit
-- `src/data/docs-links.json`, mapping legacy guide heading links to their new topic pages
-- `src/data/docs-search.json`, the guide text index fetched only when a reader enters a search query
-- `src/data/source.json`, recording the clean shell commit, source commit date, and extractor schema version; CI checks out this exact revision
+The extractor reads a clean clone of the release tag. It compares each command in the registry with `GUIDE.md` and with the code of the command. Then it writes these files, which are in the repository:
 
-To update the snapshot, commit shell changes, run `npm run sync`, review all generated changes, and commit them together. The sync date is the source commit date so repeated generation is deterministic. The manually dispatched **Update shell snapshot** workflow accepts a shell ref, regenerates data, runs `npm test`, and uploads a `shell-snapshot-patch` artifact. Review the patch, apply it locally with `git apply`, and commit the generated data through the normal review process. The workflow has read-only repository permissions.
+- `src/data/commands.json`: the commands. The data comes from `lib/command-registry.zsh`, the aliases, the global aliases, and the help text of each command that explains its subcommands and options.
+- `src/data/tips.json`: the tips from `lib/tips-catalogue.zsh`. The extractor adds the category, the source and the availability.
+- `src/content/docs/docs/*.md`: the overview and ten topics of the Guide, from `GUIDE.md`. Links to files of the shell repository point to the source commit.
+- `src/data/docs-links.json`: the topic page of each old `/docs/#heading` link.
+- `src/data/docs-search.json`: the text index of the Guide. The browser gets it only when a user types a query.
+- `src/data/source.json`: the release tag, its commit, the date of the commit and the version of the data schema. CI checks out this commit and verifies the tag.
 
-Set `ZSH_CONFIG_DIR` when the source config is elsewhere.
+To update the snapshot, make a clean clone of the latest release tag in an empty directory. Then sync from that clone:
 
 ```bash
-ZSH_CONFIG_DIR=/path/to/zsh npm run sync
+tag=$(gh release view -R Thundernirmal/zsh --json tagName --jq .tagName)
+src=$(mktemp -d)
+git clone --branch "$tag" https://github.com/Thundernirmal/zsh.git "$src/zsh"
+ZSH_CONFIG_DIR="$src/zsh" npm run sync
 ```
 
-`npm run sync` is the only project command that rewrites generated data. Astro Content Collections load the committed JSON through Zod schemas, providing build-time validation while keeping local and Cloudflare builds deterministic.
+Read all generated changes and commit them together. The sync date is the date of the source commit, so each sync of one release gives the same files.
+
+`npm run sync` stops if the source commit has no release tag, or if the source has changes that are not in a commit. `npm run sync:check` stops if the source is at a different commit than the snapshot. It also stops if the release tag is missing or is at a different commit, because the installation instructions clone that tag. The message gives the necessary release tag and the clone command.
+
+If you do not set `ZSH_CONFIG_DIR`, the commands read `~/.config/zsh`. Do not use that directory as the source for a sync, because it can contain commits that are not in a release. Set `ZSH_CONFIG_DIR` also for `npm run verify` and `npm test`.
+
+You can also start the **Update shell snapshot** workflow manually. With no input, it uses the latest release. You can give a different release tag. The workflow makes the data, runs `npm test`, and uploads a `shell-snapshot-patch` artifact. Read the patch and apply it with `git apply`. Then commit the data through the usual review. The workflow can only read the repository.
+
+`npm run sync` is the only project command that writes generated data. Astro Content Collections load the JSON files and compare them with Zod schemas. Incorrect data stops the build. Thus a local build and a Cloudflare build give the same result.
 
 ## Local development
 
-Requires Node.js 22.22.3+ within the 22.x line, 24.16.0+ within 24.x, or 26.3.0+, and npm 10.9.2 or newer. `.nvmrc` and `.node-version` pin 22.22.3 for development and CI; `package.json#engines` declares the dependency-compatible supported range. Keep these declarations and this requirements line in sync when bumping.
+You must have one of these Node.js versions: 22.23.4 or newer in 22.x, 24.16.0 or newer in 24.x, or 26.3.0 or newer. You must also have npm 10.9.2 or newer. `.nvmrc` and `.node-version` select 22.23.4 for development and CI. `package.json#engines` gives the supported range. Change these files and this paragraph together.
 
 ```bash
 npm ci
-npm run sync
 npm run dev
 ```
 
-If a hosted shell injects `npm_config_allow_scripts` and npm reports `EALLOWSCRIPTS`, remove that host override for the install. The repository's reviewed esbuild approval remains in `package.json`:
+Some hosted shells set `npm_config_allow_scripts`, and then npm reports `EALLOWSCRIPTS`. If this occurs, remove the variable for the installation:
 
 ```bash
 env -u npm_config_allow_scripts -u NPM_CONFIG_ALLOW_SCRIPTS npm ci
 ```
 
-Open the URL printed by Astro. To preview a production build:
+Open the URL that Astro prints. To see a production build:
 
 ```bash
 npm run build
@@ -50,60 +60,94 @@ npm run preview
 
 ## Quality checks
 
-Run the complete static and browser test suite before committing:
+Run all static and browser tests before you commit:
 
 ```bash
 npm test
 ```
 
-Install browser binaries once with `npx playwright install chromium firefox webkit` (CI also installs OS dependencies with `--with-deps`).
+Install the browsers one time with `npx playwright install chromium firefox webkit`. CI also installs the packages of the operating system with `--with-deps`.
 
-On other Linux distributions, Playwright may use Ubuntu browser builds. On Fedora, `sudo dnf install x264-libs` supplies the codec validation dependency when the configured repositories provide it. ABI-compatible ICU 74 and JPEG 8 libraries from Ubuntu's official archive can be kept in `~/.cache/ms-playwright/host-dependencies/lib` and linked into WebKit's bundled `sys/lib` folders. Refresh these links when installing a new WebKit build. This keeps compatibility libraries in the browser cache without replacing Fedora system libraries.
+On other Linux distributions, Playwright can use the browser builds for Ubuntu. On Fedora, `sudo dnf install x264-libs` supplies the codec library, if the configured repositories have it. WebKit also needs the ICU 74 and JPEG 8 libraries from the official Ubuntu archive. Keep them in `~/.cache/ms-playwright/host-dependencies/lib`, and make links to them in the `sys/lib` directories of WebKit. Make these links again when you install a new WebKit build. This does not replace the system libraries of Fedora.
 
-The ESLint 10 accessibility rules use an explicit peer override because `eslint-plugin-jsx-a11y` still declares support through ESLint 9. Lint and the browser accessibility suite validate this combination. The site imports `shadcn/tailwind.css` from its development dependency, so shared UI variants follow package updates rather than a manually maintained copy. `components.json` retains the Base UI Nova configuration for the generator.
+`package.json` has an override for ESLint 10, because `eslint-plugin-jsx-a11y` declares support only up to ESLint 9. Lint and the accessibility tests in the browsers test this combination. The site imports `shadcn/tailwind.css` from the development dependency, so the variants of the shared components change with the package. `components.json` keeps the Base UI Nova configuration for the generator.
 
-The current shadcn CLI dependency tree reports seven high-severity audit entries rooted in the unpatched [braces stack-exhaustion advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm). These dependencies belong to the development generator; the website imports its CSS and does not bundle the CLI. Recheck the advisory when updating shadcn; do not force npm's suggested downgrade to shadcn 1.x or describe the dependency audit as clean until a compatible fix is available.
+`npm audit` must report no problem. Run it when you update a dependency. Do not accept a downgrade of a major version, for example to shadcn 1.x or Astro 5. Two rules in `package.json` need care:
 
-For the faster static validation gate without Playwright:
+- `overrides` gives `svgo` the corrected versions of its CSS parsers. Astro installs `svgo`, but the site does not use it. Remove the rule when `svgo` itself uses these versions.
+- `astro` stays in 7.4.x. From 7.5, the router does not keep the scroll positions in `history.state`. The lists and the search of the Guide read them there, so Back and reload lose the position. Change that code before you update.
+
+For the static checks without Playwright:
 
 ```bash
 npm run verify
 ```
 
-`npm run verify` verifies that generated data matches the current Zsh sources, runs ESLint and accessibility rules, checks for unused files, dependencies, and exports, runs Astro/TypeScript diagnostics, produces the static site, and enforces route HTML/DOM plus transitive JS/CSS/font budgets. `npm run budget` counts all reachable font subsets conservatively, rather than assuming a particular browser font selection. `npm test` additionally runs the Playwright suites: behavior specs in desktop Chromium/Firefox and mobile Chromium/WebKit, axe accessibility audits in desktop and mobile Chromium, and built-output contracts once in desktop Chromium. CI runs one job per browser engine against the `dist` artifact from the verify job. Browser tests include expanded/filter/error states, 320px reflow at 200% text sizing, and a Chromium CPU/network-constrained performance check. Physical-device Safari remains a manual release check.
+`npm run verify` does these checks:
+
+- The generated data agrees with the Zsh source.
+- ESLint and its accessibility rules find no error.
+- There are no unused files, dependencies or exports.
+- Astro and TypeScript report no error, and the build completes.
+- Each page is in its budget for HTML, elements, JavaScript, CSS and fonts. `npm run budget` counts all font subsets that a page can load.
+
+`npm test` also runs the Playwright tests. The behavior tests run in Chromium and Firefox on a desktop, and in Chromium and WebKit on a phone. The axe accessibility tests run in the two Chromium projects. The tests of the build output run one time, in desktop Chromium. CI runs one job for each browser engine, with the `dist` artifact of the verify job.
+
+The browser tests include open rows, filters, error states and a 320px page with text at 200%. One Chromium test uses a slow processor and a slow network. Test Safari on a real device manually before a release.
 
 Individual commands:
 
-| Command | Purpose | Writes tracked files |
+| Command | Purpose | Changes files in Git |
 | --- | --- | --- |
-| `npm run test:extract` | Run parser and semantic regression tests | No |
-| `npm run sync` | Regenerate the Zsh reference datasets and guide | Yes |
-| `npm run sync:check` | Confirm generated reference and guide match Zsh sources | No |
-| `npm run lint` | Lint JavaScript, TypeScript, React, and Astro | No |
-| `npm run lint:fix` | Apply safe ESLint fixes | Possibly |
-| `npm run dead-code` | Find unused files, dependencies, and exports | No |
-| `npm run check` | Run Astro and TypeScript diagnostics | No |
-| `npm run build` | Type-check and build `dist/` | No tracked files |
-| `npm run verify` | Run every required check and build | No tracked files |
-| `npm run test:e2e` | Build and run desktop and mobile Playwright projects | No tracked files |
-| `npm test` | Run static verification and the full Playwright matrix | No tracked files |
+| `npm run test:extract` | Run the tests of the parser and the data | No |
+| `npm run sync` | Make the reference data and the Guide again | Yes |
+| `npm run sync:check` | Make sure that the generated files agree with the Zsh source | No |
+| `npm run lint` | Lint JavaScript, TypeScript, React and Astro | No |
+| `npm run lint:fix` | Apply the safe corrections of ESLint | Possibly |
+| `npm run dead-code` | Find unused files, dependencies and exports | No |
+| `npm run check` | Run the diagnostics of Astro and TypeScript | No |
+| `npm run build` | Do the type check and build `dist/` | No |
+| `npm run budget` | Compare the build with the budgets | No |
+| `npm run verify` | Run all static checks and the build | No |
+| `npm run test:e2e` | Build, then run the desktop and phone projects of Playwright | No |
+| `npm test` | Run the static checks and all Playwright tests | No |
 
 ## Architecture
 
-- Astro static pages with React islands for the route-critical search and filtering interfaces
-- Custom Astro documentation under `/docs/`, using the shared site layout, topic cards, responsive navigation, section outlines, previous/next links, and on-demand guide search
-- Astro-native, on-demand tip roulette with no React hydration cost
-- Zod-validated Astro Content Collections backed by generated JSON
-- A branded static `404.html` route for static hosting platforms
-- shadcn/ui Base UI primitives with the Nova style
-- Tailwind CSS v4 and Catppuccin Mocha semantic tokens
-- TypeScript strict mode
+- Static Astro pages, with React islands for the search and filters of the commands and the tips
+- A Guide below `/docs/` with the shared site layout, topic navigation, a list of sections, links to the previous and next topic, and a search
+- Random tips in Astro, with no React
+- Astro Content Collections with Zod schemas for the generated JSON
+- A static `404.html` page for the host
+- shadcn/ui components on Base UI, in the Nova style
+- Tailwind CSS v4, with tokens for Catppuccin Latte and Mocha
+- TypeScript in strict mode
 - Static `dist/` output for Cloudflare Pages
 
-Cloudflare Pages should use `npm run build` as the build command and `dist` as the output directory. The deployment environment does not need access to the private local Zsh source directory because generated JSON is committed.
+On Cloudflare Pages, the build command is `npm run build`, and the output directory is `dist`. The host does not need the Zsh source, because the generated files are in the repository.
 
-Commands and Tips wait for a click or tap. Cloudflare Pages exposes their module preloads as HTTP `Link` headers, so even a speculative HTML request can download React and the search code. The build adds a Cloudflare Pages `Link` header for the home stylesheet and shared router chunk. Only the two search pages preload their React renderer and search component. Both still hydrate with `client:visible`. The sticky header shows progress while Astro prepares a page and while its search island loads. The progress line stays still under reduced motion.
+### Page loads
 
-Documentation renders through `Layout.astro`, sharing the site's header, footer, font loading, and Catppuccin tokens. `DocsLayout.astro` adds a desktop topic sidebar, a native mobile disclosure, inline search, and the existing Markdown reading styles. `src/lib/guide-topics.mjs` owns topic order and section ownership, shared by extraction and navigation. Unknown or missing source sections fail sync, and obsolete generated topic files are removed during sync. Edit the shell guide and this map rather than the generated Markdown. Old `/docs/#heading` links retain query parameters and map to their topic heading; without JavaScript they reveal a native link to the destination. The overview replaces the former full guide page.
+The links to Commands and Tips load their page only after a click or a tap. Cloudflare Pages sends the module preloads of a page as HTTP `Link` headers. Thus also a prefetch of the HTML can download React and the search code. The build adds a `Link` header for the home stylesheet and the shared router. Only the two search pages preload React and their search component. Both use `client:visible`.
 
-Guide search fetches `/docs-search.json` only after a nonempty query, reuses the loaded index between topics, and works in both development and production. A stalled request aborts after ten seconds and exposes Retry. Query URL writes are coalesced to at most one per second while typing and flushed before link navigation or Enter; legacy redirects also carry the current input directly so a pending URL update cannot truncate it. Every edit is saved in tab-local session storage under a unique history-entry identity, so separate document loads cannot overwrite each other's query and immediate reload and Back/Forward restore the complete query while browser history throttling cannot stop filtering. Identity generation works on plain HTTP; ordinary and legacy fragment entries preserve Astro's router fields before receiving an identity. New navigations use their explicit URL query. `/` focuses search; Ctrl/Cmd+K accepts either case and selects the existing query. Escape and Clear reset it. Failed index loading stays idle while typing and has an explicit retry that returns focus to the search input; stale requests cannot disable search after navigation. If the controller fails to initialize, an independent bootstrap offers a native page reload, including after partial initialization; without JavaScript, a native message directs readers to the topics. Readiness is published only after required controls and listeners are installed. The full JSON index and docs JavaScript are budgeted separately. Guide controllers share a cacheable chunk selected by their module directory; the router remains shared with other routes without loading guide controllers there. The desktop navigation and native mobile disclosure have their final states before scripts load. No documentation framework, React island, or search service is required for the guide. Budget checks follow statically named assets, including literal backtick paths; interpolated asset paths fail with an actionable diagnostic.
+HTML routes have a cache age of 60 seconds, so a hover and a click make one request. Each route must match only one `Cache-Control` rule in `public/_headers`. The sticky header shows a progress line if a page change takes more than 200 ms. The line does not move if the user prefers reduced motion.
+
+### Guide
+
+`Layout.astro` supplies the header, the footer, the fonts and the tokens. `DocsLayout.astro` adds the topic navigation for desktops, the topic menu for phones, the search and the Markdown styles. On all devices, the navigation has its final state before the scripts load.
+
+`src/lib/guide-topics.mjs` gives the sequence of the topics and the sections of each topic. The extractor and the navigation use it. An unknown section or a missing section stops the sync, and the sync removes old topic files. Change the Guide in the shell repository or change this map. Do not change the generated Markdown.
+
+Old `/docs/#heading` links go to the correct heading of the topic page and keep the query parameters. Without JavaScript, they show a link to that page.
+
+### Guide search
+
+- **Index:** The browser gets `/docs-search.json` after the first query and uses it again on the other topics. A request stops after ten seconds. Then the page shows the "Retry search" button, which returns the focus to the search field.
+- **Results:** `src/components/docs/match.ts` finds and ranks the results. A match in a heading comes before a match in the text. The search also finds options that start with `-` and key names that contain `+`.
+- **Keys:** `/` moves the focus to the search. Ctrl+K or Command+K also selects the query. Escape and the "Clear search" button remove the query.
+- **URL:** The query goes into the URL a maximum of one time each second, and before the page opens a link. An old `/docs/#heading` link gets the current text directly.
+- **History:** Each change goes into the session storage of the tab, with an ID for each history entry. A reload, Back and Forward thus restore the full query. This operates also on HTTP, and also if the browser limits history updates. A new visit uses the query of its URL.
+- **Failures:** An old request cannot stop the search after a page change. If the search code does not start, a small independent script offers a reload of the page. Without JavaScript, a message tells the user to select a topic.
+- **Code:** The Guide scripts are in one shared file that the browser can cache. Other pages do not load it. The index and the JavaScript have different budgets. The Guide uses no React, documentation framework or search service.
+
+The budget check follows asset paths that are constant text. If a path contains a variable, the check stops with a message.

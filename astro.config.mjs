@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import commands from './src/data/commands.json' with { type: 'json' };
 import { satteri } from '@astrojs/markdown-satteri';
+import { codePunctuationPlugin } from './src/lib/code-punctuation-plugin.mjs';
 import { commandLinksPlugin } from './src/lib/command-links-plugin.mjs';
 import { headingAnchorsPlugin } from './src/lib/heading-anchors-plugin.mjs';
 
@@ -21,7 +22,7 @@ export default defineConfig({
 		syntaxHighlight: false,
 		// Inline code naming a registered command links to its reference page;
 		// guide headings gain shareable self-links.
-		processor: satteri({ hastPlugins: [commandLinksPlugin({ commands }), headingAnchorsPlugin()] }),
+		processor: satteri({ hastPlugins: [commandLinksPlugin({ commands }), codePunctuationPlugin, headingAnchorsPlugin()] }),
 	},
 	prefetch: {
 		prefetchAll: false,
@@ -30,6 +31,9 @@ export default defineConfig({
 	vite: {
 		plugins: [tailwindcss()],
 		build: {
+			// Vite puts files of less than 4 KB into the CSS. For a font subset, each page then has to
+			// load it before the first paint, also if the page has no character of that subset.
+			assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
 			rolldownOptions: {
 				output: {
 					// A shared chunk makes controller caching structural: Astro cannot

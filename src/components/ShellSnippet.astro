@@ -1,36 +1,36 @@
 ---
 import { CheckIcon, CopyIcon, FileCode2Icon, SquareTerminalIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 
 interface Props {
   code: string;
   copyLabel: string;
   kind?: 'command' | 'config';
+  /** The file that a `config` snippet goes into. */
+  file?: string;
 }
 
-const { code, copyLabel, kind = 'command' } = Astro.props;
-const label = kind === 'command' ? 'Run in terminal' : 'Add to ~/.zshrc';
+const { code, copyLabel, kind = 'command', file = '~/.zshrc' } = Astro.props;
+const label = kind === 'command' ? 'Run in terminal' : `Add to ${file}`;
 const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
 ---
 
-<Card
-  className="gap-0 py-0 ring-border"
+<div
+  class="overflow-hidden bg-terminal-background ring-1 ring-border"
   data-shell-snippet
   data-copy-text={code}
   data-copy-label={copyLabel}
-  data-copy-kind={kind}
+  data-copy-noun={kind === 'command' ? 'command' : 'configuration'}
   role="group"
   aria-label={label}
 >
   <div class="flex min-h-11 items-center gap-2 border-b bg-terminal-toolbar px-3 sm:min-h-9">
     <Icon className="size-4 text-primary" aria-hidden="true" />
-    <span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</span>
+    <span class="min-w-0 flex-1 py-1.5 text-sm wrap-anywhere font-medium text-foreground">{label}</span>
     <button
       type="button"
       class={buttonVariants({ variant: 'ghost', className: 'text-muted-foreground hover:text-foreground' })}
       data-copy-button
-      data-copy-label={copyLabel}
       aria-label={copyLabel}
       title={copyLabel}
     >
@@ -39,11 +39,9 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
       <span data-copy-button-text>Copy</span>
     </button>
   </div>
-  <CardContent className="bg-terminal-background p-0">
-    <pre class="m-0 overflow-x-auto whitespace-pre-wrap break-words px-3 py-2.5 text-sm leading-5 text-foreground" translate="no">{kind === 'command' && <span class="select-none font-bold text-primary" data-shell-prompt aria-hidden="true">$</span>}{kind === 'command' && <span aria-hidden="true"> </span>}<code data-shell-code>{code}</code></pre>
-  </CardContent>
+  <pre class="m-0 overflow-x-auto whitespace-pre-wrap break-words px-3 py-2.5 text-sm leading-5 text-foreground" translate="no">{kind === 'command' && <span class="select-none font-bold text-primary" data-shell-prompt aria-hidden="true">$ </span>}<code data-shell-code>{code}</code></pre>
   <span class="sr-only" data-copy-status role="status"></span>
-</Card>
+</div>
 
 <script>
   import { copyText } from '@/lib/copy';
@@ -53,42 +51,46 @@ const Icon = kind === 'command' ? SquareTerminalIcon : FileCode2Icon;
       if (snippet.dataset.copyReady === 'true') return;
 
       const button = snippet.querySelector<HTMLButtonElement>('[data-copy-button]');
+      // The home tip has an icon button with no text.
       const buttonText = snippet.querySelector<HTMLElement>('[data-copy-button-text]');
       const copyIcon = snippet.querySelector<SVGElement>('[data-copy-icon]');
       const copiedIcon = snippet.querySelector<SVGElement>('[data-copied-icon]');
       const status = snippet.querySelector<HTMLElement>('[data-copy-status]');
-      if (!button || !buttonText || !copyIcon || !copiedIcon || !status) return;
+      if (!button || !copyIcon || !copiedIcon || !status) return;
 
       snippet.dataset.copyReady = 'true';
-      const copyLabel = snippet.dataset.copyLabel ?? 'Copy snippet';
-      const noun = snippet.dataset.copyKind === 'config' ? 'configuration' : 'command';
       let resetTimer: ReturnType<typeof setTimeout> | undefined;
       let request = 0;
 
-      const reset = () => {
-        button.setAttribute('aria-label', copyLabel);
-        button.title = copyLabel;
-        buttonText.textContent = 'Copy';
-        copyIcon.classList.remove('hidden');
-        copiedIcon.classList.add('hidden');
-        status.textContent = '';
+      const show = (copied: boolean) => {
+        // The home tip changes its text and its label, so read them for each click.
+        const label = copied ? 'Copied to clipboard' : snippet.dataset.copyLabel ?? '';
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        if (buttonText) buttonText.textContent = copied ? 'Copied' : 'Copy';
+        copyIcon.classList.toggle('hidden', copied);
+        copiedIcon.classList.toggle('hidden', !copied);
+        status.textContent = copied ? label : '';
       };
 
-      button.addEventListener('click', async () => {
+      // The home tip replaces its text. A confirmation for the old text must not stay beside the new one.
+      snippet.addEventListener('snippet-change', () => {
         clearTimeout(resetTimer);
-        reset();
+        request += 1;
+        show(false);
+      });
+
+      button.addEventListener('click', async () => {
+        if (button.hasAttribute('aria-disabled')) return;
+        clearTimeout(resetTimer);
+        show(false);
         // A blocked clipboard opens the shared manual-copy dialog instead. Only the latest
         // click reports; a superseded one stays silent.
         const current = ++request;
         const isCurrent = () => current === request;
-        if (!(await copyText(snippet.dataset.copyText ?? '', noun, button, isCurrent)) || !isCurrent()) return;
-        button.setAttribute('aria-label', 'Copied to clipboard');
-        button.title = 'Copied!';
-        buttonText.textContent = 'Copied';
-        copyIcon.classList.add('hidden');
-        copiedIcon.classList.remove('hidden');
-        status.textContent = 'Copied to clipboard';
-        resetTimer = setTimeout(reset, 1600);
+        if (!(await copyText(snippet.dataset.copyText ?? '', snippet.dataset.copyNoun ?? '', button, isCurrent)) || !isCurrent()) return;
+        show(true);
+        resetTimer = setTimeout(() => show(false), 1600);
       });
     });
   }

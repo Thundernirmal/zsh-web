@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectRoute, headerLink } from '../helpers';
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** Scrolls without a transition, and waits until the router has stored the position. */
+async function scrollAndStore(page: Page, top: number) {
+	await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+	await expect.poll(() => page.evaluate(() => history.state?.scrollY === window.scrollY && window.scrollY > 0)).toBe(true);
+	return scrollY(page);
+}
+
+/**
+ * The different scroll positions of all rendered frames, in sequence. The recorder starts before the
+ * page has content. Firefox can show the end of a page that it has not fully loaded, thus the record
+ * does not include the end of the page.
+ */
+async function recordScroll(page: Page) {
+	await page.addInitScript(() => {
+		const store = window as unknown as { positions: number[] };
+		store.positions = [];
+		const tick = () => {
+			const y = Math.round(window.scrollY);
+			const end = document.documentElement.scrollHeight - window.innerHeight;
+			if (document.body && (y === 0 || y < end - 1) && store.positions.at(-1) !== y) store.positions.push(y);
+			requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+	});
+	return () => page.evaluate(() => (window as unknown as { positions: number[] }).positions);
+}
+
+test('Tab through the header keeps the scroll position', async ({ page, browserName }) => {
+	// Safari moves Tab focus to links only with Option.
+	const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+	for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+		await page.setViewportSize(viewport);
+		await page.goto('/commands/');
+		const start = await scrollAndStore(page, 1520);
+		await page.locator('.skip-link').focus();
+		for (let count = 0; count < 4; count += 1) {
+			await page.keyboard.press(tab);
+			expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-site-header]'))), `Tab ${count + 1} at ${viewport.width}px`).toBe(true);
+			await page.waitForTimeout(100);
+			expect(await scrollY(page), `Tab ${count + 1} at ${viewport.width}px`).toBe(start);
+		}
+	}
+});
+
+test('Back, Forward and reload go to the old position in one step', async ({ page }) => {
+	const positions = await recordScroll(page);
+	await page.goto('/commands/');
+	const old = await scrollAndStore(page, 2400);
+	// A raw click: a locator click in WebKit scrolls the page first.
+	const link = (await headerLink(page, '/tips/').boundingBox())!;
+	await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+	await expectRoute(page, '/tips/');
+	await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition', /.+/);
+
+	// Back on the client: only the position of the outgoing page and the restored position show.
+	await page.evaluate(() => { (window as unknown as { positions: number[] }).positions = []; });
+	await page.goBack();
+	await expectRoute(page, '/commands/');
+	await expect.poll(() => scrollY(page)).toBe(old);
+	await page.waitForTimeout(700);
+	expect((await positions()).filter((y) => y !== 0 && y !== old)).toEqual([]);
+
+	// A reload starts a new document.
+	await page.reload();
+	await expect.poll(() => scrollY(page)).toBe(old);
+	await page.waitForTimeout(700);
+	expect((await positions()).filter((y) => y !== 0 && y !== old)).toEqual([]);
+
+	// Back from a different document.
+	await page.goto('/get-started/');
+	await page.goBack();
+	await expect.poll(() => scrollY(page)).toBe(old);
+	await page.waitForTimeout(700);
+	expect((await positions()).filter((y) => y !== 0 && y !== old)).toEqual([]);
+});
+
+test('a link to a section jumps from a different page and moves smoothly on the same page', async ({ page }) => {
+	const positions = await recordScroll(page);
+	await page.goto('/docs/finders/#keybindings');
+	const heading = page.locator('#keybindings');
+	const top = () => heading.evaluate((element) => Math.round(element.getBoundingClientRect().top));
+	await expect.poll(top).toBeLessThan(120);
+	await page.waitForTimeout(700);
+	const section = await scrollY(page);
+	expect(section).toBeGreaterThan(200);
+	// Late fonts can move the heading a little, but no frame shows a position on the way to it.
+	expect((await positions()).filter((y) => y > 0 && y < section * 0.9)).toEqual([]);
+
+	// On a phone, the section is too far from the top for a smooth movement.
+	const target = await scrollAndStore(page, Math.min(section, 1200));
+	await page.evaluate(() => { (window as unknown as { positions: number[] }).positions = []; });
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true }).evaluate((link: HTMLElement) => link.click());
+	await expect.poll(() => scrollY(page)).toBe(0);
+	expect((await positions()).filter((y) => y > 0 && y < target).length).toBeGreaterThan(0);
+	// The smooth movement is only for that click.
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+	await page.goBack();
+	await expect.poll(() => scrollY(page)).toBe(target);
+});
+
+test('a link to a distant place on the same page jumps', async ({ page }) => {
+	const positions = await recordScroll(page);
+	await page.goto('/commands/');
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const end = await scrollY(page);
+	expect(end).toBeGreaterThan(3 * (await page.evaluate(() => innerHeight)));
+	await page.evaluate(() => { (window as unknown as { positions: number[] }).positions = []; });
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Back to top', exact: true }).evaluate((link: HTMLElement) => link.click());
+	await expect.poll(() => scrollY(page)).toBe(0);
+	await page.waitForTimeout(300);
+	expect((await positions()).filter((y) => y > 0 && y < end * 0.9)).toEqual([]);
+});

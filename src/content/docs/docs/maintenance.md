@@ -1,70 +1,79 @@
 ---
-title: "Maintenance and Verification"
-description: "Explore the modules and verify changes to the config."
+title: "Maintenance and checks"
+description: "Find the modules, and check your changes to the configuration."
 ---
 
 ## Module layout
 
-`init.zsh` sets shared shell options, then sources modules in numeric order:
+`init.zsh` sets the shared shell options. Then it sources the modules in the sequence of their numbers:
 
-| Module | Responsibility |
+| Module | Function |
 |---|---|
-| `10-history.zsh` | Shared 100,000-entry history |
-| `20-aliases.zsh` | Navigation, file, and Git aliases |
-| `25-theme.zsh` | Semantic palette registry, color depth, glyphs, and fzf styling |
-| `30-zoxide.zsh` | Guarded zoxide initialization and `zi` fzf gate |
-| `40-fzf.zsh` | fzf validation, integration cache, previews, and bindings |
-| `50-completion.zsh` | Lightweight global completion styles |
-| `55-ui-helpers.zsh` | Rich terminal rendering and plain fallbacks |
-| `60-functions.zsh` | Lazy registration for general helpers, `ztheme`, `upkg`, optional `npkg`, and `zdoctor` |
-| `62-cgm.zsh` | Optional Secret Service credential manager |
+| `10-history.zsh` | Shared history with 100,000 entries |
+| `20-aliases.zsh` | Aliases for navigation, files and Git |
+| `25-theme.zsh` | Semantic palette registry, color depth, glyphs and fzf styles |
+| `30-zoxide.zsh` | Guarded zoxide start and the fzf check for `zi` |
+| `40-fzf.zsh` | fzf validation, integration cache, previews and key bindings |
+| `50-completion.zsh` | Small global completion styles |
+| `55-ui-helpers.zsh` | Rich output and the plain output that replaces it |
+| `60-functions.zsh` | Lazy registration of the general commands, `ztheme`, `upkg`, optional `npkg` and `zdoctor` |
+| `62-cgm.zsh` | Optional credential manager for Secret Service |
 | `65-help.zsh` | Lazy loader for `zhelp` |
-| `66-compdefs.zsh` | Command-specific completions (no-op without `compdef`) |
-| `70-globals.zsh` | Opt-in global pipe and redirection aliases |
-| `80-tips.zsh` | Lazy loader for hook-free, on-demand `tips` |
+| `66-compdefs.zsh` | Completions for each command. Without `compdef`, it does nothing. |
+| `70-globals.zsh` | Optional global aliases for pipes and redirections |
+| `80-tips.zsh` | Lazy loader for `tips`, without hooks |
 
-Heavy implementations live in fixed repo-local lazy helpers under `lib/` and `functions/` and are parsed on first use:
+The large implementations are in fixed files below `lib/` and `functions/`. Zsh parses them on first use:
 
-- `functions/ztheme` and `functions/_fbr_format_entry` (autoloaded)
-- `lib/functions-*.zsh` (domain loaders for files, system, Git, `upkg`, and `npkg`, plus shared fallbacks)
-- `lib/theme-*.zsh`, `lib/ui-width-data.zsh`, `lib/command-registry.zsh`, `lib/help-catalogue.zsh`, and `lib/tips-catalogue.zsh`
-- `lib/query-supervisor.zsh` (isolated process supervisor for captured package queries)
+- `functions/ztheme` and `functions/_fbr_format_entry` use autoload.
+- `lib/functions-*.zsh` contain the domain loaders for files, system, Git, `upkg` and `npkg`. They also contain the shared fallbacks.
+- `lib/theme-*.zsh`, `lib/ui-width-data.zsh`, `lib/command-registry.zsh`, `lib/help-catalogue.zsh` and `lib/tips-catalogue.zsh` contain data and catalogues.
+- `lib/query-supervisor.zsh` controls the isolated processes of captured package queries.
 
-`lib/upkg-registry.zsh` is a small declarative manager list sourced at startup by `60-functions.zsh` and reused by `66-compdefs.zsh`.
+`lib/upkg-registry.zsh` is a small list of package managers. `60-functions.zsh` sources it at startup, and `66-compdefs.zsh` uses it again.
 
 ## Maintenance and verification
 
 ### Documentation ownership
 
-| Surface | Owns |
+| Document | Content |
 |---|---|
-| `README.md` | Purpose, five-minute setup, requirements summary, and links |
-| `GUIDE.md` | Complete user reference: behavior, examples, dependencies, safety boundaries, and gotchas |
-| `lib/command-registry.zsh` | Shared terse command records (summary, usage, editable example, dependency label) |
-| `lib/help-catalogue.zsh` | `zhelp` command, matching, interactive palette, and live availability checks |
-| `lib/tips-catalogue.zsh` | Short, actionable reminders for user-facing actions only |
+| `README.md` | Purpose, five-minute setup, summary of the requirements and links |
+| `GUIDE.md` | Complete user reference: behavior, examples, dependencies, safety limits and precautions |
+| `docs/style/ste100.md` | Writing guide for all text that a user can read |
+| `lib/command-registry.zsh` | Short command records: summary, usage, example and dependency label |
+| `lib/help-catalogue.zsh` | The `zhelp` command, its search, its picker and the availability checks |
+| `lib/tips-catalogue.zsh` | Short tips for actions that a user can do |
 
-Completed specs, plans, and audits live in Git history; keep current behavior here and update every affected surface when user-facing behavior changes. See [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/cd515399c9b1075b14c00f48dc434320ad419b08/AGENTS.md) for companion website (`zsh-web`) compatibility rules.
+Git history keeps the completed specifications, plans and audits. Keep the current behavior in this Guide. When behavior that a user sees changes, update each related document. For the rules about the website repository (`zsh-web`) and the releases, refer to [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/f67deb9f881f87a9e4ed7a60d504b775764cdf52/AGENTS.md).
 
 ### Editing rules
 
-- Startup-time tool checks use `(( $+commands[tool] ))`; checks inside function bodies use `command -v ... >/dev/null 2>&1` so `PATH` changes and test stubs work.
-- Keep external integrations guarded with clean fallbacks, `50-completion.zsh` lightweight, and `80-tips.zsh` hook-free.
-- Never add a plaintext `cgm` fallback, value-retrieving completion, or `eval`-based secret export.
-- Treat changes in `20-aliases.zsh` as high impact; preserve native semantics for destructive file commands.
-- Regenerate Unicode width intervals with `python3 scripts/generate-width-data.py` when updating Unicode data.
+- At startup, look for a tool with `(( $+commands[tool] ))`. In a function body, use `command -v ... >/dev/null 2>&1`. Then changes to `PATH` and the fake tools of the tests operate correctly.
+- Put a guard and a clean fallback on each external integration. Keep `50-completion.zsh` small. Do not add hooks to `80-tips.zsh`.
+- Do not add a plain-text fallback for `cgm`, a completion that reads values, or an export that uses `eval`.
+- Be careful with `20-aliases.zsh`, because its changes have a large effect. Keep the native behavior of file commands that can remove data.
+- When you update the Unicode data, make the width intervals again with `python3 scripts/generate-width-data.py`.
+- Write all text in ASD-STE100. Refer to the [writing guide](https://github.com/Thundernirmal/zsh/blob/f67deb9f881f87a9e4ed7a60d504b775764cdf52/docs/style/ste100.md).
 
 ### Required checks
 
-Run the full ordered test suite after edits:
+After you edit, run the full test suite:
 
 ```sh
 zsh scripts/run-tests.zsh
 ```
 
-`scripts/run-tests.zsh` runs syntax checks across all modules/helpers/scripts, all Zsh regression suites, PTY suites (for real `fzf`, UI rendering, previews, `upkg` timing/parallelism, and `cgm` interrupts when `python3` and `fzf` are available), and the fixed-install-path smoke test. CI (`.github/workflows/checks.yml`) runs both the core suite and a dedicated real-fzf matrix job against supported fzf releases. `skills-lock.json` tracks maintainer skill provenance only and is not a runtime dependency.
+`scripts/run-tests.zsh` does these checks:
 
-Optional host checks and benchmarks (never pass/fail CI gates):
+- Syntax checks of all modules, helper files and scripts
+- All Zsh regression suites
+- PTY suites for real `fzf`, terminal output, previews, `upkg` times and parallel queries, and `cgm` interruptions. These suites run only when `python3` and `fzf` are available.
+- The smoke test of the fixed install path
+
+The CI (`.github/workflows/checks.yml`) runs the core suite. A separate job runs the real fzf tests with each supported fzf release. `skills-lock.json` records only the source of the maintainer skills. It is not a runtime dependency.
+
+These checks and benchmarks are optional. The CI does not use their results:
 
 ```sh
 $HOME/.config/zsh/scripts/check-deps.sh
@@ -72,6 +81,6 @@ zsh scripts/benchmark-startup.zsh [iterations]
 python3 scripts/benchmark-workloads.py --workload parser --size 1000 --baseline-ref HEAD
 ```
 
-- `scripts/benchmark-startup.zsh` measures warm command and interactive startup using a temporary history file.
-- `scripts/benchmark-workloads.py` times synthetic helper and startup workloads in isolated environments (supports `--baseline-ref`, `--output`, and `--self-test`).
-- For a stable-release manual QA pass, use the gitignored `qa-features.csv` checklist described in [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/cd515399c9b1075b14c00f48dc434320ad419b08/AGENTS.md).
+- `scripts/benchmark-startup.zsh` measures the startup time for a command and for an interactive shell. It uses a temporary history file.
+- `scripts/benchmark-workloads.py` measures the commands and the startup with generated test data, in isolated environments. It supports `--baseline-ref`, `--output` and `--self-test`.
+- For a manual QA pass before a stable release, use the local checklist `qa-features.csv`. [`AGENTS.md`](https://github.com/Thundernirmal/zsh/blob/f67deb9f881f87a9e4ed7a60d504b775764cdf52/AGENTS.md) describes it.

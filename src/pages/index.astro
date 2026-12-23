@@ -1,15 +1,17 @@
 ---
-import { ChevronDownIcon, SearchIcon } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { getCollection } from 'astro:content';
 import Layout from '@/layouts/Layout.astro';
+import HomeSearch from '@/components/HomeSearch.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
 import TerminalHero from '@/components/TerminalHero.astro';
 import TipRoulette from '@/components/TipRoulette.astro';
 import { buttonVariants } from '@/components/ui/button';
+import source from '@/data/source.json';
 import { categoryLabels, categoryOrder, categoryTokens } from '@/lib/categories';
 import { splitExample } from '@/lib/command-search';
 import { guideTopics, guideUrl } from '@/lib/guide-topics.mjs';
-import { commandHref, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, type ShellCommand } from '@/lib/shell-docs';
 import '@/styles/home.css';
 
 // By character, so the dot aliases read in order: -, .., ..., ....
@@ -17,7 +19,7 @@ const commands = (await getCollection('commands')).map(({ data }) => data as She
 	.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
 const tips = (await getCollection('tips')).map(({ data }) => data);
 const byName = new Map(commands.map((command) => [command.name, command]));
-const featuredTip = tips.find((tip) => tip.source === 'upkg')?.text ?? tips[0]?.text ?? 'Run tips again for another hint';
+const featuredTip = tips.find((tip) => tip.source === 'upkg')?.text ?? tips[0]!.text;
 const upkgExamples = byName.get('upkg')?.examples ?? [];
 const upkgExample = upkgExamples.find((example) => example.includes('search')) ?? upkgExamples[0] ?? 'upkg search ripgrep';
 
@@ -35,25 +37,25 @@ const opening = byName.get('upkg') ?? commands[0]!;
 // What running a command can change, from the registry's own mutation field. Most only read, so the
 // section lists the ones worth a second look, the most lasting first.
 const effects = [
-	{ kind: 'write', title: 'Make changes', note: 'Change files, packages, Git history or running processes.' },
-	{ kind: 'mixed', title: 'Depend on the subcommand', note: 'Some subcommands change stored data or packages.' },
-	{ kind: 'session', title: 'Change this shell', note: 'Move to another directory, or set something for the current session.' },
+	{ kind: 'write', title: 'Make changes', note: 'They change files, packages, the Git history or processes.' },
+	{ kind: 'mixed', title: 'Depend on the subcommand', note: 'Some of their subcommands change stored data or packages.' },
+	{ kind: 'session', title: 'Change this shell', note: 'They go to a different directory, or change the current session.' },
 ].map((effect) => ({ ...effect, entries: commands.filter((command) => command.mutation === effect.kind) }));
 const readOnly = commands.filter((command) => command.mutation === 'read').length;
 ---
 
 <Layout title="Home">
-	<header id="home-page-header" class="home-opening motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+	<header id="home-page-header" class="home-opening motion-safe:animate-in motion-safe:slide-in-from-bottom-2 duration-(--motion-enter)">
 		<div class="home-offer">
 			<h1 class="display">Nirmal's Shell<span class="text-primary" aria-hidden="true">.</span></h1>
 			<p>
-				A living guide to aliases, functions, tips, and workflows, extracted directly from the{' '}
+				A Zsh configuration for GNU/Linux that you can install. Find its commands and tips here, and read the Guide. The source is in the{' '}
 				<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer" class="text-link" translate="no">Thundernirmal/zsh<span class="sr-only"> (opens in a new tab)</span></a>{' '}
 				repository.
 			</p>
-			<div class="home-actions motion-safe:animate-in motion-safe:fade-in">
-				<a href="/get-started/" class={buttonVariants({ size: 'lg' })}>Get Started</a>
-				<a href="/docs/" class="home-link">Read Docs</a>
+			<div class="home-actions">
+				<a href="/get-started/" class={buttonVariants({ size: 'lg' })}>Get started</a>
+				<a href="/docs/" class="home-link">Read the Guide</a>
 			</div>
 		</div>
 		<TerminalHero featuredTip={featuredTip} upkgExample={upkgExample} />
@@ -62,12 +64,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 	<section class="home-section" aria-labelledby="home-commands">
 		<div class="home-head">
 			<h2 id="home-commands" class="section-title">All {commands.length} commands</h2>
-			{/* A plain GET form: the reference reads ?q=, so this works without any script here. */}
-			<form class="home-search" action="/commands/" role="search">
-				<SearchIcon aria-hidden="true" />
-				<input name="q" type="search" aria-label="Search commands" placeholder="Search commands…" autocomplete="off" spellcheck="false" />
-				<button type="submit">Search</button>
-			</form>
+			<HomeSearch />
 		</div>
 		<div class="command-index" data-command-index>
 			<dl>
@@ -78,7 +75,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 							{entries.map((command) => (
 								// aria-description is global in ARIA 1.3 and every current browser; the linter's role table predates it.
 								// eslint-disable-next-line jsx-a11y/role-supports-aria-props, astro/jsx-a11y/role-supports-aria-props
-								<a href={commandHref(command)} aria-description={command.description} data-example={exampleOf(command)}>{command.name}</a>
+								<a href={commandHref(command)} aria-description={command.description} data-example={exampleOf(command)}>{commandLabel(command)}</a>
 							))}
 						</dd>
 					</div>
@@ -86,7 +83,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 			</dl>
 			{/* Repeats what each link already describes, so it is decoration for assistive technology. */}
 			<div class="command-card" aria-hidden="true" data-command-card style={`--tone: var(--category-${categoryTokens[opening.category ?? '']})`}>
-				<p class="command-card-name" translate="no" data-card-name>{opening.name}</p>
+				<p class="command-card-name" translate="no" data-card-name>{commandLabel(opening)}</p>
 				<p class="command-card-text" data-card-text>{opening.description}</p>
 				<p class="command-card-example" translate="no"><span>$ </span><span data-card-example>{exampleOf(opening)}</span></p>
 			</div>
@@ -97,8 +94,8 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 		{/* Closed until asked for: the count is the answer most people need. */}
 		<details class="effects">
 		<summary>
-			<h2 id="home-effects" class="section-title">What they change</h2>
-			<span class="effect-claim">{readOnly} of {commands.length} commands only read. See what the others do.</span>
+			<h2 id="home-effects" class="section-title">What the commands change</h2>
+			<span class="effect-claim">{readOnly} of {commands.length} commands only read data. See what the others do.</span>
 			<ChevronDownIcon aria-hidden="true" />
 		</summary>
 		<dl class="effect-list">
@@ -106,7 +103,7 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 				<div>
 					<dt>{title}</dt>
 					<dd>{note}</dd>
-					<dd class="effect-names" translate="no">{entries.map((command) => command.name).join('  ')}</dd>
+					<dd class="effect-names" translate="no">{entries.map((command) => <a href={commandHref(command)}>{commandLabel(command)}</a>)}</dd>
 				</div>
 			))}
 		</dl>
@@ -115,16 +112,16 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 
 	<section class="home-section home-tips" aria-labelledby="home-tips">
 		<div class="home-head">
-			<h2 id="home-tips" class="section-title">Shell Tips</h2>
-			<a href="/tips/" class="home-link home-cta">View all {tips.length} tips</a>
+			<h2 id="home-tips" class="section-title">Shell tips</h2>
+			<a href="/tips/" class="home-link home-cta">See all {tips.length} tips</a>
 		</div>
 		<TipRoulette />
 	</section>
 
 	<section class="home-section" aria-labelledby="home-guide">
 		<div class="home-head">
-			<h2 id="home-guide" class="section-title">The guide, by topic</h2>
-			<a href="/docs/" class="home-link home-cta">Open the guide</a>
+			<h2 id="home-guide" class="section-title">The Guide by topic</h2>
+			<a href="/docs/" class="home-link home-cta">Open the Guide</a>
 		</div>
 		<ul class="guide-list">
 			{guideTopics.map((topic) => <li><a href={guideUrl(topic.slug)}>{topic.title}</a></li>)}
@@ -136,8 +133,8 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 		<h2 id="home-install" class="section-title">Install</h2>
 		<p class="display">Make it yours.</p>
 		<div class="home-install-steps">
-			<p>Clone it into an empty <code translate="no">~/.config/zsh</code>, then source <code translate="no">init.zsh</code> from your own <code translate="no">~/.zshrc</code>. It is built for GNU/Linux.</p>
-			<ShellSnippet code={'git clone https://github.com/Thundernirmal/zsh.git "$HOME/.config/zsh"'} copyLabel="Copy clone command" />
+			<p>Clone release {source.release} into an empty <code translate="no">~/.config/zsh</code>. Then source <code translate="no">init.zsh</code> from your own <code translate="no">~/.zshrc</code>. The configuration operates only on GNU/Linux.</p>
+			<ShellSnippet code={`git clone --branch ${source.release} ${source.repository}.git "$HOME/.config/zsh"`} copyLabel="Copy clone command" />
 			<div class="home-actions">
 				<a href="/get-started/" class="home-link">Finish the setup</a>
 				<a href="/troubleshooting/" class="home-link">Fix a problem</a>

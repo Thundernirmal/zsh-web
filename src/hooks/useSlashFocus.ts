@@ -46,14 +46,11 @@ export function useSlashFocus(
       // Hijack the key only once a valid target is resolved, so untouched
       // arrow keys keep scrolling the page normally.
       event.preventDefault();
-      next.focus();
+      next.focus({ preventScroll: true });
       if (document.activeElement !== next) return;
-      next.scrollIntoView({
-        block: 'nearest',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'auto'
-          : 'smooth',
-      });
+      // A smooth scroll is slower than a key that the user holds.
+      const instant = event.repeat || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      next.scrollIntoView({ block: 'nearest', behavior: instant ? 'instant' : 'smooth' });
     };
 
     const handler = (event: KeyboardEvent) => {
@@ -92,19 +89,27 @@ export function useSlashFocus(
           } else {
             ref.current?.blur();
           }
-        } else {
-          onCloseExpanded?.();
+        } else if (onCloseExpanded && (target === document.body || target?.closest(ROW_SELECTOR))) {
+          // Focus in the panel would go to the page when the panel closes. Give it to the row.
+          const openRow = document.querySelector<HTMLElement>('[data-command] button[aria-expanded="true"]');
+          onCloseExpanded();
+          if (!openRow || (target instanceof HTMLElement && target.matches(NAVIGATION_SELECTOR))) return;
+          openRow.focus({ preventScroll: true });
+          requestAnimationFrame(() => openRow.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
         }
         return;
       }
 
-      // j / k enter or walk the list from anywhere outside a text field. Arrow
-      // keys only walk it once a row trigger has focus, so they keep scrolling
-      // the page everywhere else (including inside expanded details).
-      if (isEditable || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+      if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      // The arrow key goes from the search field to the first row.
+      if (isInputFocused && event.key === 'ArrowDown') {
+        moveListFocus(event, 1);
         return;
       }
-      const onRowTrigger = target instanceof HTMLElement && target.matches(NAVIGATION_SELECTOR);
+      // j and k are for the list only (WCAG 2.1.4). Arrow keys operate only on a
+      // row, so they scroll the page in all other places, also in a panel.
+      if (isEditable || !target?.closest(ROW_SELECTOR)) return;
+      const onRowTrigger = target.matches(NAVIGATION_SELECTOR);
       if (event.key === 'j' || (event.key === 'ArrowDown' && onRowTrigger)) {
         moveListFocus(event, 1);
       } else if (event.key === 'k' || (event.key === 'ArrowUp' && onRowTrigger)) {
@@ -114,4 +119,26 @@ export function useSlashFocus(
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [onClear, onCloseExpanded, ref]);
+
+  // The keyboard of a phone covers the lower half of the page. Move the field
+  // to the top, so the first results are visible above the keyboard.
+  useEffect(() => {
+    const field = ref.current;
+    if (!field) return;
+    const move = () => field.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const onFocus = () => {
+      if (!window.matchMedia('(pointer: coarse)').matches) return;
+      move();
+      // The browser can move the page again when the keyboard opens.
+      window.visualViewport?.addEventListener('resize', move, { once: true });
+    };
+    const onBlur = () => window.visualViewport?.removeEventListener('resize', move);
+    field.addEventListener('focus', onFocus);
+    field.addEventListener('blur', onBlur);
+    return () => {
+      onBlur();
+      field.removeEventListener('focus', onFocus);
+      field.removeEventListener('blur', onBlur);
+    };
+  }, [ref]);
 }

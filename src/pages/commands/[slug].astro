@@ -7,7 +7,7 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { Badge } from '@/components/ui/badge';
 import { guideMentions } from '@/lib/guide-mentions';
 import { categoryLabels } from '@/lib/categories';
-import { commandHref, formatLabel } from '@/lib/shell-docs';
+import { commandHref, commandLabel, formatLabel } from '@/lib/shell-docs';
 import { ArrowLeftIcon } from 'lucide-react';
 
 export async function getStaticPaths() {
@@ -20,18 +20,28 @@ export async function getStaticPaths() {
 const { command, commands } = Astro.props;
 const mentions = (await guideMentions(commands)).get(commandHref(command)) ?? [];
 const RELATED_LIMIT = 8;
+const label = commandLabel(command);
+const typeLabel = { alias: 'Alias', function: 'Function', global_alias: 'Global alias', action: 'Subcommand' }[command.type];
+const expands = command.type === 'alias' || command.type === 'global_alias';
+const syntax = expands ? command.command && `It expands to: ${command.command}` : command.usage && `Syntax: ${command.usage}`;
+const metaDescription = [`${label} is a Zsh ${typeLabel.toLowerCase()}.`, command.description && `${command.description}.`, syntax].filter(Boolean).join(' ');
 const categoryLabel = command.category ? (categoryLabels[command.category] ?? formatLabel(command.category)) : undefined;
 const categoryHref = command.category ? `/commands/?cat=${encodeURIComponent(command.category)}` : undefined;
 const sameCategory = command.category
   ? commands
-      .filter((candidate) => candidate.category === command.category && candidate.id !== command.id)
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .filter((candidate) => candidate.category === command.category)
+      .sort((a, b) => commandLabel(a).localeCompare(commandLabel(b)))
   : [];
-const related = sameCategory.slice(0, RELATED_LIMIT);
+// The nearest commands on both sides, and the list continues at its other end. Thus each command is in the list of its neighbors.
+const position = sameCategory.findIndex(({ id }) => id === command.id);
+const related = sameCategory.filter((_, index) => {
+  const after = (index - position + sameCategory.length) % sameCategory.length;
+  return after > 0 && (after <= RELATED_LIMIT / 2 || sameCategory.length - after <= RELATED_LIMIT / 2);
+});
 ---
-<Layout title={command.name} description={command.description}>
+<Layout title={`${label}: Zsh ${typeLabel.toLowerCase()}`} description={metaDescription}>
   <a class="footer-link w-fit gap-1.5" href="/commands/"><ArrowLeftIcon className="size-3.5 shrink-0" aria-hidden="true" />All commands</a>
-  <PageHeader title={command.name} translate="no">
+  <PageHeader title={label} translate="no">
   <p>{command.description}</p>
   {/* The same category and type as the command's row in the reference, then what it needs to run. */}
   <div slot="meta" class="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -39,13 +49,13 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
     {command.category && (
       <a
         href={categoryHref}
-        class="inline-flex min-h-11 w-fit items-center outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6"
-        aria-label={`Browse all ${categoryLabel} commands`}
+        class="inline-flex min-h-11 w-fit items-center hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden sm:pointer-fine:min-h-6"
+        aria-label={`${categoryLabel}: show all commands`}
       >
         <CategoryBadge category={command.category} />
       </a>
     )}
-    <Badge variant="plain">{formatLabel(command.type)}</Badge>
+    <Badge variant="plain">{typeLabel}</Badge>
   </div>
   <CommandMetadata command={command} />
   </div>
@@ -54,7 +64,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
   <div class="min-w-0">
   <h2 class="sr-only">Usage reference</h2>
   <CommandDetails client:visible command={command} metadata={false} />
-  <noscript><p>All reference text is available here. Select text manually to copy it.</p></noscript>
+  <noscript><p>The copy buttons need JavaScript. To copy text without JavaScript, select it.</p></noscript>
   </div>
   <div class="command-page-aside">
   {mentions.length > 0 && (
@@ -63,7 +73,7 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
       <ul class="grid gap-3 text-sm leading-6" data-guide-mentions>
         {mentions.map((mention) => (
           <li class="grid gap-1">
-            <a class="text-link w-fit font-semibold" href={mention.href}>{mention.topic}</a>
+            <a class="text-link inline-flex min-h-11 w-fit items-center font-semibold sm:pointer-fine:min-h-6" href={mention.href}>{mention.topic}</a>
             {mention.sections.length > 0 && (
               <ul class="flex flex-wrap gap-x-4 border-l pl-3" aria-label={`${mention.topic} sections`}>
                 {mention.sections.map((section) => (
@@ -78,23 +88,23 @@ const related = sameCategory.slice(0, RELATED_LIMIT);
   )}
   {related.length > 0 && (
     <section class="grid gap-3" aria-labelledby="related-commands">
-      <h2 id="related-commands" class="detail-section-heading">More {categoryLabel} Commands</h2>
+      <h2 id="related-commands" class="detail-section-heading">More {categoryLabel} commands</h2>
       {/* Names in columns on phones; the descriptions join them once the list has a column of its own. */}
       <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-6 border-t lg:grid-cols-[minmax(0,1fr)]" data-related-commands>
         {related.map((item) => (
           <li class="min-w-0">
             <a
               href={commandHref(item)}
-              class="grid min-h-11 gap-0.5 border-b py-2.5 leading-6 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+              class="grid min-h-11 gap-0.5 border-b py-2.5 leading-6 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
             >
-              <span class="font-mono font-medium" translate="no">{item.name}</span>
+              <span class="font-mono font-medium" translate="no">{commandLabel(item)}</span>
               {item.description && <span class="hidden text-pretty text-muted-foreground lg:block">{item.description}</span>}
             </a>
           </li>
         ))}
       </ul>
-      {sameCategory.length > related.length && (
-        <a class="text-link w-fit text-sm" href={categoryHref}>View all {sameCategory.length + 1} {categoryLabel} commands</a>
+      {sameCategory.length > related.length + 1 && (
+        <a class="text-link inline-flex min-h-11 w-fit items-center text-sm sm:pointer-fine:min-h-6" href={categoryHref}>View all {sameCategory.length} {categoryLabel} commands</a>
       )}
     </section>
   )}
