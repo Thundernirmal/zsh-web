@@ -51,6 +51,10 @@ function record() {
   if (shown && shown === entryId()) positions.set(shown, scrollY);
 }
 
+declare global {
+  interface Window { leftPosition?: number }
+}
+
 /** Call this when the page of the current entry is complete and in its position. */
 export function showEntry() {
   nativeEntry = !history.state;
@@ -103,11 +107,11 @@ if (!import.meta.env.SSR) {
   });
   // This document can come back from the cache of the browser, after other documents.
   addEventListener('pageshow', ({ persisted }) => { if (persisted) load(); });
-  // `capture` puts this before the router, so the page is still in the position of the old entry. The
-  // event for its last scroll can be late. An event without a state is for a new entry, and then the
-  // page is already in a new position.
+  // The event for the last scroll of the old entry can be late, and Chromium calls the router before this
+  // listener. Thus use the position that `entry-bootstrap.ts` read before the router. An event without a
+  // state is for a new entry, and then the page is already in a new position.
   addEventListener('popstate', ({ state }) => {
-    if (shown && state) positions.set(shown, scrollY);
+    if (shown && state) positions.set(shown, window.leftPosition ?? scrollY);
     shown = undefined;
     moved = false;
   }, true);
