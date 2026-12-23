@@ -451,6 +451,8 @@ test('query snapshots work on an insecure HTTP origin', async ({ page, request, 
   await page.reload();
   await expect(input).toHaveValue('fakeroot');
   expect(await page.evaluate(() => history.state.docsQueryId)).toBe(identity);
+  // The reload starts a new request for the index, and the test can end before its answer.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 for (const anchor of ['aliases', 'contents']) {
