@@ -100,6 +100,13 @@
 
   .site-header {
     padding-block-start: env(safe-area-inset-top);
+    transition: border-color var(--motion-enter) ease;
+  }
+
+  /* As on the other two sites, the line shows after the page scrolls. Without JavaScript, the page has
+     no data-theme, and the line always shows. */
+  :root[data-theme] .site-header:not([data-scrolled]) {
+    border-bottom-color: transparent;
   }
 
   /* The sticky header is always in view. Without this, focus on one of its controls scrolls the
