@@ -89,6 +89,9 @@
     "examples": [
       "bigfiles . 10"
     ],
+    "notes": [
+      "The default path is the current directory. The default count is 20. If find or du reports an error, bigfiles shows the available rows."
+    ],
     "terminalAdaptive": true,
     "canonical": "bigfiles",
     "mutation": "read"
@@ -227,6 +230,9 @@
     "examples": [
       "dusage . 10"
     ],
+    "notes": [
+      "The default path is the current directory. The default count is 20. If du reports an error, dusage shows the available rows."
+    ],
     "terminalAdaptive": true,
     "canonical": "dusage",
     "mutation": "read"
@@ -282,6 +288,9 @@
     "examples": [
       "fanprofile"
     ],
+    "notes": [
+      "This command does not change the profile."
+    ],
     "terminalAdaptive": true,
     "canonical": "fanprofile",
     "mutation": "read"
@@ -300,9 +309,14 @@
     "examples": [
       "fbr feat"
     ],
+    "notes": [
+      "If a different worktree contains the branch, fbr goes to that worktree.",
+      "* shows the current branch. [WT] shows a branch in a different worktree. If you give a query, the picker starts with it."
+    ],
     "requires": [
       "fzf"
     ],
+    "interactive": true,
     "terminalAdaptive": true,
     "canonical": "fbr",
     "mutation": "write"
@@ -363,6 +377,7 @@
     "requires": [
       "fzf"
     ],
+    "interactive": true,
     "canonical": "fkill",
     "mutation": "write"
   },
@@ -448,6 +463,7 @@
       "gitcount"
     ],
     "notes": [
+      "The numbers do not include merge commits.",
       "Alias gcount points to gitcount for compatibility"
     ],
     "canonical": "gitcount",
@@ -550,6 +566,9 @@
     "dependencies": "curl",
     "examples": [
       "headers https://example.com"
+    ],
+    "notes": [
+      "The maximum time is 5 seconds to connect and 15 seconds in total. To change it, set ZSH_HTTP_CONNECT_TIMEOUT and ZSH_HTTP_MAX_TIME in seconds."
     ],
     "canonical": "headers",
     "mutation": "read"
@@ -663,6 +682,9 @@
     "dependencies": "curl",
     "examples": [
       "myip"
+    ],
+    "notes": [
+      "The maximum time is 5 seconds to connect and 15 seconds in total. To change it, set ZSH_HTTP_CONNECT_TIMEOUT and ZSH_HTTP_MAX_TIME in seconds."
     ],
     "terminalAdaptive": true,
     "canonical": "myip",
@@ -793,6 +815,9 @@
     "examples": [
       "path"
     ],
+    "notes": [
+      "An empty entry stays in the list, because Zsh reads it as the current directory."
+    ],
     "terminalAdaptive": true,
     "canonical": "path",
     "mutation": "read"
@@ -810,6 +835,9 @@
     "dependencies": "bat, batcat, or sed",
     "examples": [
       "peek README.md"
+    ],
+    "notes": [
+      "Show the first 200 lines of a file with bat or batcat. If these tools are not installed, peek uses sed."
     ],
     "optional": [
       "bat",
@@ -831,6 +859,9 @@
     "dependencies": "ss",
     "examples": [
       "ports 8080"
+    ],
+    "notes": [
+      "TCP is first. A number shows only that port. Other text filters by process name. If you do not have permission to see a process, ports shows - as its name."
     ],
     "terminalAdaptive": true,
     "canonical": "ports",
@@ -864,6 +895,14 @@
     "source": "lib/tips-catalogue.zsh",
     "examples": [
       "tips git"
+    ],
+    "features": [
+      "tips            Show a random tip, but not the same tip two times in sequence",
+      "tips --all      Show all tips for the tools on this machine, one on each line",
+      "tips <query>    Show the tips that contain the query; ignores letter case"
+    ],
+    "notes": [
+      "Flag: -h, --help      Show this help text"
     ],
     "terminalAdaptive": true,
     "canonical": "tips",
@@ -973,6 +1012,9 @@
     "dependencies": "curl",
     "examples": [
       "weather"
+    ],
+    "notes": [
+      "The maximum time is 5 seconds to connect and 15 seconds in total. To change it, set ZSH_HTTP_CONNECT_TIMEOUT and ZSH_HTTP_MAX_TIME in seconds."
     ],
     "canonical": "weather",
     "mutation": "read"
