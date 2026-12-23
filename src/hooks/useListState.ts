@@ -41,6 +41,47 @@ function scheduleWrite(write: () => void) {
   timer ??= setTimeout(flushWrite, Math.max(0, lastWrite + WRITE_INTERVAL - Date.now()));
 }
 
+// A draft is a state that did not get into its history entry. There are two causes:
+// - The user went Back or Forward before the next update. Then the browser already shows a different
+//   entry, and a page can change only the current entry.
+// - The page closed. A browser then ignores an update, but the code cannot see that.
+type Draft = { id?: string; path: string; state: ListValues };
+const DRAFT_KEY = 'list-drafts';
+const MAX_DRAFTS = 10;
+
+const entryId = (): string | undefined => window.history.state?.list?.id;
+
+function readDrafts(): Draft[] {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '[]') as Draft[]; } catch { return []; }
+}
+
+function writeDrafts(drafts: Draft[]) {
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(drafts.slice(-MAX_DRAFTS))); } catch { /* Storage can be disabled. */ }
+}
+
+function saveDraft(draft: Draft) {
+  writeDrafts([...readDrafts().filter(({ id }) => id !== draft.id), draft]);
+}
+
+// WebKit can lose the ID of an entry in a reload. Then the path of the last draft must be sufficient,
+// but only one time and only for the page that the user reloaded.
+let reloadedPath: string | undefined;
+if (typeof window !== 'undefined') {
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (navigation?.type === 'reload') reloadedPath = new URL(navigation.name).pathname;
+}
+
+/** Only `writeEntry` removes a draft: after a fast Forward, the page that closes reads it also. */
+function readDraft(): ListValues | undefined {
+  const id = entryId();
+  const path = window.location.pathname;
+  const drafts = readDrafts();
+  const last = drafts.at(-1);
+  const draft = id ? drafts.find((item) => item.id === id) : last?.path === path && reloadedPath === path ? last : undefined;
+  reloadedPath = undefined;
+  return draft?.state;
+}
+
 function readEntry<T extends ListValues>(initial: T): T {
   const params = new URLSearchParams(window.location.search);
   const values: Record<string, string | number> = { ...initial };
@@ -59,27 +100,11 @@ function writeEntry<T extends ListValues>(state: T, initial: T) {
     else url.searchParams.delete(key);
   }
   // The router of Astro keeps `index`, `scrollX` and `scrollY` in the same object. `list` also
-  // shows that the user saw this entry before.
-  const list = state.count === initial.count ? {} : { count: state.count };
+  // shows that the user saw this entry before, and its ID connects the entry to a draft.
+  const id = entryId() ?? Math.random().toString(36).slice(2);
+  const list = state.count === initial.count ? { id } : { id, count: state.count };
   window.history.replaceState({ index: 0, scrollX, scrollY, ...window.history.state, list }, '', url);
-}
-
-// A browser ignores a history update while the page closes, but the code cannot see that. A reload
-// directly after a change thus needs a second location for the state.
-const DRAFT_KEY = 'list-draft';
-
-function saveDraft(state: ListValues) {
-  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify([window.location.pathname, state])); } catch { /* Storage can be disabled. */ }
-}
-
-/** The state when the page closed, if this is a reload of the same page. The draft is for one use. */
-function takeDraft(): object | undefined {
-  try {
-    const [path, state] = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '[]') as [string?, object?];
-    sessionStorage.removeItem(DRAFT_KEY);
-    const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-    return navigation?.type === 'reload' && path === window.location.pathname ? state : undefined;
-  } catch { return undefined; }
+  writeDrafts(readDrafts().filter((draft) => draft.id !== id));
 }
 
 /**
@@ -99,6 +124,7 @@ export function useListState<T extends ListValues>(
   const [{ state, arrival }, setView] = useState<{ state: T; arrival?: T }>({ state: initial });
   const current = useRef(state);
   const scrollTarget = useRef<number | undefined>(undefined);
+  const changedEntry = useRef<string | undefined>(undefined);
 
   // This effect must stay before the next one: it runs after the restored rows are in the page.
   useLayoutEffect(() => {
@@ -124,7 +150,7 @@ export function useListState<T extends ListValues>(
       setView({ state: current.current, arrival: isNew ? current.current : undefined });
     };
 
-    const draft = takeDraft();
+    const draft = readDraft();
     const seen = Boolean(draft || window.history.state?.list);
     const values = { ...readEntry(initial), ...draft };
     // The user can type before this code runs. That text is newer than the URL.
@@ -133,18 +159,23 @@ export function useListState<T extends ListValues>(
     poppedTop = undefined;
     page?.removeAttribute('data-list-wait');
     scheduleWrite(() => writeEntry(current.current, initial));
+    // The entry must have its ID before the user can change the list.
+    flushWrite();
 
     const onPopState = (event: PopStateEvent) => {
+      if (pending && changedEntry.current) saveDraft({ id: changedEntry.current, path, state: current.current });
       cancelWrite();
       if (window.location.pathname !== path) return;
       scrollTarget.current = event.state?.scrollY;
-      apply(readEntry(initial));
+      const entryDraft = readDraft();
+      apply({ ...readEntry(initial), ...entryDraft });
+      if (entryDraft) scheduleWrite(() => writeEntry(current.current, initial));
     };
     const onClick = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('a[href]')) flushWrite();
     };
     window.addEventListener('popstate', onPopState);
-    const onPageHide = () => saveDraft(current.current);
+    const onPageHide = () => saveDraft({ id: entryId(), path, state: current.current });
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('click', onClick, true);
     return () => {
@@ -160,6 +191,7 @@ export function useListState<T extends ListValues>(
     current.current = next;
     setView((view) => ({ ...view, state: next }));
     const path = window.location.pathname;
+    changedEntry.current = entryId();
     scheduleWrite(() => { if (window.location.pathname === path) writeEntry(current.current, initial); });
   }, [clean, initial]);
 

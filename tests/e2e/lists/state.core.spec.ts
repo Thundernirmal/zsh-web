@@ -111,6 +111,48 @@ test('a reload directly after a key press keeps all the text', async ({ page }) 
 	}
 });
 
+test('Back directly after a change keeps the change for Forward', async ({ page }) => {
+	await page.goto('/troubleshooting/');
+	for (const route of ['/commands/', '/tips/']) {
+		await headerLink(page, route).click();
+		await expect(page).toHaveURL(new RegExp(`${route}$`));
+		await waitForSearchIsland(page);
+		// The first key makes a history update, and the other keys wait for the next one.
+		await page.keyboard.type('croot');
+		await page.evaluate(() => history.back());
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+		await page.goForward();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('croot');
+		await expect(page).toHaveURL(/q=croot$/);
+
+		await page.goBack();
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+		// A new visit does not use the old text.
+		await headerLink(page, route).click();
+		await waitForSearchIsland(page);
+		await expect(page.getByRole('searchbox'), route).toHaveValue('');
+		await page.goBack();
+		await expect(page).toHaveURL(/\/troubleshooting\/$/);
+	}
+});
+
+test('Back after the page changed keeps the number of tips for Forward', async ({ page }) => {
+	await page.goto('/troubleshooting/');
+	await headerLink(page, '/tips/').click();
+	await expect(page).toHaveURL(/\/tips\/$/);
+	await waitForSearchIsland(page);
+	await page.evaluate(() => {
+		const more = () => [...document.querySelectorAll('button')].find((button) => /^Show 24 more tips$/i.test(button.textContent!.trim()))!;
+		more().click();
+		return new Promise<void>((resolve) => { setTimeout(() => { more().click(); history.back(); resolve(); }, 100); });
+	});
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Troubleshooting');
+	await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition', /.+/);
+	await page.goForward();
+	await expect(page.getByRole('listitem')).toHaveCount(72);
+});
+
 test('reload, Back and the top link do not move the page to the open row', async ({ page }) => {
 	await page.goto('/commands/?command=function%3Aupkg');
 	await expect(trigger(page, 'upkg')).toBeFocused();
