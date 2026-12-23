@@ -46,7 +46,7 @@ function initSearch() {
   const reload = select<HTMLAnchorElement>('[data-search-reload]');
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  let statusMessage = status.textContent ?? '';
+  let statusMessage: string;
   const listeners = new AbortController();
   // History writes can be throttled by the browser. Save every edit separately.
   // The index of the router is not sufficient: a new document starts from zero again.
@@ -165,8 +165,7 @@ function initSearch() {
   // replaceState. Route same-page results and, during a search, section links
   // here so the origin entry always keeps its query and the section entry
   // always starts with a clear search.
-  root.closest('[data-docs-layout]')?.addEventListener('click', (click) => {
-    const event = click as MouseEvent;
+  root.closest<HTMLElement>('[data-docs-layout]')?.addEventListener('click', (event) => {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = new URL(link.href);
@@ -207,7 +206,7 @@ function initSearch() {
   input.value = new URL(location.href).searchParams.get('q') ?? '';
   if (restoredEntry) recall();
   const pathname = location.pathname;
-  window.addEventListener('popstate', ({ state }) => {
+  addEventListener('popstate', ({ state }) => {
     // Without a state, the event is for a new entry, and the page moves to a section.
     if (!state || pathname !== location.pathname) return;
     recall();

@@ -10,7 +10,7 @@ const isLegacyLink = (element: Element | null): element is HTMLAnchorElement =>
 // Late fonts change the height of the text above a heading after the browser scrolled to it.
 // Align again when the fonts are ready, but never move a page that the reader already moved.
 let touched = false;
-for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(type, () => { touched = true; }, { capture: true, passive: true });
+for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, () => { touched = true; }, { capture: true, passive: true });
 document.addEventListener('astro:before-swap', () => { touched = false; });
 const alignSection = async () => {
   const target = hashTarget();
@@ -108,7 +108,7 @@ const queueMark = (event?: Event) => {
     resized = false;
   });
 };
-for (const type of ['scroll', 'resize']) window.addEventListener(type, queueMark, { passive: true });
+for (const type of ['scroll', 'resize']) addEventListener(type, queueMark);
 
 document.addEventListener('focusin', (event) => {
   const link = event.target instanceof Element ? event.target.closest<HTMLElement>('.docs-topic-nav a') : null;
@@ -119,5 +119,5 @@ document.addEventListener('focusin', (event) => {
 });
 const initPage = () => { initDocs(); void initScrollers(); queueMark(); };
 document.addEventListener('astro:page-load', () => { initPage(); void alignSection(); });
-window.addEventListener('hashchange', () => { initDocs(); queueMark(); });
+addEventListener('hashchange', () => { initDocs(); queueMark(); });
 initPage();

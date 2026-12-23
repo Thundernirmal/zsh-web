@@ -139,9 +139,7 @@ const links = [
 
 	const cleanUpHeader = () => {
 		brandObserver?.disconnect();
-		brandObserver = undefined;
 		cleanUpHeaderHeight?.();
-		cleanUpHeaderHeight = undefined;
 	};
 
 	document.addEventListener('astro:page-load', setupScrollBrand);

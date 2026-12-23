@@ -24,7 +24,7 @@ export function initNavigationStatus() {
   });
 
   // A native fallback can put the outgoing page into the back/forward cache.
-  window.addEventListener('pageshow', (event) => {
+  addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
     clearTimeout(timer);
     document.querySelector('a[aria-busy]')?.removeAttribute('aria-busy');
