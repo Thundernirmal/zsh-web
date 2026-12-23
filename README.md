@@ -1,4 +1,4 @@
-# Nirmal's Shell
+# Nirmal’s Shell
 
 This is a reference for the aliases, functions and tips of [Nirmal Katariya's Zsh configuration](https://github.com/Thundernirmal/zsh). Astro makes the site, and each page is static.
 

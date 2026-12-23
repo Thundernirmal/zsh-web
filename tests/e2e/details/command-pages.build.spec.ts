@@ -35,7 +35,7 @@ test('each command page has a unique title and description that give the type', 
 	const descriptions = new Set<string>();
 	for (const command of all) {
 		await page.goto(commandHref(command));
-		await expect(page).toHaveTitle(`${commandLabel(command)}: ${types[command.type]} | Nirmal's Shell`);
+		await expect(page).toHaveTitle(`${commandLabel(command)}: ${types[command.type]} | Nirmal’s Shell`);
 		const description = await page.locator('meta[name="description"]').getAttribute('content');
 		expect(description).toContain(types[command.type]);
 		expect(description).toContain(command.description!);
