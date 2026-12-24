@@ -13,15 +13,12 @@ const links = [
     the blog's "~/notes"), uppercase tracked links led by outline icons, a mauve underline reserved for the current
     section (src/lib/nav-underline.ts slides it to the next section inside the header), and an icon-only theme toggle. */}
 <header
-	class:list={[
-		'site-header sticky top-0 z-20 border-b bg-background',
-		isHome && 'sm:transition-[border-color] sm:duration-300 sm:has-data-[brand-visible=false]:border-transparent',
-	]}
+	class="site-header sticky top-0 z-20 border-b bg-background"
 	data-site-header
 	transition:name="site-header"
 	transition:animate="none"
 >
-	<nav class="content-shell flex min-h-[56px] items-center gap-4" aria-label="Main navigation" data-brand-visible={isHome ? 'false' : undefined}>
+	<nav class="content-shell flex min-h-[56px] items-center gap-4" aria-label="Main navigation">
 		<a
 			href="/"
 			data-astro-prefetch="hover"
@@ -48,7 +45,7 @@ const links = [
 					</span>
 				</a>
 			))}
-			<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer" class="site-nav-link hidden sm:inline-flex">
+			<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener" class="site-nav-link hidden sm:inline-flex">
 				GitHub
 				{/* Lucide's ArrowUpRight, flattened to one path. */}
 				<svg class="site-nav-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg>
@@ -90,6 +87,14 @@ const links = [
 		requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
 	}, true);
 
+	// The line below the header shows only after the page scrolls, as on the other two sites.
+	const markScrolled = () => {
+		document.querySelector('[data-site-header]')?.toggleAttribute('data-scrolled', scrollY > 8);
+	};
+	addEventListener('scroll', markScrolled, { passive: true });
+	document.addEventListener('astro:after-swap', markScrolled);
+	markScrolled();
+
 	let brandObserver: IntersectionObserver | undefined;
 	let cleanUpHeaderHeight: (() => void) | undefined;
 
@@ -98,14 +103,13 @@ const links = [
 		brandObserver?.disconnect();
 
 		const brand = document.querySelector<HTMLElement>('[data-scroll-brand]');
-		const navigation = brand?.closest<HTMLElement>('nav');
 		const homeTitle = document.querySelector<HTMLElement>('#home-page-header h1');
 
-		if (!brand || !navigation || !homeTitle) return;
+		if (!brand || !homeTitle) return;
 
 		brandObserver = new IntersectionObserver(
 			([entry]) => {
-				brand.dataset.visible = navigation.dataset.brandVisible = String(!entry!.isIntersecting && entry!.boundingClientRect.bottom <= 64);
+				brand.dataset.visible = String(!entry!.isIntersecting && entry!.boundingClientRect.bottom <= 64);
 			},
 			{ rootMargin: '-64px 0px 0px', threshold: 0 },
 		);

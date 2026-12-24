@@ -41,7 +41,7 @@ const subscribeNever = () => () => {};
 const useHydrated = () => useSyncExternalStore(subscribeNever, () => true, () => false);
 
 function tipSearchText(tip: ShellTip): string {
-  return [tip.text, tip.category, tip.source, tip.availability]
+  return [tip.text, categoryLabels[tip.category] ?? tip.category, tip.source, tip.availability]
     .filter(Boolean)
     .join('\n')
     .toLowerCase();

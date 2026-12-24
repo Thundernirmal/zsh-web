@@ -35,6 +35,44 @@ function applyTheme(theme: Theme, doc: Document = document): void {
   }
 }
 
+// The height of the page area without the address bar of a phone. The snapshot of a view transition
+// has this height, also while the bar shows.
+function largeViewportHeight(): number {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;height:100lvh;visibility:hidden;pointer-events:none';
+  document.body.append(probe);
+  const { height } = probe.getBoundingClientRect();
+  probe.remove();
+  return height;
+}
+
+// While a view transition runs and the address bar shows, Chrome on Android puts sticky elements too
+// high by the height of the bar, and the header goes off the screen. Thus these elements are relative
+// and keep their position until the reveal ends. A scroll would move them, thus it ends the reveal.
+const stickyParts = '.site-header, .docs-sidebar, .command-card';
+let heldParts: HTMLElement[] = [];
+
+function holdStickyParts(): void {
+  const parts = [...document.querySelectorAll<HTMLElement>(stickyParts)]
+    .filter((part) => getComputedStyle(part).position === 'sticky')
+    .map((part) => ({ part, top: part.getBoundingClientRect().top }));
+  if (!parts.length) return;
+  for (const { part } of parts) Object.assign(part.style, { position: 'relative', top: '0px' });
+  for (const { part, top } of parts) part.style.top = `${top - part.getBoundingClientRect().top}px`;
+  heldParts = parts.map(({ part }) => part);
+  addEventListener('scroll', endReveal, { once: true });
+}
+
+function releaseStickyParts(): void {
+  removeEventListener('scroll', endReveal);
+  for (const part of heldParts) Object.assign(part.style, { position: '', top: '' });
+  heldParts = [];
+}
+
+function endReveal(): void {
+  activeTransition?.skipTransition();
+}
+
 let activeTransition: ViewTransition | undefined;
 let pageTransition: ViewTransition | undefined;
 let requestedTheme: Theme | undefined;
@@ -65,6 +103,7 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
     if (theme !== requestedTheme) return;
     requestedTheme = undefined;
     root.classList.remove('theme-switching');
+    releaseStickyParts();
   };
 
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -77,6 +116,8 @@ function setTheme(theme: Theme, origin: Element | null, persist = true): void {
   const rect = (origin ?? document.querySelector('[data-theme-toggle]'))?.getBoundingClientRect();
   const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
   const y = rect ? rect.top + rect.height / 2 : 0;
+  // The two heights are different only while an address bar shows.
+  if (largeViewportHeight() > innerHeight + 1) holdStickyParts();
   // Named page regions would otherwise cross-fade on their own instead of joining the reveal.
   root.classList.add('theme-switching');
   activeTransition?.skipTransition();

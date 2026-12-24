@@ -2,6 +2,7 @@
 import { ChevronDownIcon } from 'lucide-react';
 import { getCollection } from 'astro:content';
 import Layout from '@/layouts/Layout.astro';
+import { ExternalLink } from '@/components/ExternalLink';
 import HomeSearch from '@/components/HomeSearch.astro';
 import ShellSnippet from '@/components/ShellSnippet.astro';
 import TerminalHero from '@/components/TerminalHero.astro';
@@ -47,10 +48,10 @@ const readOnly = commands.filter((command) => command.mutation === 'read').lengt
 <Layout title="Home">
 	<header id="home-page-header" class="home-opening motion-safe:animate-in motion-safe:slide-in-from-bottom-2 duration-(--motion-enter)">
 		<div class="home-offer">
-			<h1 class="display">Nirmal's Shell<span class="text-primary" aria-hidden="true">.</span></h1>
+			<h1 class="display">Nirmal’s Shell<span class="text-primary" aria-hidden="true">.</span></h1>
 			<p>
 				A Zsh configuration for GNU/Linux that you can install. Find its commands and tips here, and read the Guide. The source is in the{' '}
-				<a href="https://github.com/Thundernirmal/zsh" target="_blank" rel="noopener noreferrer" class="text-link" translate="no">Thundernirmal/zsh<span class="sr-only"> (opens in a new tab)</span></a>{' '}
+				<ExternalLink className="text-link" href="https://github.com/Thundernirmal/zsh"><span translate="no">Thundernirmal/zsh</span></ExternalLink>{' '}
 				repository.
 			</p>
 			<div class="home-actions">

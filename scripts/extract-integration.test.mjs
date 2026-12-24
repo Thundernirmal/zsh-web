@@ -122,3 +122,14 @@ test('extractor validates and restores the pinned guide outputs and removes obso
     assert.equal(run('--check').status, 0);
   } finally { fs.rmSync(fixture, { recursive: true, force: true }); }
 });
+
+test('the sync stops if a command has a help option but no help text', { skip }, () => {
+  const { fixture, project, run } = createFixture();
+  try {
+    const extractor = path.join(project, 'scripts/extract.mjs');
+    fs.writeFileSync(extractor, fs.readFileSync(extractor, 'utf8').replace("  tips: '_zsh_tips_usage',\n", ''));
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /tips: no help text found/);
+  } finally { fs.rmSync(fixture, { recursive: true, force: true }); }
+});

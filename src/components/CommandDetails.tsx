@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { TriangleAlertIcon } from 'lucide-react';
 import { CopyButton } from '@/components/CopyButton';
+import { ExternalLink } from '@/components/ExternalLink';
 import { highlightText } from '@/components/HighlightText';
 import { SyntaxCode } from '@/components/SyntaxCode';
 import { Badge } from '@/components/ui/badge';
@@ -390,7 +391,7 @@ export default function CommandDetails({ command, query = "", metadata = true }:
                   )}
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        {command.source && <a className="footer-link break-all" href={`${source.repository}/blob/${source.commit}/${command.source}`}>{command.source}</a>}
+        {command.source && <ExternalLink className="footer-link break-all" href={`${source.repository}/blob/${source.commit}/${command.source}`}>{command.source}</ExternalLink>}
         <CopyButton text={`https://zsh.nirmalkatariya.com${commandHref(command)}`} icon="link" label={`Copy link to ${label}`} />
       </div>
 </div>;

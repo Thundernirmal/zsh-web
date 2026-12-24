@@ -88,3 +88,25 @@ test('the cells of a feature row share one baseline', async ({ page }) => {
 	expect(baselines).toHaveLength(3);
 	expect(Math.max(...baselines) - Math.min(...baselines)).toBeLessThanOrEqual(1);
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`a space separates the ring from a primary button in ${colorScheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+		for (const [route, name] of [['/', 'Get started'], ['/404.html', 'Return home']]) {
+			await page.goto(route);
+			const button = page.locator('main').getByRole('link', { name, exact: true });
+			await page.keyboard.press('Shift');
+			await button.focus();
+			const colors = await page.evaluate(() => ['--background', '--ring'].map((token) => {
+				const probe = document.body.appendChild(document.createElement('i'));
+				probe.style.color = `var(${token})`;
+				const { color } = getComputedStyle(probe);
+				probe.remove();
+				return color;
+			}));
+			const shadow = () => button.evaluate((element) => getComputedStyle(element).boxShadow);
+			await expect.poll(shadow, route).toContain(`${colors[0]} 0px 0px 0px 2px`);
+			expect(await shadow(), route).toContain(`${colors[1]} 0px 0px 0px 5px`);
+		}
+	});
+}

@@ -178,3 +178,47 @@ test('Back and Forward between a page and a section from the address bar keep bo
   await page.goBack();
   await expect.poll(y).toBe(250);
 });
+
+test('Back and Forward between two sections keep the position of each section', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/packages/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  const links = outline(page).locator('a');
+  const positions: number[] = [];
+  for (const link of [links.first(), links.last()]) {
+    await link.evaluate((element: HTMLElement) => element.click());
+    await settle(page);
+    positions.push(await y());
+  }
+  const [first, last] = positions;
+  expect(last - first).toBeGreaterThan(500);
+  for (let round = 0; round < 2; round += 1) {
+    await page.goBack();
+    await expect.poll(y).toBe(first);
+    await settle(page);
+    expect(await y()).toBe(first);
+    await page.goForward();
+    await expect.poll(y).toBe(last);
+    await settle(page);
+    expect(await y()).toBe(last);
+  }
+});
+
+test('"Back to top" during a search keeps the query and does not get the page again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/docs/themes/');
+  await expect(page.locator('[data-docs-search]')).toHaveAttribute('data-ready', 'true');
+  const input = page.getByRole('searchbox', { name: 'Search the Guide', exact: true });
+  await input.fill('git');
+  await expect(page.getByRole('list', { name: 'Guide search results' })).toBeVisible();
+  let requests = 0;
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/docs/themes/') requests += 1; });
+  await scrollPage(page, 600);
+  await page.locator('a.footer-top').click();
+  await expect(page).toHaveURL(/\?q=git#top$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await settle(page);
+  await expect(input).toHaveValue('git');
+  expect(requests).toBe(0);
+});

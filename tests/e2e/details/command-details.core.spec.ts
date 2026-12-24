@@ -34,7 +34,7 @@ test('full command reference works with JavaScript disabled', async ({ browser }
 	await expect(page.getByRole('heading', { level: 1, name: 'upkg' })).toBeVisible();
 	await expect(page.getByText('upkg [command] [args] [flags]', { exact: true })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'lib/functions-upkg.zsh', exact: true })).toHaveAttribute('href', /\/blob\/[a-f0-9]{40}\/lib\/functions-upkg.zsh$/);
+	await expect(page.getByRole('link', { name: 'lib/functions-upkg.zsh (opens in a new tab)', exact: true })).toHaveAttribute('href', /\/blob\/[a-f0-9]{40}\/lib\/functions-upkg.zsh$/);
 	await context.close();
 });
 
@@ -54,7 +54,7 @@ test('reference text reflows at 200% sizing and a 320px viewport', async ({ page
 	await expect(page.getByRole('heading', { level: 1, name: 'upkg' })).toBeVisible();
 	const widths = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
 	expect(widths.content).toBeLessThanOrEqual(widths.viewport);
-	await expect(page.locator('main').getByRole('link', { name: 'lib/functions-upkg.zsh', exact: true })).toBeVisible();
+	await expect(page.locator('main').getByRole('link', { name: 'lib/functions-upkg.zsh (opens in a new tab)', exact: true })).toBeVisible();
 });
 
 test('command pages link to the guide sections that mention them', async ({ page }) => {
@@ -201,7 +201,7 @@ test('optional tools share one row, and a caution has a warning color and icon',
 	await expect(metadata).toContainText('unzip, unrar, bunzip2');
 	await expect(metadata).not.toContainText('if available');
 	const caution = page.locator('[data-command-caution]');
-	await expect(caution).toContainText('Use --keep to keep it.');
+	await expect(caution).toContainText('Use --keep to keep that input.');
 	await expect(caution.locator('svg')).toHaveCount(1);
 	const warning = await caution.locator('strong').evaluate((element) => getComputedStyle(element).color);
 	expect(await caution.evaluate((element) => getComputedStyle(element).color)).not.toBe(warning);

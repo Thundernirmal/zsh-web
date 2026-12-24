@@ -44,7 +44,7 @@ import {
   suggestQuery,
 } from '@/lib/command-search';
 import { matchesTerms, searchTerms } from '@/lib/search-terms';
-import { commandHref, commandLabel, formatLabel, type ShellCommand } from '@/lib/shell-docs';
+import { commandHref, commandLabel, formatLabel, typeLabels, type ShellCommand } from '@/lib/shell-docs';
 
 type Filter = 'all' | ShellCommand['type'];
 
@@ -53,12 +53,6 @@ const initialState = { q: '', type: 'all' as Filter, cat: 'all', command: '', co
 type State = typeof initialState;
 
 const categoryLabel = (category: string) => categoryLabels[category] ?? formatLabel(category);
-const typeLabels: Record<ShellCommand['type'], [one: string, many: string]> = {
-  alias: ['Alias', 'Aliases'],
-  global_alias: ['Global alias', 'Global aliases'],
-  function: ['Function', 'Functions'],
-  action: ['Subcommand', 'Subcommands'],
-};
 
 interface SearchCommandsProps {
   commands: ShellCommand[];
@@ -163,15 +157,18 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
       .map(({ command }) => command);
   }, [category, filter, matches, normalizedQuery, terms]);
 
-  // Only computed for an empty result: offer a typo-corrected query that
-  // matches under the current type and category filters.
+  // The commands that match the text, if the type and the category hide all of them.
+  const hiddenMatches = normalizedQuery && filteredCommands.length === 0 ? matches.length : 0;
+
+  // Only computed if no command matches the text: offer a typo-corrected query
+  // that matches under the current type and category filters.
   const suggestion = useMemo(() => {
-    if (filteredCommands.length > 0 || normalizedQuery.length === 0) return undefined;
+    if (matches.length > 0 || normalizedQuery.length === 0) return undefined;
     const texts = commands
       .filter((command) => (filter === 'all' || command.type === filter) && (category === 'all' || command.category === category))
       .map((command) => corpus.get(commandId(command)) ?? '');
     return suggestQuery(normalizedQuery, texts);
-  }, [category, commands, corpus, filter, filteredCommands.length, normalizedQuery]);
+  }, [category, commands, corpus, filter, matches.length, normalizedQuery]);
 
   const counts = useMemo(() => {
     const acc: Record<Filter, number> = { all: 0, alias: 0, global_alias: 0, function: 0, action: 0 };
@@ -388,8 +385,10 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
               <h2>No command matches</h2>
             </EmptyTitle>
             <EmptyDescription>
-              {query.trim() ? <>There is no result for “{query.trim()}”.</> : 'There is no result for the selected filters.'} Clear
-              the search and the filters to see all commands.
+              {hiddenMatches > 0
+                ? <>The filters hide {hiddenMatches} {hiddenMatches === 1 ? 'command that matches' : 'commands that match'} “{query.trim()}”.</>
+                : <>{query.trim() ? <>There is no result for “{query.trim()}”.</> : 'There is no result for the selected filters.'} Clear
+                  the search and the filters to see all commands.</>}
               {query.trim() && (
                 <>
                   {' '}You can also search for the same text <a href={`/docs/?q=${encodeURIComponent(query.trim())}`}>in the Guide</a>
@@ -399,6 +398,11 @@ export default function SearchCommands({ commands }: SearchCommandsProps) {
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
+            {hiddenMatches > 0 && (
+              <Button type="button" onClick={() => removeFilter({ type: 'all', cat: 'all' })}>
+                Search all commands
+              </Button>
+            )}
             {suggestion && (
               <p className="text-sm text-muted-foreground">
                 Did you mean{' '}

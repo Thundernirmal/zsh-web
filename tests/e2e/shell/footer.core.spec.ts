@@ -28,7 +28,7 @@ test('footer shows the source date in a readable, machine-tagged form', async ({
 
 test('the footer names the shell release and links to it', async ({ page }) => {
 	await page.goto('/troubleshooting/');
-	const release = page.getByRole('contentinfo').getByRole('link', { name: source.release, exact: true });
+	const release = page.getByRole('contentinfo').getByRole('link', { name: `${source.release} (opens in a new tab)`, exact: true });
 	await expect(release).toBeVisible();
 	await expect(release).toHaveAttribute('href', `${source.repository}/releases/tag/${source.release}`);
 	for (const link of await page.getByRole('contentinfo').locator('a:not(.footer-top)').all()) {

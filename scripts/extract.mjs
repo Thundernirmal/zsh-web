@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, aliasExpansion, commandSlug, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, GLOBAL_ALIAS_AVAILABILITY, acceptsHelp, aliasExpansion, commandSlug, describeCommandCondition, globalAliasAvailability, inferFunctionDependencies, inferTipCategory, needsInteractiveTerminal, parseHelpText, parseShellWords, printsHelpText, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 import { generateGuideDocs, guideSearchIndex } from './docs-guide.mjs';
 import { registryMetadata } from './registry-metadata.mjs';
 import { generatedDocsFiles } from './generated-docs.mjs';
@@ -171,7 +171,8 @@ const HELP_CHECK_AVAILABILITY = {
   tail: 'Available when tail is installed',
 };
 
-// The function that prints the help text of a command.
+// The function that prints the help text of a command, if the command does not
+// print it itself.
 const FUNCTION_DOC_HELPERS = {
   upkg: '_upkg_usage',
   npkg: '_npkg_usage',
@@ -184,7 +185,7 @@ const FUNCTION_DOC_HELPERS = {
   fkill: '_fkill_usage',
   zdoctor: '_zdoctor_usage',
   zmachine: '_zmachine_usage',
-  zwork: 'zwork',
+  tips: '_zsh_tips_usage',
 };
 
 function ensureDataDir() {
@@ -538,7 +539,13 @@ function guideSubcommandAliases(name, body) {
 function extractFunctionDocumentation(name, definition, docIndex) {
   const helperName = FUNCTION_DOC_HELPERS[name];
   const helper = helperName ? docIndex.get(helperName) : undefined;
-  const help = parseHelpText(helper?.body ?? '');
+  // The help text is frequently in the command itself.
+  const helpBody = helper?.body ?? definition.body;
+  // A command with a help option and no help text here would lose its facts without a message.
+  if (acceptsHelp(definition.body) && !printsHelpText(helpBody)) {
+    throw new Error(`${name}: no help text found. If a different function prints it, add that function to FUNCTION_DOC_HELPERS`);
+  }
+  const help = parseHelpText(helpBody);
   if (helperName && help.commands.length + help.options.length === 0) {
     throw new Error(`${name}: no commands or options found in the help text of ${helperName}`);
   }
@@ -562,7 +569,7 @@ function extractFunctionDocumentation(name, definition, docIndex) {
     notes: maybeList(notes),
     requires: maybeList(dependencies.requires),
     optional: maybeList(dependencies.optional),
-    interactive: inspectedBody.includes('requires an interactive terminal') || undefined,
+    interactive: needsInteractiveTerminal(inspectedBody) || undefined,
     // References to UI helpers describe rendering, not a selectable mode: the
     // command styles output in rich terminals and degrades to plain otherwise.
     terminalAdaptive:

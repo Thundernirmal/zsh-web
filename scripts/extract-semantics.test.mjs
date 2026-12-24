@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GIT_COMMAND_WORD, aliasExpansion, commandSlug, describeCommandCondition, inferFunctionDependencies, inferTipCategory, parseHelpText, parseShellWords, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
+import { GIT_COMMAND_WORD, acceptsHelp, aliasExpansion, commandSlug, describeCommandCondition, inferFunctionDependencies, inferTipCategory, needsInteractiveTerminal, parseHelpText, parseShellWords, printsHelpText, tipExample, validateCommandSemantics } from './extract-semantics.mjs';
 
 const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 const commandData = (name) => readData('commands').find((command) => command.name === name);
@@ -201,6 +201,53 @@ test('help text gives subcommands, options and notes without a lost line', () =>
     ],
   });
   assert.deepEqual(parseHelpText("print 'No help text'"), { commands: [], options: [], examples: [], notes: [] });
+});
+
+test('help text without titles gives subcommands and options, and keeps a summary that the next sentence needs', () => {
+  const help = parseHelpText([
+    "print 'Usage: demo [--all]'",
+    "print 'Show a file with bat.'",
+    "print 'If these tools are not installed, demo uses sed.'",
+    "print ''",
+    "print '  demo           Show one item'",
+    "print '  demo --all     Show all items,'",
+    "print '                 one on each line'",
+    "print '  -h, --help     Show this help text'",
+  ].join('\n'));
+  assert.deepEqual(help, {
+    commands: ['demo           Show one item', 'demo --all     Show all items, one on each line'],
+    options: ['-h, --help     Show this help text'],
+    examples: [],
+    notes: ['Show a file with bat. If these tools are not installed, demo uses sed.'],
+  });
+});
+
+test('a help option and its text are found in the code of a function', () => {
+  const inline = "  case ${1:-} in\n    -h|--help)\n      print 'Usage: demo <file>'\n      return 0\n      ;;";
+  assert.ok(acceptsHelp(inline) && printsHelpText(inline));
+  assert.ok(acceptsHelp('    help|-h|--help)\n      _demo_usage'));
+  assert.ok(!printsHelpText('    -h|--help)\n      _demo_usage'));
+  // A message on standard error is not the help text.
+  assert.ok(!printsHelpText("  print -u2 -r -- 'Usage: demo <file>'"));
+});
+
+test('the data has the facts of help text that is in the command itself', () => {
+  const facts = {
+    bigfiles: /default path is the current directory\. The default count is 20/, dusage: /default count is 20/,
+    headers: /ZSH_HTTP_CONNECT_TIMEOUT and ZSH_HTTP_MAX_TIME/, weather: /ZSH_HTTP_MAX_TIME/, myip: /ZSH_HTTP_MAX_TIME/,
+    ports: /A number shows only that port/, fbr: /\* shows the current branch\. \[WT\]/, path: /An empty entry stays/,
+    peek: /bat or batcat\. If these tools are not installed, peek uses sed/, gitcount: /do not include merge commits/,
+    fanprofile: /does not change the profile/,
+  };
+  for (const [name, fact] of Object.entries(facts)) assert.match((commandData(name).notes ?? []).join('\n'), fact, name);
+  assert.deepEqual(commandData('tips').features.map((feature) => feature.split(/\s{2,}/)[0]), ['tips', 'tips --all', 'tips <query>']);
+});
+
+test('a command that needs a terminal has this fact in both forms of its message', () => {
+  assert.ok(needsInteractiveTerminal("print -u2 'demo: an interactive terminal is required'"));
+  assert.ok(needsInteractiveTerminal("print -u2 'demo requires an interactive terminal'"));
+  assert.ok(!needsInteractiveTerminal('[ -t 1 ] && print demo'));
+  for (const name of ['fkill', 'fbr']) assert.equal(commandData(name).interactive, true, name);
 });
 
 test('each command with options in its help text lists them one time', () => {

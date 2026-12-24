@@ -8,7 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklab,var(--primary),var(--foreground)_18%)]",
+        // The ring has the color of this button, so a space separates the two.
+        default: "bg-primary text-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:bg-[color-mix(in_oklab,var(--primary),var(--foreground)_18%)]",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:

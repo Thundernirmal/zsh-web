@@ -12,7 +12,7 @@
 
 /* Arial with the metrics of Instrument Sans, so text does not move when the web font arrives. The
    widths come from the text of this site, set in the two real fonts: normal text is 2.3% wider than
-   Arial, and condensed display titles (font-stretch: 92%) are 4% narrower. The ascent (0.97em) and
+   Arial, and condensed display titles (font-stretch: 92%) are 7% narrower. The ascent (0.97em) and
    the descent (0.25em) of Instrument Sans are divided by size-adjust. */
 @font-face {
   font-family: "Instrument Sans Fallback";
@@ -26,9 +26,9 @@
   font-family: "Instrument Sans Fallback";
   font-stretch: 92%;
   src: local("Arial"), local("Liberation Sans"), local("Roboto");
-  size-adjust: 96%;
-  ascent-override: 101%;
-  descent-override: 26%;
+  size-adjust: 93%;
+  ascent-override: 104.3%;
+  descent-override: 26.9%;
 }
 
 /* All characters of JetBrains Mono, Courier New and Liberation Mono are 0.6em wide. local() takes

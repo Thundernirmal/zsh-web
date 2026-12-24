@@ -3,13 +3,13 @@ import { waitForSearchIsland } from '../helpers';
 
 test('404 page is branded and its recovery links work', async ({ page }) => {
 	await page.goto('/404.html');
-	await expect(page).toHaveTitle(/Page not found \| Nirmal's Shell/);
+	await expect(page).toHaveTitle(/Page not found \| Nirmal’s Shell/);
 	await expect(page.getByText('HTTP 404', { exact: true })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Command not found.' })).toBeVisible();
 	await expect(page.getByText('zsh: no such page: /requested/page', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Return home' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByRole('heading', { name: "Nirmal's Shell" })).toBeVisible();
+	await expect(page.getByRole('heading', { name: "Nirmal’s Shell" })).toBeVisible();
 });
 
 test('the 404 page searches the commands and links to the next steps', async ({ page }) => {

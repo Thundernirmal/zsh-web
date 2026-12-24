@@ -9,6 +9,7 @@ import commands from './src/data/commands.json' with { type: 'json' };
 import { satteri } from '@astrojs/markdown-satteri';
 import { codePunctuationPlugin } from './src/lib/code-punctuation-plugin.mjs';
 import { commandLinksPlugin } from './src/lib/command-links-plugin.mjs';
+import { externalLinksPlugin } from './src/lib/external-links-plugin.mjs';
 import { headingAnchorsPlugin } from './src/lib/heading-anchors-plugin.mjs';
 
 // https://astro.build/config
@@ -22,7 +23,7 @@ export default defineConfig({
 		syntaxHighlight: false,
 		// Inline code naming a registered command links to its reference page;
 		// guide headings gain shareable self-links.
-		processor: satteri({ hastPlugins: [commandLinksPlugin({ commands }), codePunctuationPlugin, headingAnchorsPlugin()] }),
+		processor: satteri({ hastPlugins: [commandLinksPlugin({ commands }), codePunctuationPlugin, externalLinksPlugin, headingAnchorsPlugin()] }),
 	},
 	prefetch: {
 		prefetchAll: false,

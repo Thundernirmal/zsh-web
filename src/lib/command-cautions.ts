@@ -7,7 +7,7 @@ import type { ShellCommand } from '@/lib/shell-docs';
  */
 const cautions: Readonly<Record<string, string>> = {
   cgm: '`set` stores a credential, and `delete` removes one, also from this shell. Both ask before they replace or delete a value. `env` and `unset` change the variables of this shell. The other subcommands change no credential.',
-  extract: 'Removes a `.gz`, `.bz2`, `.xz`, `.lzma` or `.Z` input after a successful extraction. Use `--keep` to keep it. Archives such as `.tar.gz` and `.zip` always stay.',
+  extract: 'For an archive such as `.tar.gz`, `tar` replaces files that have the same name and does not ask. Other archive tools can ask you first. To prevent this, use `--destination` with an empty directory. `extract` also removes a `.gz`, `.bz2`, `.xz`, `.lzma` or `.Z` input after a successful extraction. Use `--keep` to keep that input. Archives such as `.tar.gz` and `.zip` always stay.',
   fbr: 'Checks out the selected branch, or goes to the worktree that contains it. For a remote branch that has no local branch, it makes one. To change nothing, press Esc.',
   fkill: 'Sends a signal to each process that you select. It asks for a confirmation only before SIGKILL, or if you select more than one process. Use SIGKILL (9) only if the default SIGTERM fails.',
   gpr: 'Gets the remote commits and puts your local commits on top of them. This can give your local commits new IDs. If there is a conflict, `git rebase --abort` restores your branch.',
